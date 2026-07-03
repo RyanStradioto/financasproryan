@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { TablesInsert } from '@/integrations/supabase/types';
 import MonthSelector from './MonthSelector';
 import { formatCurrency, getMonthLabel } from '@/lib/format';
+import { isNeutralTransfer } from '@/lib/investmentMarker';
 import { useSensitiveData } from './SensitiveData';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -31,13 +32,15 @@ function prevMonthOf(m: string): string {
 /**
  * Lançamentos gerenciados por outros fluxos não podem ser clonados aqui:
  * espelhos de cartão (o clone certo é na fatura), pagamentos de fatura e
- * transferências de investimento. Valores <= 0 (estornos) também ficam fora.
+ * transferências neutras ([INVESTIMENTO] e [TRANSFERENCIA entre contas —
+ * clonar uma perna criaria meia transferência órfã). Valores <= 0 (estornos)
+ * também ficam fora.
  */
 function isCloneable(row: { notes: string | null; amount: number }): boolean {
   const n = row.notes ?? '';
   if (n.includes('[Cartao de credito|')) return false;
   if (n.includes('[FATURA_CARTAO')) return false;
-  if (n.includes('[INVESTIMENTO]')) return false;
+  if (isNeutralTransfer(n)) return false;
   return Number(row.amount) > 0;
 }
 
