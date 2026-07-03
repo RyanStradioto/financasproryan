@@ -9,6 +9,7 @@ import { formatWorkTime } from '@/lib/workTime';
 import { useWorkTimeCalc } from '@/hooks/useProfile';
 import MonthSelector from '@/components/finance/MonthSelector';
 import TransactionDialog from '@/components/finance/TransactionDialog';
+import CloneTransactionsDialog from '@/components/finance/CloneTransactionsDialog';
 import EditTransactionDialog from '@/components/finance/EditTransactionDialog';
 import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, TrendingDown, Receipt, SlidersHorizontal, Check, ArrowUp, ArrowDown, CreditCard, Landmark, List, LayoutGrid, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
@@ -493,6 +494,7 @@ export default function ExpensesPage() {
                 </SelectContent>
               </Select>
               <MonthSelector month={month} onChange={setMonth} />
+              <CloneTransactionsDialog type="expense" targetMonth={month} />
               <TransactionDialog type="expense" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId} />
             </div>
           </div>
