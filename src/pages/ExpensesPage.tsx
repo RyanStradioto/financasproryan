@@ -18,6 +18,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCategorizer } from '@/hooks/useCategorizer';
 import DetectedBanner from '@/components/finance/DetectedBanner';
 import CategorizeDialog from '@/components/finance/CategorizeDialog';
+import ReceivableBanner from '@/components/finance/ReceivableBanner';
 import MobileTxRow, { MobileDayHeader } from '@/components/finance/MobileTxRow';
 import Fab from '@/components/finance/Fab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -149,7 +150,8 @@ export default function ExpensesPage() {
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
   const [selectedAccountId, setSelectedAccountId] = useState<string>('__all__');
-  const { data: ccTransactions = [] } = useCCTransactionsForMonth(month);
+  const { data: ccRaw = [] } = useCCTransactionsForMonth(month);
+  const ccTransactions = useMemo(() => ccRaw.filter(notNeutralTransfer), [ccRaw]);
   const { data: creditCards = [] } = useCreditCards();
   const deleteExpense = useDeleteExpense();
   const updateExpense = useUpdateExpense();
@@ -563,6 +565,7 @@ export default function ExpensesPage() {
       </div>
 
       <DetectedBanner />
+      <ReceivableBanner month={month} />
       <CategorizeDialog />
 
       {/* Filter Bar */}

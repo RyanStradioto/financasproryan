@@ -33,7 +33,7 @@ export function usePurchaseContext() {
     const direct = (expensesQ.data ?? [])
       .filter((e) => notNeutralTransfer(e) && !detectCreditCardExpense(e, cards, accounts).isCreditCard)
       .reduce((s, e) => s + Number(e.amount), 0);
-    const bill = (ccQ.data ?? []).reduce((s, t) => s + Number(t.amount), 0);
+    const bill = (ccQ.data ?? []).filter(notNeutralTransfer).reduce((s, t) => s + Number(t.amount), 0);
     return {
       income: pickIncomeBase({ received: received(incomeQ.data), goal, previous: received(prevIncomeQ.data) }),
       monthSpent: direct + bill,

@@ -13,6 +13,8 @@ import { detectCreditCardExpense, stripCreditCardMarkers, parseStructuredCardMar
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import ThirdPartyField from '@/components/finance/ThirdPartyField';
+import { cleanPersonName, parseThirdParty, stripThirdParty, withThirdParty } from '@/lib/thirdParty';
 import { Paperclip, X, FileText, ExternalLink, Trash2 } from 'lucide-react';
 
 type Props = {
@@ -33,6 +35,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
   const [accountId, setAccountId] = useState('');
   const [status, setStatus] = useState('');
   const [notes, setNotes] = useState('');
+  const [owner, setOwner] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'account' | 'credit_card'>('account');
   const [creditCardId, setCreditCardId] = useState('');
   const [installments, setInstallments] = useState('1');
@@ -60,7 +63,8 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
       setAmount(num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
       setAccountId(transaction.account_id || '');
       setStatus(transaction.status || 'concluido');
-      setNotes(transaction.notes || '');
+      setNotes(transaction.type === 'expense' ? stripThirdParty(transaction.notes) : transaction.notes || '');
+      setOwner(transaction.type === 'expense' ? parseThirdParty(transaction.notes)?.name ?? null : null);
       setAttachmentUrl(transaction.attachment_url || null);
       setAttachmentName(transaction.attachment_name || null);
       if (transaction.type === 'expense') {
@@ -119,6 +123,12 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
       return;
     }
 
+    if (transaction.type === 'expense' && owner !== null && !cleanPersonName(owner)) {
+      toast.error('Diga quem vai te pagar');
+      return;
+    }
+    const finalNote = transaction.type === 'expense' ? withThirdParty(notes, owner) : notes || null;
+
     if (transaction.type === 'expense' && categoryId !== ((transaction as Expense).category_id || '')) learn(description, categoryId);
 
     try {
@@ -129,7 +139,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
         amount: numAmount,
         account_id: accountId || null,
         status,
-        notes: notes || null,
+        notes: finalNote,
         attachment_url: attachmentUrl,
         attachment_name: attachmentName,
       };
@@ -158,7 +168,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
           bill_month: getCreditCardBillMonth(date, selectedCard.closing_day),
           installments: parseInt(installments) || 1,
           start_installment: parseInt(startInstallment) || 1,
-          notes: notes || undefined,
+          notes: stripCreditCardMarkers(finalNote) || undefined,
           paid: status === 'concluido',
         });
 
@@ -174,7 +184,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
         // stays in sync with the balance deduction — otherwise the two diverge by exactly
         // the edited delta (the classic "4 cents off" bug when the user corrects a amount).
         const ccMarker = parseStructuredCardMarker(transaction.notes);
-        const userNotes = stripCreditCardMarkers(notes) || null;
+        const userNotes = stripCreditCardMarkers(finalNote) || null;
 
         // Rebuild notes: if it was a CC mirror, preserve the structural marker so the
         // expense stays linked to the CC transaction for future edits and balance logic.
@@ -406,6 +416,9 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
               </Select>
             </div>
           )}
+
+          {/* No espelho de cartão, quem manda é a compra, editada em Cartões. */}
+          {transaction.type === 'expense' && !parseStructuredCardMarker(transaction.notes) && <ThirdPartyField value={owner} onChange={setOwner} />}
 
           <div className="space-y-1">
             <Label className="text-xs font-medium text-muted-foreground">Observações</Label>

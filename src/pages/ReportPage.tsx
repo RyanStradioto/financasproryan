@@ -102,7 +102,8 @@ export default function ReportPage() {
 
   const { data: allIncome = [] } = useIncome(generated ? undefined : '__skip__');
   const { data: allExpenses = [] } = useExpenses(generated ? undefined : '__skip__');
-  const { data: allCCTransactions = [] } = useCreditCardTransactions();
+  const { data: allCCRaw = [] } = useCreditCardTransactions();
+  const allCCTransactions = useMemo(() => allCCRaw.filter((t) => !isNeutralTransfer(t.notes)), [allCCRaw]);
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
   const { data: creditCards = [] } = useCreditCards();

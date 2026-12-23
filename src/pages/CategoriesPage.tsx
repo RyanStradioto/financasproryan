@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import MonthSelector from '@/components/finance/MonthSelector';
 import { buildDescriptionAmountKey, buildExpenseMatchKey, detectCreditCardExpense, parseStructuredCardMarker } from '@/lib/paymentMethod';
 import { cn } from '@/lib/utils';
+import { notNeutralTransfer } from '@/lib/investmentMarker';
 import Fab from '@/components/finance/Fab';
 import { accountBrandFromRow, resolveAccountBrand } from '@/lib/accountBrand';
 
@@ -237,8 +238,10 @@ export default function CategoriesPage() {
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
   const { data: categoryAccountBudgets = [] } = useCategoryAccountBudgets();
-  const { data: expenses = [] } = useExpenses(month);
-  const { data: ccTransactions = [] } = useCCTransactionsForMonth(month);
+  const { data: expensesRaw = [] } = useExpenses(month);
+  const { data: ccRaw = [] } = useCCTransactionsForMonth(month);
+  const expenses = useMemo(() => expensesRaw.filter(notNeutralTransfer), [expensesRaw]);
+  const ccTransactions = useMemo(() => ccRaw.filter(notNeutralTransfer), [ccRaw]);
   const { data: creditCards = [] } = useCreditCards();
   const totalSalary = useTotalSalary();
   const addCategory = useAddCategory();

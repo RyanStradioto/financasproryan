@@ -110,7 +110,8 @@ export default function InsightsPage() {
   const { data: categories = [] } = useCategories();
   const { data: investments = [] } = useInvestments();
   const { data: cards = [] } = useCreditCards();
-  const { data: ccTxns = [] } = useCreditCardTransactions(undefined, month);
+  const { data: ccRaw = [] } = useCreditCardTransactions(undefined, month);
+  const ccTxns = useMemo(() => ccRaw.filter(notNeutralTransfer), [ccRaw]);
   const { data: profile } = useProfile();
   const totalSalary = useTotalSalary();
   const { data: balanceData } = useAccumulatedBalance(month);
@@ -127,7 +128,8 @@ export default function InsightsPage() {
   const totalIncome = useMemo(() => income.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0), [income]);
   // Gasto do mês = despesas da conta + fatura do cartão. O espelho das compras em
   // `expenses` sai, para bater com a Dashboard e o Relatório sem contar duas vezes.
-  const { data: prevCcTxns = [] } = useCreditCardTransactions(undefined, prevMonth);
+  const { data: prevCcRaw = [] } = useCreditCardTransactions(undefined, prevMonth);
+  const prevCcTxns = useMemo(() => prevCcRaw.filter(notNeutralTransfer), [prevCcRaw]);
   const spend = useMemo(() => mergeSpend(expenses, ccTxns), [expenses, ccTxns]);
   const prevSpend = useMemo(() => mergeSpend(prevExpenses, prevCcTxns), [prevExpenses, prevCcTxns]);
   const totalExpenses = useMemo(() => spend.reduce((s, e) => s + e.amount, 0), [spend]);

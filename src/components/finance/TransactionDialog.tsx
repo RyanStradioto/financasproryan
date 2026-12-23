@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useCategories, useAccounts, useAddIncome, useAddExpense, useAddExpenseBatch, useRecentDescriptions } from '@/hooks/useFinanceData';
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
+import ThirdPartyField from '@/components/finance/ThirdPartyField';
+import { cleanPersonName, withThirdParty } from '@/lib/thirdParty';
 import { useCategorizer } from '@/hooks/useCategorizer';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { supabase } from '@/integrations/supabase/client';
@@ -38,6 +40,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
   const [accountId, setAccountId] = useState('');
   const [status, setStatus] = useState('concluido');
   const [notes, setNotes] = useState('');
+  const [owner, setOwner] = useState<string | null>(null);
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
   const [installments, setInstallments] = useState('1');
@@ -116,6 +119,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     setAccountId('');
     setStatus('concluido');
     setNotes('');
+    setOwner(null);
     setAttachmentUrl(null);
     setAttachmentName(null);
     setInstallments('1');
@@ -178,6 +182,12 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
       return;
     }
 
+    if (type === 'expense' && owner !== null && !cleanPersonName(owner)) {
+      toast.error('Diga quem vai te pagar');
+      return;
+    }
+    const finalNotes = type === 'expense' ? withThirdParty(notes, owner) : notes || null;
+
     const numInstallments = parseInt(installments) || 1;
 
     try {
@@ -197,7 +207,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
           bill_month: billMonth,
           category_id: categoryId || null,
           installments: numInstallments,
-          notes: notes || undefined,
+          notes: finalNotes || undefined,
         });
         toast.success(numInstallments > 1
           ? `${numInstallments} parcelas lançadas na fatura! 💳`
@@ -215,7 +225,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
           amount: numAmount,
           account_id: accountId || null,
           status,
-          notes: notes || null,
+          notes: finalNotes,
           attachment_url: attachmentUrl,
           attachment_name: attachmentName,
         });
@@ -235,7 +245,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
             category_id: categoryId || null,
             account_id: accountId || null,
             status: i === 0 ? status : 'agendado',
-            notes: notes || null,
+            notes: finalNotes,
             attachment_url: i === 0 ? attachmentUrl : null,
             attachment_name: i === 0 ? attachmentName : null,
           };
@@ -254,7 +264,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
           category_id: categoryId || null,
           account_id: accountId || null,
           status,
-          notes: notes || null,
+          notes: finalNotes,
           attachment_url: attachmentUrl,
           attachment_name: attachmentName,
         });
@@ -569,6 +579,8 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
               )}
             </>
           )}
+
+          {type === 'expense' && <ThirdPartyField value={owner} onChange={setOwner} />}
 
           {type === 'income' && (
             <div className="space-y-1">

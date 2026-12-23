@@ -80,8 +80,13 @@ function isBillPaymentExpense(notes: unknown): boolean {
   );
 }
 
+/** Investimento, transferência entre contas e compra de outra pessoa: não é gasto nem receita. */
+function isNeutral(row: Record<string, unknown>): boolean {
+  return typeof row.notes === "string" && /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO)/.test(row.notes);
+}
+
 function isReportExpense(row: Record<string, unknown>): boolean {
-  if (isBillPaymentExpense(row.notes)) return false;
+  if (isBillPaymentExpense(row.notes) || isNeutral(row)) return false;
   if (isCreditCardMirrorExpense(row.notes)) return true;
   return row.status === "concluido";
 }
@@ -667,7 +672,7 @@ Deno.serve(async (req) => {
       const prevEndDate = prevRangeEnd.toISOString().split("T")[0];
 
       const [incRes, expRes, catRes, accRes, monthExpRes, prevIncRes, prevExpRes] = await Promise.all([
-        dc.from("income").select("id,amount,date,description,account_id,status")
+        dc.from("income").select("id,amount,date,description,account_id,status,notes")
           .eq("user_id", profile.user_id).gte("date", startDate).lte("date", endDate).is("deleted_at", null),
         dc.from("expenses").select("id,amount,date,description,category_id,account_id,status,notes")
           .eq("user_id", profile.user_id).gte("date", startDate).lte("date", endDate).is("deleted_at", null),
@@ -675,7 +680,7 @@ Deno.serve(async (req) => {
         dc.from("accounts").select("id,name,icon,archived").eq("user_id", profile.user_id),
         dc.from("expenses").select("id,amount,date,status,notes")
           .eq("user_id", profile.user_id).gte("date", monthContext.startDate).lte("date", monthContext.endDate).is("deleted_at", null),
-        dc.from("income").select("id,amount,status")
+        dc.from("income").select("id,amount,status,notes")
           .eq("user_id", profile.user_id).gte("date", prevStartDate).lte("date", prevEndDate).is("deleted_at", null),
         dc.from("expenses").select("id,amount,status,notes")
           .eq("user_id", profile.user_id).gte("date", prevStartDate).lte("date", prevEndDate).is("deleted_at", null),
@@ -685,12 +690,12 @@ Deno.serve(async (req) => {
       if (expRes.error) throw expRes.error;
       if (monthExpRes.error) throw monthExpRes.error;
 
-      const income     = incRes.data  || [];
+      const income     = (incRes.data  || []).filter((i: Record<string, unknown>) => !isNeutral(i));
       const expenses   = expRes.data  || [];
       const categories = catRes.data  || [];
       const accounts   = (accRes.data || []).filter((a: Record<string, unknown>) => !a.archived);
       const monthExpenses = monthExpRes.data || [];
-      const prevIncomeData = prevIncRes.data || [];
+      const prevIncomeData = (prevIncRes.data || []).filter((i: Record<string, unknown>) => !isNeutral(i));
       const prevExpensesData = prevExpRes.data || [];
       const reportExpenses = expenses.filter((e: Record<string, unknown>) => isReportExpense(e));
       const reportMonthExpenses = monthExpenses.filter((e: Record<string, unknown>) => isReportExpense(e));

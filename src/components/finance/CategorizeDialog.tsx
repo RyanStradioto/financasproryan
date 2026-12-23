@@ -41,7 +41,7 @@ export default function CategorizeDialog() {
       g[kind].push(id);
     };
     expenses.filter((e) => !e.category_id && !isNeutralTransfer(e.notes) && !/\[(Cartao de credito|FATURA_CARTAO)/i.test(e.notes ?? '')).forEach((e) => add(e.description, e.amount, e.id, 'expenseIds'));
-    cardTxns.filter((t) => !t.category_id).forEach((t) => add(t.description, t.amount, t.id, 'cardIds'));
+    cardTxns.filter((t) => !t.category_id && !isNeutralTransfer(t.notes)).forEach((t) => add(t.description, t.amount, t.id, 'cardIds'));
     return [...map.values()].sort((a, b) => b.expenseIds.length + b.cardIds.length - a.expenseIds.length - a.cardIds.length);
   }, [expenses, cardTxns, suggest]);
 

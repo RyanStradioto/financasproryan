@@ -1,4 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
+import ThirdPartyField from '@/components/finance/ThirdPartyField';
+import { useSetThirdParty } from '@/hooks/useReceivables';
+import { cleanPersonName, isThirdParty, parseThirdParty, withThirdParty } from '@/lib/thirdParty';
 import Fab from '@/components/finance/Fab';
 import { Plus, CreditCard, Trash2, Check, ChevronLeft, ChevronRight, Wallet, CalendarDays, Zap, Receipt, Sparkles, Search, ShieldCheck, Layers3, PieChart, Pencil, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -125,6 +128,9 @@ export default function CreditCardsPage() {
   const [payItem, setPayItem] = useState<{ id: string; description: string; amount: number } | null>(null);
   const [payItemAccountId, setPayItemAccountId] = useState('');
   const [editingTx, setEditingTx] = useState<CreditCardTransaction | null>(null);
+  const [newOwner, setNewOwner] = useState<string | null>(null);
+  const [editOwner, setEditOwner] = useState<string | null>(null);
+  const setThirdParty = useSetThirdParty();
   const [editTx, setEditTx] = useState({
     description: '',
     amount: '',
@@ -273,6 +279,8 @@ export default function CreditCardsPage() {
     const due = new Date(billDueDate.getFullYear(), billDueDate.getMonth(), billDueDate.getDate());
     return Math.ceil((due.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
   }, [billDueDate]);
+
+  const othersTotal = useMemo(() => transactions.filter((t) => isThirdParty(t.notes)).reduce((s, t) => s + Number(t.amount), 0), [transactions]);
 
   const timelineBills = useMemo(() => {
     return Array.from({ length: 6 }, (_, index) => {
@@ -595,6 +603,7 @@ export default function CreditCardsPage() {
     // Vale para compra e estorno: o estorno digita um valor positivo que depois é
     // negativado (-Math.abs). Bloqueia 0, negativo digitado e texto inválido.
     if (!(numericAmount > 0)) return toast.error('Informe um valor maior que zero');
+    if (!refundMode && newOwner !== null && !cleanPersonName(newOwner)) return toast.error('Diga quem vai te pagar');
     try {
       if (refundMode) {
         // Estorno/Reembolso: a NEGATIVE transaction on the chosen (usually open) fatura.
@@ -610,7 +619,8 @@ export default function CreditCardsPage() {
           bill_month: newTxBillMonth,
           category_id: newTx.category_id || null,
           installments: 1,
-          notes: `[ESTORNO]${newTx.notes ? ` ${newTx.notes}` : ''}`,
+          // O estorno de uma compra de outra pessoa também é dela.
+          notes: withThirdParty(`[ESTORNO]${newTx.notes ? ` ${newTx.notes}` : ''}`, parseThirdParty(refundablePurchases.find((t) => t.id === refundTxId)?.notes)?.name ?? null) ?? undefined,
         });
         toast.success(`Estorno de ${fmt(Math.abs(numericAmount))} creditado na fatura de ${newTxBillLabel}!`);
       } else {
@@ -623,7 +633,7 @@ export default function CreditCardsPage() {
           bill_month: newTxBillMonth,
           category_id: newTx.category_id || null,
           installments: parseInt(newTx.installments) || 1,
-          notes: newTx.notes || undefined,
+          notes: withThirdParty(newTx.notes, newOwner) ?? undefined,
         });
         if (cardCatPicked) categorizer.learn(newTx.description, newTx.category_id);
         setCardCatPicked(false);
@@ -631,6 +641,7 @@ export default function CreditCardsPage() {
         toast.success(n > 1 ? `${n}x lançado! Primeira fatura: ${newTxBillLabel}` : `Lançado na fatura de ${newTxBillLabel}!`);
       }
       setShowNewTx(false);
+      setNewOwner(null);
       setRefundMode(false);
       setRefundTxId('');
       setRefundPartial(false);
@@ -642,6 +653,7 @@ export default function CreditCardsPage() {
   // payments use the same account without re-asking.
   const openEditTx = (tx: CreditCardTransaction) => {
     setEditingTx(tx);
+    setEditOwner(parseThirdParty(tx.notes)?.name ?? null);
     setEditTx({
       description: tx.description || '',
       amount: Number(tx.amount).toFixed(2),
@@ -657,6 +669,7 @@ export default function CreditCardsPage() {
     if (!editTx.description.trim()) return toast.error('Informe a descrição');
     if (!amount || amount <= 0) return toast.error('Informe um valor válido');
     if (!editTx.date) return toast.error('Informe a data');
+    if (editOwner !== null && !cleanPersonName(editOwner)) return toast.error('Diga quem vai te pagar');
 
     try {
       await updateTx.mutateAsync({
@@ -669,6 +682,8 @@ export default function CreditCardsPage() {
         bill_month: editTx.bill_month || editingTx.bill_month,
         category_id: editTx.category_id || null,
       });
+      const owner = editOwner === null ? '' : cleanPersonName(editOwner);
+      if (owner !== (parseThirdParty(editingTx.notes)?.name ?? '')) await setThirdParty.mutateAsync({ tx: editingTx, name: owner });
       toast.success('Compra atualizada e dashboard sincronizada');
       setEditingTx(null);
     } catch (e) {
@@ -785,6 +800,7 @@ export default function CreditCardsPage() {
             <p className={cn('hidden truncate text-sm font-medium sm:block', isPaid && 'text-muted-foreground')}>{t.description}</p>
             <button type="button" onClick={() => openEditTx(t)} aria-label={`Editar ${t.description}`} className={cn('line-clamp-2 min-w-0 break-words text-left text-[15px] font-medium leading-snug sm:hidden', isPaid && 'text-muted-foreground')}>{t.description}</button>
             {t.is_installment && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">{t.installment_number}/{t.total_installments}</span>}
+            {parseThirdParty(t.notes) && <span className="max-w-[40%] shrink-0 truncate rounded-md bg-primary/10 px-1.5 text-xs text-primary">{parseThirdParty(t.notes)!.name}</span>}
             {t.is_recurring && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">Recorrente</span>}
           </div>
           <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
@@ -1057,6 +1073,7 @@ export default function CreditCardsPage() {
                 <div className="lg:text-right">
                   <p className="text-xs font-semibold text-muted-foreground">Total da fatura</p>
                   <p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(billTotal)}</p>
+                  {othersTotal > 0 && <p className="mt-1 text-xs text-muted-foreground">{fmt(billTotal - othersTotal)} seus · {fmt(othersTotal)} de outras pessoas</p>}
                 </div>
               </div>
 
@@ -1477,10 +1494,11 @@ export default function CreditCardsPage() {
                 </SelectContent>
               </Select>
             </div>
+            {!refundMode && <ThirdPartyField value={newOwner} onChange={setNewOwner} />}
             <div><Label>Notas</Label><Input placeholder="Opcional..." value={newTx.notes} onChange={(e) => setNewTx((p) => ({ ...p, notes: e.target.value }))} /></div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setShowNewTx(false); setRefundMode(false); setRefundTxId(''); setRefundPartial(false); }}>Cancelar</Button>
+          <DialogFooter className="mt-4 gap-2 sm:gap-0">
+            <Button variant="outline" onClick={() => { setShowNewTx(false); setNewOwner(null); setRefundMode(false); setRefundTxId(''); setRefundPartial(false); }}>Cancelar</Button>
             <Button onClick={handleAddTx} disabled={addTx.isPending} style={refundMode ? undefined : { backgroundColor: currentCard?.color }} className={refundMode ? 'bg-income text-white hover:bg-income/90' : 'text-white'}>{refundMode ? 'Lançar estorno' : 'Registrar'}</Button>
           </DialogFooter>
         </DialogContent>
@@ -1545,6 +1563,8 @@ export default function CreditCardsPage() {
                 </SelectContent>
               </Select>
             </div>
+            <ThirdPartyField value={editOwner} onChange={setEditOwner} />
+            {editingTx?.installment_group_id && <p className="text-xs text-muted-foreground">Essa opção vale para todas as parcelas da compra.</p>}
           </div>
           <DialogFooter className="mt-4 gap-2 sm:gap-0">
             <Button
@@ -1559,7 +1579,7 @@ export default function CreditCardsPage() {
               <Trash2 className="h-4 w-4" /> Excluir compra
             </Button>
             <Button variant="outline" onClick={() => setEditingTx(null)}>Cancelar</Button>
-            <Button onClick={handleSaveEditTx} disabled={updateTx.isPending} style={{ backgroundColor: currentCard?.color }} className="text-white">
+            <Button onClick={handleSaveEditTx} disabled={updateTx.isPending || setThirdParty.isPending} style={{ backgroundColor: currentCard?.color }} className="text-white">
               Salvar alterações
             </Button>
           </DialogFooter>

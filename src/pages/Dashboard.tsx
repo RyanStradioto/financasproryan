@@ -45,6 +45,7 @@ import SpendingPace from '@/components/dashboard/SpendingPace';
 import CashflowBars from '@/components/dashboard/CashflowBars';
 import { CHART, Panel } from '@/components/ui/chart-kit';
 import DetectedBanner from '@/components/finance/DetectedBanner';
+import ReceivableBanner from '@/components/finance/ReceivableBanner';
 import CommittedDaysCard from '@/components/dashboard/CommittedDaysCard';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { colorWithOpacity } from '@/lib/colors';
@@ -129,7 +130,8 @@ export default function Dashboard() {
   const prevExpenses = useMemo(() => prevExpensesRaw.filter(notNeutralTransfer), [prevExpensesRaw]);
   // Transferências entre contas: neutras no total, mas mudam quanto ficou em cada conta.
   const transferFlows = useMemo(() => buildTransferFlows(allIncomeRaw, allExpensesRaw), [allIncomeRaw, allExpensesRaw]);
-  const { data: prevCCTransactions = [] } = useCCTransactionsForMonth(prevMonth);
+  const { data: prevCCRaw = [] } = useCCTransactionsForMonth(prevMonth);
+  const prevCCTransactions = useMemo(() => prevCCRaw.filter(notNeutralTransfer), [prevCCRaw]);
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
   const { data: categoryAccountBudgets = [] } = useCategoryAccountBudgets();
@@ -151,7 +153,9 @@ export default function Dashboard() {
   const orphanIncomeTotal   = accumulatedData?.orphanIncomeTotal || 0;
   const orphanExpensesCount = accumulatedData?.orphanExpensesCount || 0;
   const orphanIncomeCount   = accumulatedData?.orphanIncomeCount || 0;
-  const { data: ccTransactions = [] } = useCCTransactionsForMonth(month);
+  const { data: ccRaw = [] } = useCCTransactionsForMonth(month);
+  // Compra de outra pessoa fica na fatura, mas não é gasto meu.
+  const ccTransactions = useMemo(() => ccRaw.filter(notNeutralTransfer), [ccRaw]);
   const { calcWorkTime, hourlyRate, monthlyHours } = useWorkTimeCalc();
 
   const [editing, setEditing] = useState<((Income & { type: 'income' }) | (Expense & { type: 'expense' })) | null>(null);
@@ -856,6 +860,7 @@ export default function Dashboard() {
       });
 
     creditTransactions
+      .filter(notNeutralTransfer)
       .filter(t => monthKeys.has(t.bill_month))
       .filter(t => !focusedCardIds || focusedCardIds.includes(t.credit_card_id))
       .forEach(t => {
@@ -1128,6 +1133,7 @@ export default function Dashboard() {
       </header>
 
       <DetectedBanner />
+      <ReceivableBanner />
 
       {/* ─── Destaque ─── */}
       <section className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

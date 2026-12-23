@@ -60,7 +60,7 @@ async function alertsFor(userId: string): Promise<Alert[]> {
   const lastDay = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate();
   const from = new Date(Date.now() - 31 * 86_400_000).toISOString().slice(0, 10);
   const start = from < `${month}-01` ? from : `${month}-01`;
-  const txCols = "credit_card_id, bill_month, amount, paid, category_id";
+  const txCols = "credit_card_id, bill_month, amount, paid, category_id, notes";
   const [prefs, cards, unpaid, paid, expenses, categories] = await Promise.all([
     db.from("alert_prefs").select("*").eq("user_id", userId).maybeSingle(),
     db.from("credit_cards").select("id, name, closing_day, due_day, archived").eq("user_id", userId),

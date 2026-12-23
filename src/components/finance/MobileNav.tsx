@@ -20,6 +20,7 @@ import {
   Bell,
   ScanLine,
   Target,
+  Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -36,6 +37,7 @@ const links = [
 
 const moreLinks = [
   { to: '/metas', icon: Target, label: 'Metas' },
+  { to: '/a-receber', icon: Users, label: 'A receber' },
   { to: '/avisos', icon: Bell, label: 'Avisos' },
   { to: '/categorias', icon: Tags, label: 'Categorias' },
   { to: '/contas', icon: Landmark, label: 'Contas' },

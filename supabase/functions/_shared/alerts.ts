@@ -23,7 +23,7 @@ export type AlertInput = {
   prefs?: Partial<AlertPrefs> | null;
   cards: Array<{ id: string; name: string; closing_day: Num; due_day: Num; archived?: boolean | null }>;
   /** Compras de cartão não pagas (qualquer fatura) + todas as da fatura do mês. */
-  cardTxns: Array<{ credit_card_id: string; bill_month: string; amount: Num; paid?: boolean | null; category_id?: string | null }>;
+  cardTxns: Array<{ credit_card_id: string; bill_month: string; amount: Num; paid?: boolean | null; category_id?: string | null; notes?: string | null }>;
   expenses: Array<{ id: string; description?: string | null; amount: Num; date: string; status: string; notes?: string | null; category_id?: string | null }>;
   categories: Array<{ id: string; name: string; icon?: string | null; monthly_budget?: Num; archived?: boolean | null }>;
 };
@@ -44,7 +44,7 @@ export function billDueDate(billMonth: string, closingDay: Num, dueDay: Num): st
 }
 
 const isCardMirror = (n?: string | null) => /\[(Cartao de credito|Backfill cartao)/i.test(n ?? "");
-const isNeutral = (n?: string | null) => /\[(INVESTIMENTO|TRANSFERENCIA)/.test(n ?? "");
+const isNeutral = (n?: string | null) => /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO)/.test(n ?? "");
 
 function when(days: number): string {
   if (days === 0) return "vence hoje";
@@ -103,7 +103,7 @@ export function computeAlerts(input: AlertInput): Alert[] {
     const spent = new Map<string, number>();
     const add = (id: string | null | undefined, v: Num) => { if (id) spent.set(id, (spent.get(id) ?? 0) + Number(v)); };
     for (const e of input.expenses) if (e.date.startsWith(month) && !isCardMirror(e.notes) && !isNeutral(e.notes)) add(e.category_id, e.amount);
-    for (const t of input.cardTxns) if (t.bill_month === month) add(t.category_id, t.amount);
+    for (const t of input.cardTxns) if (t.bill_month === month && !isNeutral(t.notes)) add(t.category_id, t.amount);
     for (const c of input.categories) {
       const budget = Number(c.monthly_budget) || 0;
       if (c.archived || budget <= 0) continue;

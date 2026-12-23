@@ -1,3 +1,5 @@
+import { isThirdParty } from './thirdParty';
+
 /**
  * Investment patrimonial-transfer marker.
  *
@@ -64,9 +66,9 @@ export function parseTransfer(notes?: string | null): { id?: string; para?: stri
   return out;
 }
 
-/** True para qualquer transferência NEUTRA (investimento OU entre contas). */
+/** True para o que não é gasto nem receita seus: investimento, transferência entre contas ou compra de outra pessoa. */
 export function isNeutralTransfer(notes?: string | null): boolean {
-  return isInvestmentTransfer(notes) || isAccountTransfer(notes);
+  return isInvestmentTransfer(notes) || isAccountTransfer(notes) || isThirdParty(notes);
 }
 
 /** Predicado p/ Array.filter: mantém só gastos/receitas reais (dropa neutros). */

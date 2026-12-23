@@ -87,10 +87,16 @@ function isBillPaymentExpense(notes: unknown): boolean {
   );
 }
 
+/** Investimento, transferência entre contas e compra de outra pessoa: não é gasto nem receita. */
+function isNeutral(row: Record<string, unknown>): boolean {
+  return typeof row.notes === "string" && /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO)/.test(row.notes);
+}
+
 function isNormalCashExpense(row: Record<string, unknown>): boolean {
   return row.status === "concluido" &&
     !isCreditCardMirrorExpense(row.notes) &&
-    !isBillPaymentExpense(row.notes);
+    !isBillPaymentExpense(row.notes) &&
+    !isNeutral(row);
 }
 
 function generateMonthlyInsights(
@@ -732,19 +738,19 @@ Deno.serve(async (req) => {
           });
 
       const [incRes, expRes, catRes, prevIncRes, prevExpRes, accRes, cardEqRes, prevCardEqRes] = await Promise.all([
-        dc.from("income").select("id,amount,date,description,account_id,status")
+        dc.from("income").select("id,amount,date,description,account_id,status,notes")
           .eq("user_id", profile.user_id).gte("date", reportRange.startDate).lte("date", reportRange.endDate).is("deleted_at", null),
         dc.from("expenses").select("id,amount,date,description,category_id,account_id,notes,status")
           .eq("user_id", profile.user_id).gte("date", reportRange.startDate).lte("date", reportRange.endDate).is("deleted_at", null),
         dc.from("categories").select("id,name,icon,monthly_budget").eq("user_id", profile.user_id),
-        dc.from("income").select("amount,status")
+        dc.from("income").select("amount,status,notes")
           .eq("user_id", profile.user_id).gte("date", prevRange.startDate).lte("date", prevRange.endDate).is("deleted_at", null),
         dc.from("expenses").select("amount,notes,status")
           .eq("user_id", profile.user_id).gte("date", prevRange.startDate).lte("date", prevRange.endDate).is("deleted_at", null),
         dc.from("accounts").select("id,name,icon,initial_balance").eq("user_id", profile.user_id),
-        dc.from("credit_card_transactions").select("id,amount,date,bill_month,category_id,description")
+        dc.from("credit_card_transactions").select("id,amount,date,bill_month,category_id,description,notes")
           .eq("user_id", profile.user_id).eq("bill_month", reportRange.monthKey).is("deleted_at", null),
-        dc.from("credit_card_transactions").select("amount")
+        dc.from("credit_card_transactions").select("amount,notes")
           .eq("user_id", profile.user_id).eq("bill_month", prevRange.monthKey).is("deleted_at", null),
       ]);
 
@@ -757,14 +763,14 @@ Deno.serve(async (req) => {
       if (cardEqRes.error) throw cardEqRes.error;
       if (prevCardEqRes.error) throw prevCardEqRes.error;
 
-      const income     = incRes.data  || [];
+      const income     = (incRes.data  || []).filter((r: Record<string, unknown>) => !isNeutral(r));
       const expenses   = expRes.data  || [];
       const categories = catRes.data  || [];
-      const prevIncome = prevIncRes.data || [];
+      const prevIncome = (prevIncRes.data || []).filter((r: Record<string, unknown>) => !isNeutral(r));
       const prevExp    = prevExpRes.data || [];
       const accounts   = accRes.data  || [];
-      const cardTx     = cardEqRes.data || [];
-      const prevCardTx = prevCardEqRes.data || [];
+      const cardTx     = (cardEqRes.data || []).filter((r: Record<string, unknown>) => !isNeutral(r));
+      const prevCardTx = (prevCardEqRes.data || []).filter((r: Record<string, unknown>) => !isNeutral(r));
       const normalExpenses = expenses.filter((e: Record<string, unknown>) => isNormalCashExpense(e));
       const prevNormalExpenses = prevExp.filter((e: Record<string, unknown>) => isNormalCashExpense(e));
 

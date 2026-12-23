@@ -26,6 +26,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 8,
+    version: 'Compras de outras pessoas',
+    date: '2026-12-23',
+    items: [
+      { icon: '🤝', title: 'Emprestou o cartão?', desc: 'Ao lançar ou editar uma compra, ligue “É de outra pessoa”. Ela continua na fatura, mas sai dos seus gastos.' },
+      { icon: '💸', title: 'A receber', desc: 'Veja quem te deve e marque quando a pessoa pagar.' },
+    ],
+  },
+  {
     id: 7,
     version: 'Compras detectadas',
     date: '2026-12-23',

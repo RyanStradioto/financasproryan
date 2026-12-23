@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { formatCurrency, getMonthYear } from '@/lib/format';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
 import { useCreditCards, useCreditCardTransactions } from '@/hooks/useCreditCards';
+import { notNeutralTransfer } from '@/lib/investmentMarker';
 import { useCategories, useIncome } from '@/hooks/useFinanceData';
 
 const FALLBACK = '#64748b';
@@ -31,7 +32,8 @@ type Tab = 'mes' | 'trend';
 export default function CreditCardAnalytics() {
   const { maskCurrency } = useSensitiveData();
   const { data: cards = [] } = useCreditCards();
-  const { data: allTx = [] } = useCreditCardTransactions();
+  const { data: allRaw = [] } = useCreditCardTransactions();
+  const allTx = useMemo(() => allRaw.filter(notNeutralTransfer), [allRaw]);
   const { data: categories = [] } = useCategories();
   const { data: allIncome = [] } = useIncome();
 
@@ -71,7 +73,7 @@ export default function CreditCardAnalytics() {
   const incomeByMonth = useMemo(() => {
     const m = new Map<string, number>();
     for (const i of allIncome) {
-      if (i.status !== 'concluido') continue;
+      if (i.status !== 'concluido' || !notNeutralTransfer(i)) continue;
       const k = (i.date || '').slice(0, 7);
       m.set(k, (m.get(k) ?? 0) + Number(i.amount));
     }
