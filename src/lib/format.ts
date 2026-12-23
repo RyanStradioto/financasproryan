@@ -20,7 +20,8 @@ export function getMonthYear(date: Date = new Date()): string {
 export function getMonthLabel(monthStr: string): string {
   const [year, month] = monthStr.split('-');
   const date = new Date(Number(year), Number(month) - 1);
-  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(date);
+  const label = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
 export function getStatusColor(status: string) {

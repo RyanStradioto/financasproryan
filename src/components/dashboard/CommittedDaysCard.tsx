@@ -29,7 +29,7 @@ export default function CommittedDaysCard({ spent, pending, income, incomeIsGoal
   if (paidDays === null || allDays === null) {
     if (spent + pending <= 0) return null;
     return (
-      <section className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card p-4 text-sm text-muted-foreground shadow-sm sm:rounded-3xl sm:p-5">
+      <section className="flex items-center gap-3 rounded-2xl border border-border/60 bg-card p-4 text-sm text-muted-foreground sm:p-5">
         <CalendarCheck2 className="h-5 w-5 shrink-0 text-primary" />
         <span>Cadastre sua <Link to="/receitas" className="font-semibold text-primary underline-offset-2 hover:underline">receita do mês</Link> para ver quantos dias seus gastos comprometem.</span>
       </section>
@@ -43,15 +43,12 @@ export default function CommittedDaysCard({ spent, pending, income, incomeIsGoal
   const hours = monthlyHours > 0 ? (allDays / daysInMonth) * monthlyHours : null;
 
   return (
-    <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-3xl sm:p-5">
+    <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10"><CalendarCheck2 className="h-4 w-4 text-primary" /></span>
-            <h3 className="text-sm font-bold leading-tight">Dias do mês comprometidos</h3>
-          </div>
+          <h2 className="text-[15px] font-semibold leading-tight">Dias do mês comprometidos</h2>
           <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2">
-            <span className={cn('text-3xl font-black leading-none tabular-nums sm:text-4xl', tone)}>{dec(allDays)}</span>
+            <span className={cn('display-number text-[40px]', tone)}>{dec(allDays)}</span>
             <span className="text-sm font-semibold text-muted-foreground">de {daysInMonth} dias</span>
           </p>
           <p className="mt-1.5 text-xs text-muted-foreground">
@@ -63,16 +60,16 @@ export default function CommittedDaysCard({ spent, pending, income, incomeIsGoal
         <dl className="flex shrink-0 gap-5 text-xs">
           <div>
             <dt className="text-muted-foreground">Gastos</dt>
-            <dd className="currency font-bold tabular-nums">{fmt(spent + pending)}</dd>
+            <dd className="currency font-semibold tabular-nums">{fmt(spent + pending)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">{incomeIsGoal ? 'Renda (meta)' : 'Renda'}</dt>
-            <dd className="currency font-bold tabular-nums">{fmt(income)}</dd>
+            <dd className="currency font-semibold tabular-nums">{fmt(income)}</dd>
           </div>
           {hours !== null && (
             <div>
               <dt className="text-muted-foreground">Trabalho</dt>
-              <dd className="font-bold tabular-nums">{Math.round(hours)}h</dd>
+              <dd className="font-semibold tabular-nums">{Math.round(hours)}h</dd>
             </div>
           )}
         </dl>
@@ -92,12 +89,12 @@ export default function CommittedDaysCard({ spent, pending, income, incomeIsGoal
             <div
               key={i}
               className={cn(
-                'flex h-7 items-center justify-center rounded-md text-[10px] font-bold tabular-nums',
+                'flex h-7 items-center justify-center rounded-md text-xs font-semibold tabular-nums',
                 all >= 50 ? 'text-foreground' : 'text-muted-foreground',
-                today === i + 1 && 'ring-2 ring-primary ring-offset-1 ring-offset-card',
+                today === i + 1 && 'ring-2 ring-foreground ring-offset-2 ring-offset-card',
               )}
               style={{
-                background: `linear-gradient(90deg, hsl(var(--expense) / 0.55) ${paid}%, hsl(var(--warning) / 0.4) ${paid}% ${all}%, hsl(var(--income) / 0.14) ${all}%)`,
+                background: `linear-gradient(90deg, hsl(var(--chart-expense) / 0.6) ${paid}%, hsl(var(--warning) / 0.4) ${paid}% ${all}%, hsl(var(--foreground) / 0.07) ${all}%)`,
               }}
             >
               {i + 1}
@@ -106,11 +103,11 @@ export default function CommittedDaysCard({ spent, pending, income, incomeIsGoal
         })}
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-        <Legend color="hsl(var(--expense) / 0.55)" label="Pago e fatura" />
+      <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <Legend color="hsl(var(--chart-expense) / 0.6)" label="Pago e fatura" />
         {pending > 0 && <Legend color="hsl(var(--warning) / 0.4)" label="Pendente" />}
-        <Legend color="hsl(var(--income) / 0.14)" label="Livre" />
-        {today !== null && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm ring-2 ring-primary" /> Hoje</span>}
+        <Legend color="hsl(var(--foreground) / 0.07)" label="Livre" />
+        {today !== null && <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm ring-2 ring-foreground" /> Hoje</span>}
       </div>
     </section>
   );

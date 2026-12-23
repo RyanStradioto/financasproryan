@@ -445,9 +445,9 @@ export default function ImportPage() {
               <td className="py-2 px-2 max-w-[180px]">
                 <p className="font-medium truncate">{row.description}</p>
                 {isCCPaymentReplaced ? (
-                  <p className="text-[10px] text-warning/70">↩ substituído pelos itens da fatura</p>
+                  <p className="text-[11px] text-warning/70">↩ substituído pelos itens da fatura</p>
                 ) : (
-                  <p className={`text-[10px] ${CONFIDENCE_COLORS[row.confidence]}`}>
+                  <p className={`text-[11px] ${CONFIDENCE_COLORS[row.confidence]}`}>
                     {row.isDuplicate ? '🔁' : row.confidence === 'high' ? '✅' : row.confidence === 'medium' ? '⚠️' : '❓'} {row.classificationReason}
                   </p>
                 )}
@@ -518,7 +518,7 @@ export default function ImportPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Importar Extrato</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Importar Extrato</h1>
         <p className="text-sm text-muted-foreground">Importe extratos do banco em PDF (Nubank, Bradesco), OFX ou CSV.</p>
       </div>
 
@@ -619,17 +619,17 @@ export default function ImportPage() {
               </div>
               <div className="grid grid-cols-1 gap-2 mb-3 min-[430px]:grid-cols-2">
                 <div className="bg-background/60 rounded-lg p-2.5 border border-border/50">
-                  <p className="text-[11px] text-muted-foreground mb-0.5">💳 Fatura do cartão</p>
+                  <p className="text-xs text-muted-foreground mb-0.5">💳 Fatura do cartão</p>
                   <p className="font-semibold text-foreground">{fmt(ccTotal)}</p>
-                  <p className="text-[11px] text-muted-foreground">{ccItemCount} compra{ccItemCount !== 1 ? 's' : ''}</p>
+                  <p className="text-xs text-muted-foreground">{ccItemCount} compra{ccItemCount !== 1 ? 's' : ''}</p>
                 </div>
                 <div className="bg-background/60 rounded-lg p-2.5 border border-border/50">
-                  <p className="text-[11px] text-muted-foreground mb-0.5">🏦 Pago no extrato</p>
+                  <p className="text-xs text-muted-foreground mb-0.5">🏦 Pago no extrato</p>
                   <p className="font-semibold text-warning">{fmt(bankCCPayment)}</p>
-                  <p className="text-[11px] text-muted-foreground">{ccPaymentCount} lançamento{ccPaymentCount !== 1 ? 's' : ''} — excluído{ccPaymentCount !== 1 ? 's' : ''}</p>
+                  <p className="text-xs text-muted-foreground">{ccPaymentCount} lançamento{ccPaymentCount !== 1 ? 's' : ''} — excluído{ccPaymentCount !== 1 ? 's' : ''}</p>
                 </div>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 ✅ Os itens da fatura serão importados individualmente. Os pagamentos genéricos do extrato são ignorados para evitar duplicação.
                 {Math.abs(ccTotal - bankCCPayment) > 1 && (
                   <> A diferença de <span className="text-foreground font-medium">{fmt(Math.abs(ccTotal - bankCCPayment))}</span> é normal — pode incluir parcelas de meses anteriores ou coberturas de ciclos diferentes.</>

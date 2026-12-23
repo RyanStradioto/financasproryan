@@ -42,8 +42,7 @@ export default function PendingExpensesDialog({ open, onOpenChange, expenses }: 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px] p-0 overflow-hidden bg-card/95 backdrop-blur-xl border-border/50">
-        <DialogHeader className="p-6 pb-4 bg-gradient-to-br from-warning/10 to-transparent border-b border-warning/10 relative">
-          <div className="absolute top-0 right-0 -mt-8 -mr-8 w-32 h-32 bg-warning/10 rounded-full blur-2xl" />
+        <DialogHeader className="p-6 pb-4 bg-warning/10 border-b border-warning/10 relative">
           <DialogTitle className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-warning/20 text-warning flex items-center justify-center">
               <Clock className="w-4 h-4" />
@@ -74,12 +73,12 @@ export default function PendingExpensesDialog({ open, onOpenChange, expenses }: 
                         {isOverdue && <span className="text-expense font-medium flex items-center gap-1"><X className="w-3 h-3" /> Atrasada</span>}
                       </div>
                     </div>
-                    <span className="font-bold currency text-warning shrink-0">{maskCurrency(formatCurrency(Number(expense.amount)))}</span>
+                    <span className="font-semibold currency text-warning shrink-0">{maskCurrency(formatCurrency(Number(expense.amount)))}</span>
                   </div>
                   <button
                     onClick={() => handleMarkAsPaid(expense)}
                     disabled={loading === expense.id}
-                    className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-success/10 text-success hover:bg-success/20 transition-colors text-xs font-bold"
+                    className="w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-success/10 text-success hover:bg-success/20 transition-colors text-xs font-semibold"
                   >
                     {loading === expense.id ? (
                       <div className="w-4 h-4 border-2 border-success border-t-transparent rounded-full animate-spin" />

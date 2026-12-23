@@ -80,25 +80,25 @@ export default function MobileHeader() {
 
   return (
     <>
-      <header className="lg:hidden sticky top-0 z-50 bg-card border-b border-border/50 px-3 py-2.5 flex items-center justify-between gap-2 sm:px-4 sm:py-3">
+      <header className="lg:hidden sticky top-0 z-50 bg-background/95 backdrop-blur-lg border-b border-border px-3 py-2.5 flex items-center justify-between gap-2 sm:px-4 sm:py-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-md shadow-primary/25 shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-primary flex items-center justify-center shrink-0">
             <Wallet className="w-4 h-4 text-primary-foreground" />
           </div>
-          <span className="font-bold text-sm tracking-tight truncate">FinancasPro</span>
+          <span className="font-semibold text-sm tracking-tight truncate">FinançasPro</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={toggleVisibility}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
             aria-label={isVisible ? 'Ocultar valores' : 'Mostrar valores'}
           >
-            {isVisible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            {isVisible ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
           </button>
           {showInstallButton && (
             <button
               onClick={handleInstall}
-              className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold shadow-sm shadow-primary/20 transition-all hover:bg-primary/90 min-[390px]:w-auto min-[390px]:px-3"
+              className="flex h-9 w-9 items-center justify-center gap-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-medium transition-all hover:bg-muted min-[390px]:w-auto min-[390px]:px-3"
               aria-label="Baixar app"
             >
               <Download className="w-3.5 h-3.5" />
@@ -107,10 +107,10 @@ export default function MobileHeader() {
           )}
           <button
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
             aria-label="Alternar tema"
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
         </div>
       </header>

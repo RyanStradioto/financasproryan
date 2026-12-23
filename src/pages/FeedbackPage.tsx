@@ -96,14 +96,13 @@ export default function FeedbackPage() {
   return (
     <div className="w-full space-y-6 animate-fade-in">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.06] p-4 shadow-sm sm:rounded-3xl sm:p-7">
-        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card p-4 sm:p-7">
         <div className="relative z-10 flex items-center gap-3.5 min-w-0">
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/25 to-primary/5 shadow-inner">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10">
             <MessageSquarePlus className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
           </div>
           <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">
+            <h1 className="flex items-center gap-2 text-2xl sm:text-3xl font-semibold tracking-tight leading-none">
               Feedback & Sugestões
               <Sparkles className="h-4 w-4 text-primary opacity-60 shrink-0" />
             </h1>
@@ -183,7 +182,7 @@ export default function FeedbackPage() {
             />
             <span className="min-w-0">
               <span className="block text-sm font-semibold">Acho que precisa de uma nova aba</span>
-              <span className="block text-[11px] text-muted-foreground">Marque se a sua ideia pede uma página/seção que ainda não existe.</span>
+              <span className="block text-xs text-muted-foreground">Marque se a sua ideia pede uma página/seção que ainda não existe.</span>
             </span>
           </label>
           {needsNewPage && (
@@ -221,11 +220,11 @@ export default function FeedbackPage() {
           <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold">
             <Clock className="h-4 w-4 text-primary" /> Minhas solicitações
             {justUpdated.size > 0 && (
-              <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+              <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
                 <BellRing className="h-3 w-3" /> {justUpdated.size} nova{justUpdated.size > 1 ? 's' : ''}
               </span>
             )}
-            <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold text-muted-foreground">{mine.length}</span>
+            <span className="ml-auto rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">{mine.length}</span>
           </h3>
           {mine.length === 0 ? (
             <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
@@ -244,7 +243,7 @@ export default function FeedbackPage() {
                     key={f.id}
                     className={cn(
                       'rounded-2xl border p-3.5 transition-colors',
-                      isNew ? 'border-primary/40 bg-primary/[0.04] shadow-sm' : 'border-border/60 bg-muted/20',
+                      isNew ? 'border-primary/40 bg-primary/[0.04] ' : 'border-border/60 bg-muted/20',
                     )}
                   >
                     {/* Cabeçalho: tipo + título + badge de status */}
@@ -253,14 +252,14 @@ export default function FeedbackPage() {
                         {f.type === 'bug'
                           ? <Bug className="h-4 w-4 shrink-0 text-expense" />
                           : <Lightbulb className="h-4 w-4 shrink-0 text-primary" />}
-                        <p className="truncate text-sm font-bold">{f.title}</p>
+                        <p className="truncate text-sm font-semibold">{f.title}</p>
                         {isNew && (
-                          <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary-foreground">
+                          <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
                             <BellRing className="h-2.5 w-2.5" /> novo
                           </span>
                         )}
                       </div>
-                      <span className={cn('flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold', st.cls)}>
+                      <span className={cn('flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold', st.cls)}>
                         <StatusIcon className="h-3 w-3" /> {st.label}
                       </span>
                     </div>
@@ -268,7 +267,7 @@ export default function FeedbackPage() {
                     {f.description && <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{f.description}</p>}
 
                     {/* Mensagem amigável do status atual */}
-                    <div className={cn('mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] font-medium', st.cls)}>
+                    <div className={cn('mt-2.5 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs font-medium', st.cls)}>
                       <StatusIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span>{st.msg}</span>
                     </div>
@@ -276,7 +275,7 @@ export default function FeedbackPage() {
                     {/* Resposta escrita pelo Ryan */}
                     {f.admin_note && f.admin_note.trim() && (
                       <div className="mt-2 rounded-xl border border-primary/20 bg-primary/[0.06] px-3 py-2.5">
-                        <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+                        <p className="flex items-center gap-1.5 text-[11px] font-semibold text-primary">
                           <Reply className="h-3 w-3" /> Resposta do Ryan
                         </p>
                         <p className="mt-1 whitespace-pre-wrap text-xs text-foreground">{f.admin_note}</p>
@@ -284,7 +283,7 @@ export default function FeedbackPage() {
                     )}
 
                     {/* Metadados */}
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                       {f.target_page && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{f.target_page}</span>}
                       {f.needs_new_page && <span className="flex items-center gap-1 text-primary"><Plus className="h-3 w-3" />Nova aba{f.new_page_name ? `: ${f.new_page_name}` : ''}</span>}
                       <span>Enviado em {formatDate(f.created_at.slice(0, 10))}</span>

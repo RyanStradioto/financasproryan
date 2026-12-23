@@ -34,7 +34,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <TutorialProvider>
         <div className={cn(
           'app-bg min-h-screen transition-[padding] duration-300 ease-in-out',
-          mode === 'hidden' ? 'lg:pl-0' : mode === 'rail' ? 'lg:pl-[76px]' : 'lg:pl-[260px]',
+          mode === 'hidden' ? 'lg:pl-0' : mode === 'rail' ? 'lg:pl-[72px]' : 'lg:pl-[248px]',
         )}>
           <AppSidebar
             mode={mode}
@@ -57,7 +57,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
           <div className="flex flex-col min-w-0 overflow-x-hidden">
             <MobileHeader />
-            <main className="flex-1 w-full mx-auto overflow-x-hidden px-3 py-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-10 xl:px-14 lg:py-8 lg:pb-10 max-w-[1600px] 2xl:max-w-[1800px]">
+            <main className="flex-1 w-full mx-auto overflow-x-hidden px-3 py-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-8 lg:py-8 lg:pb-12 max-w-[1360px]">
               {children}
             </main>
           </div>

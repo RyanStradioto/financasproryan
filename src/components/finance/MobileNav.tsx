@@ -25,7 +25,7 @@ import { useFeedbackUnreadCount } from '@/hooks/useFeedback';
 import { isAdminEmail } from '@/lib/admin';
 
 const links = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/', icon: LayoutDashboard, label: 'Início' },
   { to: '/receitas', icon: TrendingUp, label: 'Receitas' },
   { to: '/despesas', icon: TrendingDown, label: 'Despesas' },
   { to: '/cartoes', icon: CreditCard, label: 'Cartões' },
@@ -58,7 +58,7 @@ export default function MobileNav() {
   const moreActive = visibleMoreLinks.some((link) => isActive(location.pathname, link.to));
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t border-border/50 z-50 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgba(0,0,0,0.08)]">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-lg border-t border-border z-50 pb-[env(safe-area-inset-bottom)]">
       <div className="flex px-1">
         {links.map(({ to, icon: Icon, label }) => {
           const active = isActive(location.pathname, to);
@@ -67,13 +67,12 @@ export default function MobileNav() {
               key={to}
               to={to}
               className={cn(
-                'relative flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-medium transition-all duration-200 touch-manipulation',
-                active ? 'text-primary' : 'text-muted-foreground',
+                'relative flex flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition-colors duration-200 touch-manipulation',
+                active ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
-              {active && <div className="absolute -top-0.5 w-8 h-0.5 rounded-full bg-primary" />}
-              <div className={cn('w-8 h-8 rounded-xl flex items-center justify-center transition-all', active ? 'bg-primary/10 scale-105' : '')}>
-                <Icon className="w-[18px] h-[18px]" />
+              <div className={cn('w-14 h-8 rounded-full flex items-center justify-center transition-colors', active ? 'bg-primary/15 text-primary' : '')}>
+                <Icon className="w-5 h-5" />
               </div>
               <span className="truncate">{label}</span>
             </NavLink>
@@ -86,13 +85,12 @@ export default function MobileNav() {
               type="button"
               aria-label="Abrir mais abas"
               className={cn(
-                'relative flex flex-1 flex-col items-center gap-0.5 px-1 py-2.5 text-[10px] font-medium transition-all duration-200 touch-manipulation',
-                moreActive ? 'text-primary' : 'text-muted-foreground',
+                'relative flex flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium transition-colors duration-200 touch-manipulation',
+                moreActive ? 'text-foreground' : 'text-muted-foreground',
               )}
             >
-              {moreActive && <div className="absolute -top-0.5 w-8 h-0.5 rounded-full bg-primary" />}
-              <div className={cn('relative w-8 h-8 rounded-xl flex items-center justify-center transition-all', moreActive ? 'bg-primary/10 scale-105' : '')}>
-                <MoreHorizontal className="w-[18px] h-[18px]" />
+              <div className={cn('relative w-14 h-8 rounded-full flex items-center justify-center transition-colors', moreActive ? 'bg-primary/15 text-primary' : '')}>
+                <MoreHorizontal className="w-5 h-5" />
                 {feedbackUnread > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5 items-center justify-center rounded-full bg-primary ring-2 ring-card" />
                 )}
@@ -101,10 +99,6 @@ export default function MobileNav() {
             </button>
           </PopoverTrigger>
           <PopoverContent side="top" align="center" className="mb-2 w-[calc(100vw-1rem)] rounded-2xl p-2 shadow-2xl">
-            <div className="mb-2 flex items-center gap-2 px-2 pt-1 text-xs font-bold text-muted-foreground">
-              <BarChart3 className="h-3.5 w-3.5" />
-              Todas as abas
-            </div>
             <div className="grid grid-cols-2 gap-1.5">
               {visibleMoreLinks.map(({ to, icon: Icon, label }) => {
                 const active = isActive(location.pathname, to);
@@ -113,14 +107,14 @@ export default function MobileNav() {
                     <NavLink
                       to={to}
                       className={cn(
-                        'flex min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                        active ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted',
+                        'flex min-w-0 items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition-colors',
+                        active ? 'bg-muted font-semibold' : 'text-foreground hover:bg-muted',
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="truncate">{label}</span>
                       {to === '/feedback' && feedbackUnread > 0 && (
-                        <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground min-w-[18px] text-center">
+                        <span className="ml-auto shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground min-w-[18px] text-center">
                           {feedbackUnread}
                         </span>
                       )}

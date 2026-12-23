@@ -14,8 +14,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['DM Sans', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['Geist', 'system-ui', 'sans-serif'],
+        mono: ['Geist', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -62,6 +62,11 @@ export default {
         info: {
           DEFAULT: "hsl(var(--info))",
           foreground: "hsl(var(--info-foreground))",
+        },
+        chart: {
+          income: "hsl(var(--chart-income))",
+          expense: "hsl(var(--chart-expense))",
+          neutral: "hsl(var(--chart-neutral))",
         },
         income: {
           DEFAULT: "hsl(var(--income))",
@@ -113,8 +118,8 @@ export default {
           to: { opacity: "1", transform: "translateY(0)" },
         },
         "glow-pulse": {
-          "0%, 100%": { boxShadow: "0 0 8px hsl(160 84% 39% / 0.15)" },
-          "50%": { boxShadow: "0 0 20px hsl(160 84% 39% / 0.25)" },
+          "0%, 100%": { boxShadow: "0 0 8px hsl(var(--primary) / 0.15)" },
+          "50%": { boxShadow: "0 0 20px hsl(var(--primary) / 0.25)" },
         },
         "float": {
           "0%, 100%": { transform: "translateY(0)" },

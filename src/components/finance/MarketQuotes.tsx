@@ -16,10 +16,10 @@ export default function MarketQuotes() {
   return (
     <div className="stat-card">
       <div className="mb-3 flex items-center gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-bold">
+        <span className="flex items-center gap-1.5 text-sm font-semibold">
           <Radio className="h-4 w-4 text-info" /> Mercado agora
         </span>
-        <span className="flex items-center gap-1 rounded-full bg-income/10 px-2 py-0.5 text-[10px] font-bold text-income">
+        <span className="flex items-center gap-1 rounded-full bg-income/10 px-2 py-0.5 text-[11px] font-semibold text-income">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-income" /> AO VIVO
         </span>
       </div>
@@ -40,8 +40,8 @@ export default function MarketQuotes() {
                   <span className="text-base leading-none">{q.emoji}</span>
                   <span className="truncate text-xs font-semibold">{q.label}</span>
                 </div>
-                <p className="mt-1.5 text-base font-bold leading-tight tabular-nums">{brl(q.price)}</p>
-                <p className={cn('mt-0.5 flex items-center gap-0.5 text-[11px] font-semibold tabular-nums', up ? 'text-income' : 'text-expense')}>
+                <p className="mt-1.5 text-base font-semibold leading-tight tabular-nums">{brl(q.price)}</p>
+                <p className={cn('mt-0.5 flex items-center gap-0.5 text-xs font-semibold tabular-nums', up ? 'text-income' : 'text-expense')}>
                   {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
                   {up ? '+' : ''}{q.pctChange.toFixed(2)}%
                   <span className="font-normal text-muted-foreground">hoje</span>

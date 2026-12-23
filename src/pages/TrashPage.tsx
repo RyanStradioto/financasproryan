@@ -42,7 +42,7 @@ export default function TrashPage() {
     <div className="space-y-5 md:space-y-6 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Lixeira</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Lixeira</h1>
           <p className="text-sm text-muted-foreground max-w-xl">
             Itens excluidos ficam aqui por 30 dias antes da exclusao permanente.
           </p>
@@ -53,7 +53,7 @@ export default function TrashPage() {
         </div>
       </div>
 
-      <div className="rounded-3xl border border-warning/20 bg-gradient-to-br from-warning/10 via-warning/5 to-transparent p-4 sm:p-5">
+      <div className="rounded-2xl border border-warning/20 bg-warning/10 p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-warning/15">
             <Sparkles className="w-5 h-5 text-warning" />
@@ -79,7 +79,7 @@ export default function TrashPage() {
 
       {incomeItems.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-income" />
             Receitas excluidas ({incomeItems.length})
           </h2>
@@ -99,7 +99,7 @@ export default function TrashPage() {
 
       {expenseItems.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-expense" />
             Despesas excluidas ({expenseItems.length})
           </h2>
@@ -119,7 +119,7 @@ export default function TrashPage() {
 
       {creditCardItems.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
             <CreditCard className="w-4 h-4 text-primary" />
             Compras de cartao excluidas ({creditCardItems.length})
           </h2>
@@ -187,7 +187,7 @@ function TrashItemCard({
     item.days_remaining <= 5 ? 'text-destructive' : item.days_remaining <= 10 ? 'text-warning' : 'text-muted-foreground';
 
   return (
-    <div className="stat-card p-4 sm:p-5 transition-all hover:shadow-md">
+    <div className="stat-card p-4 sm:p-5 transition-all">
       <div className="flex items-start gap-3 sm:gap-4">
         <div className={`mt-0.5 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${isIncome ? 'bg-income/10' : isCard ? 'bg-primary/10' : 'bg-expense/10'}`}>
           {isIncome ? <TrendingUp className="w-5 h-5 text-income" /> : isCard ? <CreditCard className="w-5 h-5 text-primary" /> : <TrendingDown className="w-5 h-5 text-expense" />}
@@ -206,7 +206,7 @@ function TrashItemCard({
               </div>
             </div>
 
-            <div className={`inline-flex w-fit items-center rounded-2xl px-3 py-2 text-base font-bold tabular-nums ${isIncome ? 'bg-income/10 text-income' : isCard ? 'bg-primary/10 text-primary' : 'bg-expense/10 text-expense'}`}>
+            <div className={`inline-flex w-fit items-center rounded-2xl px-3 py-2 text-base font-semibold tabular-nums ${isIncome ? 'bg-income/10 text-income' : isCard ? 'bg-primary/10 text-primary' : 'bg-expense/10 text-expense'}`}>
               {fmt(item.amount)}
             </div>
           </div>

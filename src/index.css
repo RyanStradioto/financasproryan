@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,124 +5,130 @@
 
 @layer base {
   :root {
-    --background: 220 20% 97%;
-    --foreground: 222 47% 11%;
+    --background: 240 10% 98%;
+    --foreground: 240 10% 7%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 240 10% 7%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 240 10% 7%;
 
-    --primary: 160 84% 39%;
+    --primary: 160 84% 26%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 92%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 240 5% 94%;
+    --secondary-foreground: 240 10% 7%;
 
-    --muted: 220 14% 95%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 240 5% 95%;
+    --muted-foreground: 240 4% 42%;
 
-    --accent: 160 60% 94%;
-    --accent-foreground: 160 84% 25%;
+    --accent: 240 5% 94%;
+    --accent-foreground: 240 10% 7%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 355 66% 46%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 84% 39%;
+    --success: 160 84% 26%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
+    --warning: 32 95% 36%;
     --warning-foreground: 0 0% 100%;
 
-    --info: 217 91% 60%;
+    --info: 217 80% 48%;
     --info-foreground: 0 0% 100%;
 
-    --income: 160 84% 39%;
+    --income: 160 84% 26%;
     --income-foreground: 0 0% 100%;
 
-    --expense: 0 72% 51%;
+    --expense: 355 66% 46%;
     --expense-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 160 84% 39%;
+    --border: 240 6% 90%;
+    --input: 240 6% 86%;
+    --ring: 160 84% 26%;
 
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 160 84% 39%;
+    --sidebar-foreground: 240 10% 7%;
+    --sidebar-primary: 160 84% 26%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 160 60% 94%;
     --sidebar-accent-foreground: 160 84% 25%;
-    --sidebar-border: 220 13% 91%;
+    --sidebar-border: 240 6% 90%;
     --sidebar-ring: 160 84% 39%;
 
-    --font-sans: 'DM Sans', system-ui, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
+    --font-sans: 'Geist', system-ui, sans-serif;
+    --font-mono: 'Geist', system-ui, sans-serif;
 
     --glow-primary: 0 0 20px hsl(160 84% 39% / 0.15);
     --glow-income: 0 0 20px hsl(160 84% 39% / 0.2);
     --glow-expense: 0 0 20px hsl(0 72% 51% / 0.2);
+    --chart-income: 161 71% 36%;
+    --chart-expense: 355 60% 49%;
+    --chart-neutral: 240 4% 62%;
   }
 
   .dark {
-    --background: 224 25% 5%;
-    --foreground: 210 20% 92%;
+    --background: 240 10% 4%;
+    --foreground: 0 0% 98%;
 
-    --card: 224 22% 8%;
-    --card-foreground: 210 20% 92%;
+    --card: 240 7% 7%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 224 22% 9%;
-    --popover-foreground: 210 20% 92%;
+    --popover: 240 6% 9%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 160 84% 39%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 158 64% 52%;
+    --primary-foreground: 160 84% 6%;
 
-    --secondary: 224 14% 14%;
-    --secondary-foreground: 210 20% 85%;
+    --secondary: 240 5% 14%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 224 14% 12%;
-    --muted-foreground: 220 10% 50%;
+    --muted: 240 5% 13%;
+    --muted-foreground: 240 5% 64%;
 
-    --accent: 160 40% 10%;
-    --accent-foreground: 160 84% 60%;
+    --accent: 240 5% 14%;
+    --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 352 70% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 84% 39%;
-    --success-foreground: 0 0% 100%;
+    --success: 158 64% 52%;
+    --success-foreground: 160 84% 6%;
 
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 100%;
+    --warning: 40 92% 58%;
+    --warning-foreground: 30 60% 8%;
 
-    --info: 217 91% 60%;
-    --info-foreground: 0 0% 100%;
+    --info: 213 94% 68%;
+    --info-foreground: 220 60% 8%;
 
-    --income: 160 70% 45%;
-    --income-foreground: 0 0% 100%;
+    --income: 158 64% 52%;
+    --income-foreground: 160 84% 6%;
 
-    --expense: 0 72% 55%;
-    --expense-foreground: 0 0% 100%;
+    --expense: 352 75% 66%;
+    --expense-foreground: 352 60% 8%;
 
-    --border: 224 12% 14%;
-    --input: 224 12% 14%;
-    --ring: 160 84% 39%;
+    --border: 240 5% 15%;
+    --input: 240 5% 19%;
+    --ring: 158 64% 52%;
 
-    --sidebar-background: 224 22% 7%;
-    --sidebar-foreground: 210 20% 92%;
-    --sidebar-primary: 160 84% 39%;
+    --sidebar-background: 240 10% 4%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 158 64% 52%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 160 40% 10%;
     --sidebar-accent-foreground: 160 84% 60%;
-    --sidebar-border: 224 12% 14%;
+    --sidebar-border: 240 5% 15%;
     --sidebar-ring: 160 84% 39%;
 
     --glow-primary: 0 0 30px hsl(160 84% 39% / 0.1);
     --glow-income: 0 0 30px hsl(160 70% 45% / 0.15);
     --glow-expense: 0 0 30px hsl(0 72% 55% / 0.15);
+    --chart-income: 158 64% 52%;
+    --chart-expense: 350 67% 61%;
+    --chart-neutral: 240 5% 48%;
   }
 
   /* ══════════════════════════════════════════════════════
@@ -132,6 +137,11 @@
      escuro. As cores semânticas (income=verde, expense=vermelho, warning,
      destructive) permanecem fixas para não confundir a leitura financeira.
      ══════════════════════════════════════════════════════ */
+
+  html[data-palette] {
+    --secondary: var(--muted);
+    --secondary-foreground: var(--foreground);
+  }
 
   /* ── Roxo ── */
   html[data-palette="purple"] {
@@ -161,7 +171,7 @@
     --card: 283 38% 14%;
     --popover: 283 38% 15%;
     --primary: 283 60% 68%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 283 60% 7%;
     --accent: 283 45% 20%;
     --accent-foreground: 283 70% 84%;
     --muted: 283 30% 18%;
@@ -207,7 +217,7 @@
     --card: 335 40% 14%;
     --popover: 335 40% 15%;
     --primary: 335 80% 62%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 335 60% 7%;
     --accent: 335 48% 20%;
     --accent-foreground: 335 78% 84%;
     --muted: 335 30% 18%;
@@ -235,7 +245,7 @@
     --accent: 168 45% 92%;
     --accent-foreground: 172 58% 24%;
     --muted: 168 22% 93%;
-    --muted-foreground: 172 10% 40%;
+    --muted-foreground: 172 10% 39%;
     --border: 168 20% 88%;
     --input: 168 20% 88%;
     --ring: 172 58% 30%;
@@ -299,7 +309,7 @@
     --card: 344 30% 12%;
     --popover: 344 30% 13%;
     --primary: 344 90% 56%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 344 60% 7%;
     --accent: 344 55% 18%;
     --accent-foreground: 344 85% 80%;
     --muted: 344 24% 15%;
@@ -327,7 +337,7 @@
     --accent: 220 12% 91%;
     --accent-foreground: 220 9% 22%;
     --muted: 220 12% 93%;
-    --muted-foreground: 220 6% 45%;
+    --muted-foreground: 220 6% 42%;
     --border: 220 12% 88%;
     --input: 220 12% 88%;
     --ring: 220 9% 30%;
@@ -349,7 +359,7 @@
     --accent: 220 8% 18%;
     --accent-foreground: 220 10% 88%;
     --muted: 220 8% 17%;
-    --muted-foreground: 220 8% 58%;
+    --muted-foreground: 220 8% 59%;
     --border: 220 8% 17%;
     --input: 220 8% 17%;
     --ring: 220 10% 70%;
@@ -370,7 +380,7 @@
     --card: 0 0% 100%;
     --popover: 0 0% 100%;
     --primary: 24 90% 48%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 24 60% 7%;
     --accent: 35 90% 92%;
     --accent-foreground: 24 80% 34%;
     --muted: 35 40% 94%;
@@ -416,11 +426,11 @@
     --card: 0 0% 100%;
     --popover: 0 0% 100%;
     --primary: 103 62% 38%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 103 60% 7%;
     --accent: 103 50% 90%;
     --accent-foreground: 103 62% 24%;
     --muted: 120 16% 93%;
-    --muted-foreground: 120 8% 42%;
+    --muted-foreground: 120 8% 40%;
     --border: 120 14% 88%;
     --input: 120 14% 88%;
     --ring: 103 62% 38%;
@@ -484,7 +494,7 @@
     --card: 252 48% 14%;
     --popover: 252 48% 15%;
     --primary: 262 82% 70%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 262 60% 7%;
     --accent: 258 55% 22%;
     --accent-foreground: 262 80% 86%;
     --muted: 252 34% 18%;
@@ -512,7 +522,7 @@
     --accent: 224 55% 93%;
     --accent-foreground: 212 72% 34%;
     --muted: 222 25% 94%;
-    --muted-foreground: 220 12% 44%;
+    --muted-foreground: 220 12% 43%;
     --border: 222 22% 89%;
     --input: 222 22% 89%;
     --ring: 212 72% 44%;
@@ -554,11 +564,11 @@
     --card: 0 0% 100%;
     --popover: 0 0% 100%;
     --primary: 18 74% 50%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 18 60% 7%;
     --accent: 350 55% 94%;
     --accent-foreground: 18 74% 38%;
     --muted: 28 30% 94%;
-    --muted-foreground: 20 14% 44%;
+    --muted-foreground: 20 14% 42%;
     --border: 28 26% 89%;
     --input: 28 26% 89%;
     --ring: 18 74% 50%;
@@ -600,11 +610,11 @@
     --card: 0 0% 100%;
     --popover: 0 0% 100%;
     --primary: 176 46% 38%;
-    --primary-foreground: 0 0% 100%;
+    --primary-foreground: 176 60% 7%;
     --accent: 348 55% 94%;
     --accent-foreground: 176 46% 30%;
     --muted: 180 22% 94%;
-    --muted-foreground: 185 12% 42%;
+    --muted-foreground: 185 12% 40%;
     --border: 180 20% 89%;
     --input: 180 20% 89%;
     --ring: 176 46% 38%;
@@ -683,113 +693,37 @@
 
 @layer utilities {
 
-  /* ── Premium Glass Card ──────────────────────────── */
-  .glass-card {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50 shadow-sm;
+  /* ── Superfícies: planas, separadas por linha fina (sem brilho nem sombra) ── */
+  .glass-card,
+  .stat-card,
+  .hero-card {
+    @apply bg-card rounded-2xl border border-border min-w-0;
   }
-
-  .stat-card {
-    @apply bg-card rounded-2xl border border-border/40 p-5 shadow-sm transition-all duration-300 min-w-0;
-    /* Card carries a subtle tint of the active palette's primary color */
-    background: linear-gradient(135deg, hsl(var(--card)) 52%, hsl(var(--primary) / 0.07) 100%);
+  .stat-card,
+  .hero-card {
+    @apply p-5;
   }
-
-  /* App shell — ambient glow in the active palette color (themes every page) */
   .app-bg {
     background-color: hsl(var(--background));
-    background-image:
-      radial-gradient(120% 80% at 100% -10%, hsl(var(--primary) / 0.16), transparent 55%),
-      radial-gradient(100% 65% at -8% 108%, hsl(var(--primary) / 0.10), transparent 50%),
-      radial-gradient(90% 55% at 50% 45%, hsl(var(--primary) / 0.04), transparent 70%);
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-  }
-  .dark .app-bg {
-    background-image:
-      radial-gradient(125% 85% at 100% -10%, hsl(var(--primary) / 0.32), transparent 58%),
-      radial-gradient(105% 70% at -8% 108%, hsl(var(--primary) / 0.20), transparent 52%),
-      radial-gradient(95% 60% at 50% 50%, hsl(var(--primary) / 0.07), transparent 72%);
   }
 
-  .stat-card:hover {
-    @apply shadow-lg border-border;
-    transform: translateY(-2px);
-  }
-
-  /* ── Hero Gradient Card ──────────────────────────── */
-  .hero-card {
-    @apply rounded-2xl p-5 relative overflow-hidden transition-all duration-500 min-w-0;
-    background: linear-gradient(135deg, hsl(var(--primary) / 0.10) 0%, hsl(var(--primary) / 0.04) 55%, hsl(var(--primary) / 0.02) 100%);
-    border: 1px solid hsl(var(--primary) / 0.14);
-  }
-
-  .dark .hero-card {
-    background: linear-gradient(135deg, hsl(var(--primary) / 0.12) 0%, hsl(var(--primary) / 0.05) 55%, hsl(0 0% 0% / 0.2) 100%);
-    border-color: hsl(var(--primary) / 0.16);
-  }
-
-  .hero-card::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -50%;
-    width: 100%;
-    height: 100%;
-    background: radial-gradient(circle, hsl(var(--primary) / 0.08) 0%, transparent 70%);
-    pointer-events: none;
-  }
-
-  /* ── Glow Effects ────────────────────────────────── */
-  .glow-income {
-    box-shadow: var(--glow-income);
-  }
-
-  .glow-expense {
-    box-shadow: var(--glow-expense);
-  }
-
-  .glow-primary {
-    box-shadow: var(--glow-primary);
-  }
-
-  /* ── Currency styling ────────────────────────────── */
+  /* ── Valores em dinheiro ─────────────────────────── */
   .currency {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
   }
 
-  /* ── Semantic gradient backgrounds ───────────────── */
-  .gradient-income {
-    background: linear-gradient(135deg, hsl(var(--income) / 0.1) 0%, hsl(var(--income) / 0.02) 100%);
-    border-color: hsl(var(--income) / 0.15);
+  /* Número de destaque: figuras proporcionais e espaçamento fechado */
+  .display-number {
+    font-weight: 500;
+    font-variant-numeric: normal;
+    letter-spacing: -0.03em;
+    line-height: 1;
   }
 
-  .gradient-expense {
-    background: linear-gradient(135deg, hsl(var(--expense) / 0.1) 0%, hsl(var(--expense) / 0.02) 100%);
-    border-color: hsl(var(--expense) / 0.15);
-  }
-
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(var(--primary) / 0.1) 0%, hsl(var(--primary) / 0.02) 100%);
-    border-color: hsl(var(--primary) / 0.15);
-  }
-
-  /* ── Shimmer / Badge Glow ────────────────────────── */
-  .badge-glow {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .badge-glow::after {
-    content: '';
-    position: absolute;
-    inset: -1px;
-    background: linear-gradient(90deg, transparent 20%, hsl(var(--primary) / 0.15) 50%, transparent 80%);
-    background-size: 200% 100%;
-    animation: shimmer 3s ease-in-out infinite;
-    border-radius: inherit;
-    pointer-events: none;
-  }
+  .gradient-income { background: hsl(var(--income) / 0.07); }
+  .gradient-expense { background: hsl(var(--expense) / 0.07); }
+  .gradient-primary { background: hsl(var(--primary) / 0.07); }
 
   .mobile-stack-actions {
     @apply grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:items-center;
@@ -953,7 +887,7 @@
 
 /* ── Animation classes ─────────────────────────────── */
 .animate-fade-in {
-  animation: fade-in 0.4s ease-out both;
+  animation: fade-in 0.25s ease-out both;
 }
 
 .animate-slide-up {
@@ -1017,10 +951,6 @@
   animation-delay: 0.32s;
 }
 
-/* ── Page entrance stagger ─────────────────────────── */
-.animate-fade-in>* {
-  animation: fade-in 0.3s ease-out both;
-}
 
 /* ══════════════════════════════════════════════════════
    SCROLLBAR
@@ -1090,16 +1020,7 @@
   background: hsl(var(--muted) / 0.5);
 }
 
-.data-table tbody tr:hover td:first-child {
-  border-left: 2px solid hsl(var(--primary) / 0.4);
-}
 
-td.currency,
-span.currency,
-p.currency {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
 
 /* Skeleton loader */
 .skeleton {
@@ -1184,5 +1105,41 @@ button:active:not(:disabled) {
   }
   50% {
     box-shadow: 0 0 0 4px hsl(160 84% 39% / 1), 0 0 0 12px hsl(160 84% 39% / 0.1), 0 0 30px hsl(160 84% 39% / 0.45);
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   GRÁFICOS
+   ══════════════════════════════════════════════════════ */
+.recharts-cartesian-axis-tick text {
+  fill: hsl(var(--muted-foreground));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* 16px evita o zoom automático do iOS ao focar um campo */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

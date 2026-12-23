@@ -1,6 +1,5 @@
 import { useState, useMemo } from 'react';
 import { useAccounts, useAddAccount, useUpdateAccount, useIncome, useExpenses } from '@/hooks/useFinanceData';
-import { useInvestmentTransactions } from '@/hooks/useInvestments';
 import { useAccumulatedBalance } from '@/hooks/useAccumulatedBalance';
 import { formatCurrency, getMonthYear } from '@/lib/format';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
@@ -12,20 +11,12 @@ import { Plus, Landmark, TrendingUp, TrendingDown, Wallet, Info, Pencil, Trash2,
 import { toast } from 'sonner';
 import { accountBrandFromRow, getAccountBrandPresets, resolveAccountBrand } from '@/lib/accountBrand';
 
-function getInvestmentAccountImpact(type: string, amount: number) {
-  if (!amount) return 0;
-  if (type === 'aporte' || type === 'taxa' || type === 'ir') return -amount;
-  if (type === 'resgate' || type === 'rendimento') return amount;
-  return 0;
-}
-
 export default function AccountsPage() {
   const { maskCurrency } = useSensitiveData();
   const fmt = (v: number) => maskCurrency(formatCurrency(v));
   const { data: accounts = [] } = useAccounts();
   const { data: income = [] } = useIncome();
   const { data: allExpenses = [] } = useExpenses();
-  const { data: allTransactions = [] } = useInvestmentTransactions();
   const addAccount = useAddAccount();
   const updateAccount = useUpdateAccount();
   const [open, setOpen] = useState(false);
@@ -118,11 +109,12 @@ export default function AccountsPage() {
   const totalIncomeAll = income.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
   const totalExpensesAll = allExpenses.filter(e => e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
   const totalInitialBalance = activeAccounts.reduce((s, a) => s + Number(a.initial_balance), 0);
-  const totalInvestmentTransfers = allTransactions.reduce((s, t) => s + getInvestmentAccountImpact(t.type, Number(t.amount)), 0);
-  const globalBalance = totalInitialBalance + totalIncomeAll - totalExpensesAll + totalInvestmentTransfers;
 
   // ── Diagnóstico de Saldo ──────────────────────────────────────────────────
+  // Mesmo cálculo da Dashboard. Aportes já entram como despesa [INVESTIMENTO];
+  // somar também as movimentações de investimento descontava duas vezes.
   const { data: diagData } = useAccumulatedBalance(getMonthYear());
+  const globalBalance = diagData?.total ?? totalInitialBalance + totalIncomeAll - totalExpensesAll;
   const [showDiag, setShowDiag] = useState(false);
   const [diagSearch, setDiagSearch] = useState('');
 
@@ -157,7 +149,7 @@ export default function AccountsPage() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Contas Bancárias</h1>
+          <h1 className="text-2xl font-semibold sm:text-[28px]">Contas</h1>
           <p className="text-sm text-muted-foreground">Gerencie suas contas e visualize o fluxo geral</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -231,7 +223,7 @@ export default function AccountsPage() {
             <div className="space-y-1.5">
               <Label>Saldo Inicial (R$)</Label>
               <Input value={editInitialBalance} onChange={e => setEditInitialBalance(e.target.value)} placeholder="0,00" className="font-mono" />
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 💡 Ajuste este valor para corrigir o saldo acumulado exibido na Dashboard. Se o saldo está mais alto do que deveria, diminua este número.
               </p>
             </div>
@@ -263,7 +255,7 @@ export default function AccountsPage() {
       </Dialog>
 
       {/* ── Card de Saldo Global ── */}
-      <div className="rounded-xl bg-primary/5 border border-primary/20 p-5">
+      <div className="rounded-2xl bg-card border border-border p-5">
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <Wallet className="w-5 h-5 text-primary" />
           <h2 className="font-semibold text-sm">Fluxo Geral de Caixa</h2>
@@ -277,27 +269,27 @@ export default function AccountsPage() {
               <TrendingUp className="w-4 h-4" />
               <span className="text-xs font-medium">Receitas pagas</span>
             </div>
-            <p className="currency font-bold text-income text-lg">{fmt(totalIncomeAll)}</p>
+            <p className="currency font-semibold text-lg">{fmt(totalIncomeAll)}</p>
           </div>
           <div className="text-center">
             <div className="flex items-center justify-center gap-1 text-expense mb-1">
               <TrendingDown className="w-4 h-4" />
               <span className="text-xs font-medium">Despesas pagas</span>
             </div>
-            <p className="currency font-bold text-expense text-lg">{fmt(totalExpensesAll)}</p>
+            <p className="currency font-semibold text-lg">{fmt(totalExpensesAll)}</p>
           </div>
           <div className="text-center">
             <div className="flex items-center justify-center gap-1 text-foreground mb-1">
               <Wallet className="w-4 h-4" />
               <span className="text-xs font-medium">Saldo atual</span>
             </div>
-            <p className={`currency font-bold text-lg ${globalBalance >= 0 ? 'text-income' : 'text-expense'}`}>
+            <p className={`currency font-semibold text-lg ${globalBalance >= 0 ? '' : 'text-expense'}`}>
               {fmt(globalBalance)}
             </p>
           </div>
         </div>
         {activeAccounts.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-primary/10">
+          <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
             Inclui saldo inicial total de {fmt(totalInitialBalance)} das {activeAccounts.length} conta(s) cadastrada(s)
           </p>
         )}
@@ -315,13 +307,10 @@ export default function AccountsPage() {
               const brand = accountBrandFromRow(acc);
               const accIncome = income.filter(i => i.account_id === acc.id && i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
               const accExpenses = allExpenses.filter(e => e.account_id === acc.id && e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
-              const accTransfers = allTransactions
-                .filter(t => t.account_id === acc.id)
-                .reduce((sum, t) => sum + getInvestmentAccountImpact(t.type, Number(t.amount)), 0);
-              const currentBalance = Number(acc.initial_balance) + accIncome - accExpenses + accTransfers;
+              const currentBalance = diagData?.byAccount?.[acc.id] ?? Number(acc.initial_balance) + accIncome - accExpenses;
 
               return (
-                <div key={acc.id} className="stat-card relative group" style={{ borderColor: `${brand.color}35`, background: `linear-gradient(135deg, ${brand.color}12, transparent 35%)` }}>
+                <div key={acc.id} className="stat-card relative group">
                   <div className="absolute top-3 right-3 flex gap-1.5">
                     <button
                       onClick={() => openEdit(acc)}
@@ -340,7 +329,7 @@ export default function AccountsPage() {
                   </div>
                   <div className="flex items-center gap-2 mb-4 pr-16">
                     {brand.logoUrl ? (
-                      <img src={brand.logoUrl} alt={acc.name} className="w-5 h-5 rounded-sm object-contain" />
+                      <img src={brand.logoUrl} alt={acc.name} className="h-8 w-8 rounded-full bg-white object-contain p-1.5" />
                     ) : (
                       <span className="text-xl">{brand.icon}</span>
                     )}
@@ -349,11 +338,11 @@ export default function AccountsPage() {
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Receitas vinculadas</span>
-                      <span className="currency font-medium text-income">{fmt(accIncome)}</span>
+                      <span className="currency font-medium">{fmt(accIncome)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Despesas vinculadas</span>
-                      <span className="currency font-medium text-expense">{fmt(accExpenses)}</span>
+                      <span className="currency font-medium">{fmt(accExpenses)}</span>
                     </div>
                     <div className="border-t border-border pt-3">
                       <div className="flex justify-between text-sm">
@@ -362,7 +351,7 @@ export default function AccountsPage() {
                       </div>
                       <div className="flex justify-between mt-1">
                         <span className="font-semibold">Saldo</span>
-                        <span className={`currency font-bold ${currentBalance >= 0 ? 'text-income' : 'text-expense'}`}>
+                        <span className={`currency font-semibold ${currentBalance >= 0 ? '' : 'text-expense'}`}>
                           {fmt(currentBalance)}
                         </span>
                       </div>
@@ -383,13 +372,13 @@ export default function AccountsPage() {
       )}
 
       {/* ── Diagnóstico de Saldo ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 overflow-hidden">
+      <div className="rounded-2xl border border-warning/20 bg-warning/10 overflow-hidden">
         <button
-          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-amber-400/10 transition-colors"
+          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-warning/10 transition-colors"
           onClick={() => setShowDiag(v => !v)}
         >
           <div className="flex items-center gap-2.5">
-            <Search className="w-4 h-4 text-amber-500 shrink-0" />
+            <Search className="w-4 h-4 text-warning shrink-0" />
             <div>
               <p className="text-sm font-semibold text-foreground">Diagnóstico de Saldo</p>
               <p className="text-xs text-muted-foreground">
@@ -401,7 +390,7 @@ export default function AccountsPage() {
         </button>
 
         {showDiag && (
-          <div className="px-4 pb-4 space-y-4 border-t border-amber-400/20">
+          <div className="px-4 pb-4 space-y-4 border-t border-warning/20">
             {/* Resumo */}
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               {[
@@ -412,7 +401,7 @@ export default function AccountsPage() {
               ].map(item => (
                 <div key={item.label} className="rounded-xl bg-background/60 border border-border/50 p-3">
                   <p className="text-muted-foreground mb-1">{item.label}</p>
-                  <p className={`font-bold font-mono tabular-nums ${item.color}`}>{formatCurrency(item.value)}</p>
+                  <p className={`font-semibold font-mono tabular-nums ${item.color}`}>{formatCurrency(item.value)}</p>
                 </div>
               ))}
             </div>
@@ -429,7 +418,7 @@ export default function AccountsPage() {
             </div>
 
             {duplicateDescs.size > 0 && (
-              <div className="flex items-start gap-2 rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 text-xs text-amber-700 dark:text-amber-300">
+              <div className="flex items-start gap-2 rounded-xl bg-warning/10 border border-warning/20 p-3 text-xs text-warning">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>
                   <strong>Possíveis duplicatas detectadas:</strong>{' '}
@@ -452,16 +441,16 @@ export default function AccountsPage() {
                       <div
                         key={e.id}
                         className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${
-                          isDup ? 'bg-amber-400/10 border border-amber-400/30' : 'bg-muted/40'
+                          isDup ? 'bg-warning/10 border border-warning/20' : 'bg-muted/40'
                         }`}
                       >
                         <div className="min-w-0">
                           <span className="font-medium truncate block">{e.description ?? '(sem descrição)'}</span>
                           <span className="text-muted-foreground">{e.date}</span>
-                          {e.isCCMarker && <span className="ml-2 text-blue-500">● Cartão CC</span>}
-                          {e.isFaturaItem && <span className="ml-2 text-purple-500">● Fatura CC</span>}
+                          {e.isCCMarker && <span className="ml-2 text-info">● Cartão CC</span>}
+                          {e.isFaturaItem && <span className="ml-2 text-info">● Fatura CC</span>}
                         </div>
-                        <span className="font-mono font-bold text-expense shrink-0">
+                        <span className="font-mono font-semibold text-expense shrink-0">
                           -{formatCurrency(e.amount)}
                         </span>
                       </div>
@@ -484,7 +473,7 @@ export default function AccountsPage() {
                         <span className="font-medium truncate block">{i.description ?? '(sem descrição)'}</span>
                         <span className="text-muted-foreground">{i.date}</span>
                       </div>
-                      <span className="font-mono font-bold text-income shrink-0">+{formatCurrency(i.amount)}</span>
+                      <span className="font-mono font-semibold text-income shrink-0">+{formatCurrency(i.amount)}</span>
                     </div>
                   ))}
                 </div>

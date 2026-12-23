@@ -71,7 +71,7 @@ export default function PurchaseSimulator(props: Props) {
       <div className="rounded-2xl border border-primary/25 bg-primary/[0.07] p-4 focus-within:border-primary/60">
         <Label htmlFor="sim-amount" className="text-xs font-semibold text-muted-foreground">Quanto custa?</Label>
         <div className="mt-1.5 flex items-center gap-2">
-          <span className="shrink-0 text-xl font-bold text-primary">R$</span>
+          <span className="shrink-0 text-xl font-semibold text-primary">R$</span>
           <input
             id="sim-amount"
             autoFocus
@@ -80,7 +80,7 @@ export default function PurchaseSimulator(props: Props) {
             value={props.amount}
             onChange={props.onAmountChange}
             style={{ fontSize: '26px', lineHeight: 1.2, outline: 'none', boxShadow: 'none' }}
-            className="w-0 min-w-0 flex-1 border-none bg-transparent font-mono font-bold text-foreground placeholder:text-muted-foreground/30"
+            className="w-0 min-w-0 flex-1 border-none bg-transparent font-mono font-semibold text-foreground placeholder:text-muted-foreground/30"
           />
         </div>
       </div>
@@ -121,10 +121,10 @@ export default function PurchaseSimulator(props: Props) {
       ) : (
         <>
           <div className={cn('rounded-2xl border p-4', v.box)} aria-live="polite">
-            <p className={cn('text-sm font-bold', v.text)}>{v.title}</p>
+            <p className={cn('text-sm font-semibold', v.text)}>{v.title}</p>
             {r.totalHours !== null ? (
               <>
-                <p className="mt-1 text-2xl font-black leading-tight tabular-nums">{formatHours(r.totalHours)} de trabalho</p>
+                <p className="mt-1 text-2xl font-semibold leading-tight tabular-nums">{formatHours(r.totalHours)} de trabalho</p>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   {r.workDays !== null && r.workDays >= 1 && <>São {dec(r.workDays)} dias da sua jornada. </>}
                   Sua hora vale {mask(r.hourlyRate ?? 0)}.
@@ -157,7 +157,7 @@ export default function PurchaseSimulator(props: Props) {
           </p>
 
           <div className="rounded-xl border border-border/60 px-3.5 py-3">
-            <p className="text-xs font-bold">Antes de decidir</p>
+            <p className="text-xs font-semibold">Antes de decidir</p>
             <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-muted-foreground">
               <li>Eu ainda vou querer isso daqui a uma semana?</li>
               <li>Já tenho algo que resolve?</li>
@@ -166,7 +166,7 @@ export default function PurchaseSimulator(props: Props) {
           </div>
 
           {ctx.income.value > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Renda usada: {mask(ctx.income.value)} ({incomeLabel}). {isSplit || payWithCard ? 'O efeito no mês supõe que a primeira cobrança caia neste mês.' : ''}
             </p>
           )}
@@ -192,12 +192,12 @@ function Row({ icon: Icon, label, from, value, hint, bad }: { icon: LucideIcon; 
         <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0">
           <span className="block text-xs font-semibold">{label}</span>
-          {hint && <span className="block text-[11px] text-muted-foreground">{hint}</span>}
+          {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
         </span>
       </span>
       <span className="shrink-0 text-right tabular-nums">
-        {from !== undefined && <span className="block text-[11px] text-muted-foreground line-through">{from}</span>}
-        <span className={cn('block text-sm font-bold', bad && 'text-expense')}>{value}</span>
+        {from !== undefined && <span className="block text-xs text-muted-foreground line-through">{from}</span>}
+        <span className={cn('block text-sm font-semibold', bad && 'text-expense')}>{value}</span>
       </span>
     </div>
   );

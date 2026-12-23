@@ -260,7 +260,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
-          <Button size="sm" variant={type === 'income' ? 'default' : 'destructive'} className="w-full min-[430px]:w-auto sm:min-w-[170px]" data-tutorial-target={type === 'income' ? 'new-income' : 'new-expense'}>
+          <Button size="sm"  className="w-full min-[430px]:w-auto sm:min-w-[170px]" data-tutorial-target={type === 'income' ? 'new-income' : 'new-expense'}>
             <Plus className="w-4 h-4 mr-1" />
             {type === 'income' ? 'Nova Receita' : 'Nova Despesa'}
           </Button>
@@ -268,7 +268,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="mb-3">
-          <DialogTitle className="text-base font-bold flex items-center gap-2">
+          <DialogTitle className="text-base font-semibold flex items-center gap-2">
             {simulating ? (
               <>
                 <button type="button" onClick={closeSimulation} aria-label="Ir para o lançamento" className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/20">
@@ -278,7 +278,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
               </>
             ) : (
               <>
-                <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-bold ${type === 'income' ? 'bg-income' : 'bg-expense'}`}>
+                <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-sm font-semibold ${type === 'income' ? 'bg-income text-income-foreground' : 'bg-expense text-expense-foreground'}`}>
                   {type === 'income' ? '↑' : '↓'}
                 </span>
                 {type === 'income' ? 'Nova Receita' : 'Nova Despesa'}
@@ -313,11 +313,11 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
                 : amountFocused ? 'bg-expense/10 border-2 border-expense/60' : 'bg-expense/8 border border-expense/20'
             }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+            <p className="text-xs font-semibold text-muted-foreground mb-2">
               {payWithCard && type === 'expense' ? 'Valor total da compra' : 'Valor'}
             </p>
             <div className="flex items-center gap-2 overflow-hidden">
-              <span className={`text-xl font-bold shrink-0 ${ type === 'income' ? 'text-income' : 'text-expense'}`}>R$</span>
+              <span className={`text-xl font-semibold shrink-0 ${ type === 'income' ? 'text-income' : 'text-expense'}`}>R$</span>
               <input
                 id={`amount-input-${type}`}
                 placeholder="0,00"
@@ -328,7 +328,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
                 required
                 inputMode="decimal"
                 style={{ fontSize: '26px', lineHeight: 1.2, outline: 'none', boxShadow: 'none' }}
-                className={`flex-1 font-mono font-bold bg-transparent border-none min-w-0 w-0 ${
+                className={`flex-1 font-mono font-semibold bg-transparent border-none min-w-0 w-0 ${
                   type === 'income' ? 'text-income' : 'text-expense'
                 } placeholder:text-muted-foreground/30`}
               />
@@ -344,7 +344,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
               <Calculator className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">Simular antes de comprar</span>
-                <span className="block text-[11px] text-muted-foreground">Veja quantas horas de trabalho isso custa</span>
+                <span className="block text-xs text-muted-foreground">Veja quantas horas de trabalho isso custa</span>
               </span>
             </button>
           )}
@@ -401,7 +401,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
                 return (
                   <div className="flex items-center gap-2 rounded-xl bg-primary/5 border border-primary/15 px-3 py-2 text-xs text-primary">
                     <CreditCard className="w-3 h-3 shrink-0" />
-                    <span>Entrará na fatura de <strong className="capitalize">{label}</strong></span>
+                    <span>Entrará na fatura de <strong className="first-letter:uppercase">{label}</strong></span>
                   </div>
                 );
               })()}
@@ -598,7 +598,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
 
           <Button
             type="submit"
-            className={`w-full h-12 text-[15px] font-semibold ${type === 'income' ? 'bg-income hover:bg-income/90' : payWithCard ? 'bg-primary hover:bg-primary/90' : 'bg-expense hover:bg-expense/90'} text-white`}
+            className={`w-full h-12 text-[15px] font-semibold `}
             disabled={addIncome.isPending || addExpense.isPending || addExpenseBatch.isPending || addCCTx.isPending}
           >
             {(addIncome.isPending || addExpense.isPending || addExpenseBatch.isPending || addCCTx.isPending)

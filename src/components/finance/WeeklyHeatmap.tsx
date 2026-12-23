@@ -40,11 +40,11 @@ export default function WeeklyHeatmap({ month, data }: WeeklyHeatmapProps) {
   }, [month, data]);
 
   const getIntensityColor = (intensity: number) => {
-    if (intensity === 0) return 'bg-muted/20 border border-border/30';
-    if (intensity < 0.25) return 'bg-expense/25 border border-expense/20';
-    if (intensity < 0.5) return 'bg-expense/50 border border-expense/35';
-    if (intensity < 0.75) return 'bg-expense/75 border border-expense/50 shadow-[0_0_8px_hsl(var(--expense)/0.2)]';
-    return 'bg-expense border border-expense shadow-[0_0_12px_hsl(var(--expense)/0.4)]';
+    if (intensity === 0) return 'bg-muted';
+    if (intensity < 0.25) return 'bg-chart-expense/25';
+    if (intensity < 0.5) return 'bg-chart-expense/50';
+    if (intensity < 0.75) return 'bg-chart-expense/75';
+    return 'bg-chart-expense';
   };
 
   const weekDays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -53,30 +53,30 @@ export default function WeeklyHeatmap({ month, data }: WeeklyHeatmapProps) {
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-7 gap-1">
         {weekDays.map((day, i) => (
-          <div key={i} className="text-[10px] text-center font-medium text-muted-foreground mb-1">
+          <div key={i} className="text-xs text-center font-medium text-muted-foreground mb-1">
             {day}
           </div>
         ))}
         {days.map((day, i) => {
           if (!day) {
-            return <div key={`empty-${i}`} className="aspect-square rounded-[4px] sm:rounded-md opacity-20" />;
+            return <div key={`empty-${i}`} className="h-9 sm:h-10 rounded-[4px] sm:rounded-md opacity-20" />;
           }
 
           const { dateStr, amount, intensity, date } = day;
           return (
             <div
               key={dateStr}
-              className="group relative aspect-square"
+              className="group relative h-9 sm:h-10"
             >
               <div
                 className={cn(
                   'w-full h-full rounded-[4px] sm:rounded-md transition-all duration-300',
                   getIntensityColor(intensity),
-                  isToday(date) && 'ring-2 ring-primary ring-offset-2 ring-offset-card'
+                  isToday(date) && 'ring-2 ring-foreground ring-offset-2 ring-offset-card'
                 )}
               />
               {/* Tooltip */}
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-popover text-popover-foreground text-[10px] rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 border border-border">
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-popover text-popover-foreground text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-10 border border-border">
                 <p className="font-semibold">{format(date, "dd 'de' MMM", { locale: ptBR })}</p>
                 {amount > 0 ? (
                   <p className="text-expense currency">{maskCurrency(formatCurrency(amount))}</p>
@@ -88,14 +88,14 @@ export default function WeeklyHeatmap({ month, data }: WeeklyHeatmapProps) {
           );
         })}
       </div>
-      <div className="flex items-center justify-end gap-1.5 text-[9px] text-muted-foreground mt-2 font-medium uppercase tracking-wider">
+      <div className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground mt-2 font-medium">
         <span>Menos</span>
         <div className="flex gap-1">
-          <div className="w-3 h-3 rounded-[3px] bg-muted/20 border border-border/30" />
-          <div className="w-3 h-3 rounded-[3px] bg-expense/25 border border-expense/20" />
-          <div className="w-3 h-3 rounded-[3px] bg-expense/50 border border-expense/35" />
-          <div className="w-3 h-3 rounded-[3px] bg-expense/75 border border-expense/50" />
-          <div className="w-3 h-3 rounded-[3px] bg-expense border border-expense shadow-[0_0_8px_hsl(var(--expense)/0.4)]" />
+          <div className="w-3 h-3 rounded-[3px] bg-muted" />
+          <div className="w-3 h-3 rounded-[3px] bg-chart-expense/25" />
+          <div className="w-3 h-3 rounded-[3px] bg-chart-expense/50" />
+          <div className="w-3 h-3 rounded-[3px] bg-chart-expense/75" />
+          <div className="w-3 h-3 rounded-[3px] bg-chart-expense" />
         </div>
         <span>Mais</span>
       </div>

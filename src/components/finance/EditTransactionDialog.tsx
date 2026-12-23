@@ -208,8 +208,8 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="mb-3">
-          <DialogTitle className="text-base font-bold flex items-center gap-2">
-            <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-bold ${
+          <DialogTitle className="text-base font-semibold flex items-center gap-2">
+            <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-semibold ${
               transaction.type === 'income' ? 'bg-income' : 'bg-expense'
             }`}>
               {transaction.type === 'income' ? '↑' : '↓'}
@@ -226,9 +226,9 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
                 : amountFocused ? 'bg-expense/10 border-2 border-expense/60' : 'bg-expense/8 border border-expense/20'
             }`}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Valor</p>
+            <p className="text-xs font-semibold text-muted-foreground mb-2">Valor</p>
             <div className="flex items-center gap-2 overflow-hidden">
-              <span className={`text-xl font-bold shrink-0 ${
+              <span className={`text-xl font-semibold shrink-0 ${
                 transaction.type === 'income' ? 'text-income' : 'text-expense'
               }`}>R$</span>
               <input
@@ -241,7 +241,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
                 required
                 inputMode="decimal"
                 style={{ fontSize: '26px', lineHeight: 1.2, outline: 'none', boxShadow: 'none' }}
-                className={`flex-1 font-mono font-bold bg-transparent border-none min-w-0 w-0 ${
+                className={`flex-1 font-mono font-semibold bg-transparent border-none min-w-0 w-0 ${
                   transaction.type === 'income' ? 'text-income' : 'text-expense'
                 } placeholder:text-muted-foreground/30`}
               />
@@ -372,7 +372,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
                     const remaining = total - start + 1;
                     return remaining > 0 ? (
                       <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary/15 text-primary text-[10px] font-bold shrink-0">↓</span>
+                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary/15 text-primary text-[11px] font-semibold shrink-0">↓</span>
                         {remaining === 1
                           ? 'Será criado 1 lançamento no cartão'
                           : `Serão criados ${remaining} lançamentos (parcelas ${start} a ${total})`}

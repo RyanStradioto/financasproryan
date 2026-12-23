@@ -38,7 +38,7 @@ export default function MonthSelector({ month, onChange }: Props) {
 
       <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) setViewYear(y); }}>
         <PopoverTrigger asChild>
-          <Button variant="outline" size="sm" className="min-w-0 flex-1 justify-center gap-1.5 px-2 capitalize sm:min-w-[160px] sm:flex-none sm:gap-2">
+          <Button variant="outline" size="sm" className="min-w-0 flex-1 justify-center gap-1.5 px-2 sm:min-w-[160px] sm:flex-none sm:gap-2">
             <CalendarDays className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">{getMonthLabel(month)}</span>
           </Button>
@@ -48,7 +48,7 @@ export default function MonthSelector({ month, onChange }: Props) {
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewYear(v => v - 1)}>
               <ChevronLeft className="w-3.5 h-3.5" />
             </Button>
-            <span className="text-sm font-bold">{viewYear}</span>
+            <span className="text-sm font-semibold">{viewYear}</span>
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setViewYear(v => v + 1)}>
               <ChevronRight className="w-3.5 h-3.5" />
             </Button>

@@ -26,6 +26,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 5,
+    version: 'Novo visual',
+    date: '2026-12-23',
+    items: [
+      { icon: '✨', title: 'App redesenhado', desc: 'Visual mais limpo, textos maiores e melhor contraste, no claro e no escuro.' },
+      { icon: '📊', title: 'Dashboard em três abas', desc: 'Resumo, Gráficos e Categorias. No celular, muito menos rolagem.' },
+      { icon: '📈', title: 'Gráficos novos', desc: 'Compare o gasto do mês com o anterior dia a dia e veja quanto resta em cada categoria.' },
+      { icon: '🎯', title: 'Números alinhados', desc: 'Poupança, Insights e saldo das Contas agora usam o mesmo cálculo em todas as telas.' },
+    ],
+  },
+  {
     id: 4,
     version: 'Dezembro 2026',
     date: '2026-12-23',

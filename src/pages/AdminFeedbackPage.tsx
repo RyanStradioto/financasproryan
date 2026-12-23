@@ -41,16 +41,16 @@ function AdminCard({ f }: { f: Feedback }) {
             ? <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-expense/10 text-expense"><Bug className="h-4 w-4" /></span>
             : <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Lightbulb className="h-4 w-4" /></span>}
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{f.title}</p>
-            <p className="flex items-center gap-1 text-[11px] text-muted-foreground"><Mail className="h-3 w-3" />{f.user_email || '—'}</p>
+            <p className="truncate text-sm font-semibold">{f.title}</p>
+            <p className="flex items-center gap-1 text-xs text-muted-foreground"><Mail className="h-3 w-3" />{f.user_email || '—'}</p>
           </div>
         </div>
-        <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold', statusMeta(f.status).cls)}>{statusMeta(f.status).label}</span>
+        <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold', statusMeta(f.status).cls)}>{statusMeta(f.status).label}</span>
       </div>
 
       {f.description && <p className="text-xs text-muted-foreground whitespace-pre-wrap">{f.description}</p>}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {f.target_page && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{f.target_page}</span>}
         {f.needs_new_page && <span className="flex items-center gap-1 text-primary"><Plus className="h-3 w-3" />Nova aba{f.new_page_name ? `: ${f.new_page_name}` : ''}</span>}
         <span className={cn('rounded px-1.5 py-0.5 font-semibold',
@@ -67,7 +67,7 @@ function AdminCard({ f }: { f: Feedback }) {
             key={s.value}
             onClick={() => setStatus(s.value)}
             disabled={f.status === s.value || update.isPending}
-            className={cn('rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all disabled:opacity-100',
+            className={cn('rounded-lg border px-2.5 py-1 text-xs font-semibold transition-all disabled:opacity-100',
               f.status === s.value ? s.cls : 'border-border bg-muted/20 text-muted-foreground hover:border-primary/40 hover:text-foreground')}
           >
             {f.status === s.value && <Check className="mr-1 inline h-3 w-3" />}{s.label}
@@ -104,7 +104,7 @@ export default function AdminFeedbackPage() {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-24 text-center">
         <ShieldAlert className="h-12 w-12 text-muted-foreground/40" />
-        <h1 className="text-lg font-bold">Acesso restrito</h1>
+        <h1 className="text-lg font-semibold">Acesso restrito</h1>
         <p className="text-sm text-muted-foreground">Esta área é exclusiva do administrador.</p>
       </div>
     );
@@ -112,14 +112,13 @@ export default function AdminFeedbackPage() {
 
   return (
     <div className="w-full space-y-6 animate-fade-in">
-      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.06] p-4 shadow-sm sm:rounded-3xl sm:p-7">
-        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-primary/15 blur-3xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-card p-4 sm:p-7">
         <div className="relative z-10 flex items-center gap-3.5">
-          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/25 to-primary/5 shadow-inner">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-primary/10">
             <Inbox className="h-6 w-6 sm:h-7 sm:w-7 text-primary" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">Central de Feedback</h1>
+            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight leading-none">Central de Feedback</h1>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground">Tudo que os usuários enviaram — gerencie status e responda.</p>
           </div>
         </div>

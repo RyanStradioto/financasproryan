@@ -65,16 +65,15 @@ function InsightCard({ insight }: { insight: Insight }) {
   const cfg = TYPE_CONFIG[insight.type] || TYPE_CONFIG.tip;
   const Icon = cfg.icon;
   return (
-    <div className={cn('group relative overflow-hidden rounded-2xl border p-4 sm:p-5 transition-all hover:shadow-md', cfg.border, cfg.bg)}>
-      <div className="absolute -top-10 -right-10 w-28 h-28 rounded-full opacity-[0.08] group-hover:opacity-[0.14] transition-opacity pointer-events-none" style={{ background: `radial-gradient(circle, ${cfg.accent} 0%, transparent 70%)` }} />
+    <div className={cn('group relative overflow-hidden rounded-2xl border p-4 sm:p-5 transition-all ', cfg.border, cfg.bg)}>
       <div className="relative z-10 flex items-start gap-3.5">
         <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-xl', cfg.chipBg)}>
           {insight.icon}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <h4 className="text-sm font-bold leading-tight">{insight.title}</h4>
-            <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wider', cfg.chipBg, cfg.text)}>
+            <h4 className="text-sm font-semibold leading-tight">{insight.title}</h4>
+            <span className={cn('inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold ', cfg.chipBg, cfg.text)}>
               <Icon className="w-2.5 h-2.5" />
               {cfg.label}
             </span>
@@ -84,6 +83,14 @@ function InsightCard({ insight }: { insight: Insight }) {
       </div>
     </div>
   );
+}
+
+type SpendRow = { amount: number | string; category_id?: string | null };
+function mergeSpend(expenses: Array<SpendRow & { status: string; notes?: string | null }>, card: SpendRow[]) {
+  return [
+    ...expenses.filter((e) => e.status === 'concluido' && !/\[(Cartao de credito|Backfill cartao|FATURA_CARTAO)\b/i.test(e.notes ?? '')),
+    ...card,
+  ].map((r) => ({ amount: Number(r.amount), category_id: r.category_id ?? null }));
 }
 
 export default function InsightsPage() {
@@ -118,7 +125,12 @@ export default function InsightsPage() {
   const prevExpenses = useMemo(() => prevExpensesRaw.filter(notNeutralTransfer), [prevExpensesRaw]);
 
   const totalIncome = useMemo(() => income.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0), [income]);
-  const totalExpenses = useMemo(() => expenses.filter(e => e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0), [expenses]);
+  // Gasto do mês = despesas da conta + fatura do cartão. O espelho das compras em
+  // `expenses` sai, para bater com a Dashboard e o Relatório sem contar duas vezes.
+  const { data: prevCcTxns = [] } = useCreditCardTransactions(undefined, prevMonth);
+  const spend = useMemo(() => mergeSpend(expenses, ccTxns), [expenses, ccTxns]);
+  const prevSpend = useMemo(() => mergeSpend(prevExpenses, prevCcTxns), [prevExpenses, prevCcTxns]);
+  const totalExpenses = useMemo(() => spend.reduce((s, e) => s + e.amount, 0), [spend]);
   const investmentTotal = useMemo(() => investments.reduce((s, i) => s + Number(i.current_value), 0), [investments]);
   const ccTotal = useMemo(() => ccTxns.reduce((s, t) => s + Number(t.amount), 0), [ccTxns]);
   const savingsRate = totalIncome > 0 ? ((totalIncome - totalExpenses) / totalIncome) * 100 : 0;
@@ -126,7 +138,7 @@ export default function InsightsPage() {
 
   const localInsights = useMemo(() => {
     const insights: Insight[] = [];
-    const prevTotalExpenses = prevExpenses.filter(e => e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
+    const prevTotalExpenses = prevSpend.reduce((s, e) => s + e.amount, 0);
     const prevTotalIncome = prevIncome.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
     const savings = totalIncome - totalExpenses;
 
@@ -156,7 +168,7 @@ export default function InsightsPage() {
 
     const activeCategories = categories.filter(c => !c.archived && Number(c.monthly_budget) > 0);
     for (const cat of activeCategories) {
-      const spent = expenses.filter(e => e.category_id === cat.id).reduce((s, e) => s + Number(e.amount), 0);
+      const spent = spend.filter(e => e.category_id === cat.id).reduce((s, e) => s + Number(e.amount), 0);
       const budget = Number(cat.monthly_budget);
       const pct = (spent / budget) * 100;
       if (pct > 100) {
@@ -168,7 +180,7 @@ export default function InsightsPage() {
 
     const catSpending = categories
       .filter(c => !c.archived)
-      .map(c => ({ ...c, total: expenses.filter(e => e.category_id === c.id).reduce((s, e) => s + Number(e.amount), 0) }))
+      .map(c => ({ ...c, total: spend.filter(e => e.category_id === c.id).reduce((s, e) => s + Number(e.amount), 0) }))
       .filter(c => c.total > 0)
       .sort((a, b) => b.total - a.total);
 
@@ -216,7 +228,7 @@ export default function InsightsPage() {
   // maskCurrency é parte de fmt — incluir nas deps faz os insights recomputarem
   // quando o toggle ocultar/mostrar valores muda. Sem isso, descrições ficam stale.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [income, expenses, prevIncome, prevExpenses, categories, investments, ccTotal, balance, savingsRate, totalIncome, totalExpenses, investmentTotal, maskCurrency]);
+  }, [spend, prevIncome, prevSpend, categories, investments, ccTotal, balance, savingsRate, totalIncome, totalExpenses, investmentTotal, maskCurrency]);
 
   const insightCounts = useMemo(() => ({
     achievement: localInsights.filter(i => i.type === 'achievement').length,
@@ -257,21 +269,14 @@ export default function InsightsPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* ─── Hero Header ─── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.06] p-4 shadow-sm sm:rounded-3xl sm:p-7">
-        <div className="absolute -top-24 -right-32 w-80 h-80 bg-primary/15 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute -bottom-32 -left-24 w-72 h-72 bg-info/[0.08] blur-3xl rounded-full pointer-events-none" />
+      <div>
 
         <div className="relative z-10 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-primary/30 to-primary/5 flex items-center justify-center shadow-inner border border-primary/15 shrink-0">
-                <Brain className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
-                <Sparkles className="absolute -top-1 -right-1 w-3.5 h-3.5 text-primary/80 animate-pulse" />
-              </div>
               <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">Insights Financeiros</h1>
+                <h1 className="text-2xl font-semibold sm:text-[28px]">Insights Financeiros</h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                   Análise inteligente dos seus dados
                 </p>
               </div>
@@ -283,52 +288,51 @@ export default function InsightsPage() {
 
           {/* Quick stats */}
           <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 lg:grid-cols-4 md:gap-3">
-            <div className="rounded-2xl border border-income/25 bg-income/[0.06] px-3 py-2.5">
-              <div className="flex items-center gap-1.5 text-income mb-0.5">
+            <div className="rounded-2xl border border-border bg-card px-3 py-2.5">
+              <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                 <TrendingUp className="h-3 w-3" />
-                <p className="text-[9px] font-bold uppercase tracking-wider">Receitas</p>
+                <p className="text-[11px] font-semibold">Receitas</p>
               </div>
-              <p className="text-sm sm:text-base font-extrabold currency text-income tabular-nums whitespace-nowrap truncate">{fmt(totalIncome)}</p>
+              <p className="text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(totalIncome)}</p>
             </div>
-            <div className="rounded-2xl border border-expense/25 bg-expense/[0.06] px-3 py-2.5">
-              <div className="flex items-center gap-1.5 text-expense mb-0.5">
+            <div className="rounded-2xl border border-border bg-card px-3 py-2.5">
+              <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                 <TrendingDown className="h-3 w-3" />
-                <p className="text-[9px] font-bold uppercase tracking-wider">Despesas</p>
+                <p className="text-[11px] font-semibold">Despesas</p>
               </div>
-              <p className="text-sm sm:text-base font-extrabold currency text-expense tabular-nums whitespace-nowrap truncate">{fmt(totalExpenses)}</p>
+              <p className="text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(totalExpenses)}</p>
             </div>
-            <div className={cn('rounded-2xl border px-3 py-2.5', (totalIncome - totalExpenses) >= 0 ? 'border-info/25 bg-info/[0.06]' : 'border-expense/25 bg-expense/[0.06]')}>
-              <div className={cn('flex items-center gap-1.5 mb-0.5', (totalIncome - totalExpenses) >= 0 ? 'text-info' : 'text-expense')}>
+            <div className={cn('rounded-2xl border px-3 py-2.5', (totalIncome - totalExpenses) >= 0 ? 'border-border bg-card' : 'border-expense/40 bg-card')}>
+              <div className={cn('flex items-center gap-1.5 mb-0.5', (totalIncome - totalExpenses) >= 0 ? 'text-muted-foreground' : 'text-expense')}>
                 <PiggyBank className="h-3 w-3" />
-                <p className="text-[9px] font-bold uppercase tracking-wider">Economia</p>
+                <p className="text-[11px] font-semibold">Economia</p>
               </div>
-              <p className={cn('text-sm sm:text-base font-extrabold currency tabular-nums whitespace-nowrap truncate', (totalIncome - totalExpenses) >= 0 ? 'text-info' : 'text-expense')}>{fmt(totalIncome - totalExpenses)}</p>
+              <p className={cn('text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate', (totalIncome - totalExpenses) >= 0 ? '' : 'text-expense')}>{fmt(totalIncome - totalExpenses)}</p>
             </div>
-            <div className="rounded-2xl border border-primary/25 bg-primary/[0.06] px-3 py-2.5">
-              <div className="flex items-center gap-1.5 text-primary mb-0.5">
+            <div className="rounded-2xl border border-border bg-card px-3 py-2.5">
+              <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                 <Wallet className="h-3 w-3" />
-                <p className="text-[9px] font-bold uppercase tracking-wider">Patrimônio</p>
+                <p className="text-[11px] font-semibold">Patrimônio</p>
               </div>
-              <p className="text-sm sm:text-base font-extrabold currency text-primary tabular-nums whitespace-nowrap truncate">{fmt(netWorth)}</p>
+              <p className="text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(netWorth)}</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* ─── Consultoria IA Card (Hero CTA) ─── */}
-      <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/[0.10] via-primary/[0.04] to-card p-4 shadow-sm sm:rounded-3xl sm:p-8">
-        <div className="absolute -top-24 -right-20 w-72 h-72 bg-primary/20 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-8">
+        <div className="absolute top-0 left-0 right-0 h-px bg-transparent" />
 
         <div className="relative z-10">
           <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/30">
+              <div className="w-10 h-10 rounded-2xl bg-primary flex items-center justify-center">
                 <Wand2 className="w-5 h-5 text-primary-foreground" />
               </div>
               <div>
-                <h2 className="text-lg sm:text-xl font-extrabold leading-tight tracking-tight">Consultoria IA</h2>
-                <p className="text-[11px] sm:text-xs text-muted-foreground mt-0.5">Análise profunda powered by AI</p>
+                <h2 className="text-lg sm:text-xl font-semibold leading-tight tracking-tight">Consultoria IA</h2>
+                <p className="text-xs sm:text-xs text-muted-foreground mt-0.5">Análise profunda feita por IA</p>
               </div>
             </div>
             {generated && aiInsights.length > 0 && (
@@ -345,7 +349,7 @@ export default function InsightsPage() {
                 Receba uma análise personalizada com recomendações específicas para sua situação financeira atual.
               </p>
               <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:justify-center">
-                <Button onClick={generateAiInsights} disabled={loading} size="lg" className="gap-2 bg-primary hover:bg-primary/90 shadow-md shadow-primary/20 rounded-xl">
+                <Button onClick={generateAiInsights} disabled={loading} size="lg" className="gap-2 bg-primary hover:bg-primary/90 rounded-xl">
                   {loading ? (
                     <><Loader2 className="w-4 h-4 animate-spin" />Analisando seus dados...</>
                   ) : (
@@ -381,27 +385,27 @@ export default function InsightsPage() {
         <div className="space-y-4 animate-fade-in">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-info/20 to-info/5 flex items-center justify-center border border-info/15">
+              <div className="w-8 h-8 rounded-xl bg-info/10 flex items-center justify-center border border-info/15">
                 <BarChart3 className="w-4 h-4 text-info" />
               </div>
               <div>
-                <h3 className="text-sm font-bold leading-tight">Diagnóstico Automático</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Análise local instantânea — sem IA</p>
+                <h3 className="text-sm font-semibold leading-tight">Diagnóstico Automático</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">Análise local instantânea — sem IA</p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
               {insightCounts.achievement > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-income/10 border border-income/20 text-income text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-income/10 border border-income/20 text-income text-[11px] font-semibold">
                   <Trophy className="w-2.5 h-2.5" /> {insightCounts.achievement} conquista{insightCounts.achievement !== 1 ? 's' : ''}
                 </span>
               )}
               {insightCounts.tip > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-info/10 border border-info/20 text-info text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-info/10 border border-info/20 text-info text-[11px] font-semibold">
                   <Lightbulb className="w-2.5 h-2.5" /> {insightCounts.tip} dica{insightCounts.tip !== 1 ? 's' : ''}
                 </span>
               )}
               {insightCounts.warning > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-warning/10 border border-warning/20 text-warning text-[10px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-warning/10 border border-warning/20 text-warning text-[11px] font-semibold">
                   <AlertTriangle className="w-2.5 h-2.5" /> {insightCounts.warning} alerta{insightCounts.warning !== 1 ? 's' : ''}
                 </span>
               )}
@@ -415,9 +419,9 @@ export default function InsightsPage() {
               ))}
             </div>
           ) : (
-            <div className="rounded-3xl border border-dashed border-border/50 bg-muted/10 p-10 text-center">
+            <div className="rounded-2xl border border-dashed border-border/50 bg-muted/10 p-10 text-center">
               <Heart className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-              <p className="text-sm font-bold">Sem dados suficientes</p>
+              <p className="text-sm font-semibold">Sem dados suficientes</p>
               <p className="text-xs text-muted-foreground mt-1">Adicione mais transações para receber insights automáticos</p>
             </div>
           )}

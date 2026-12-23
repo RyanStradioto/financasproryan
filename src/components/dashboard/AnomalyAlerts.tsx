@@ -28,20 +28,17 @@ export default function AnomalyAlerts({ anomalies, categories, maskCurrency }: P
   for (const c of categories) catMap[c.id] = c;
 
   return (
-    <div className="rounded-3xl border border-warning/30 bg-warning/5 p-5 sm:p-6 shadow-sm">
+    <div>
       <div className="flex items-center gap-2.5 mb-4">
-        <div className="w-8 h-8 rounded-xl bg-warning/15 flex items-center justify-center">
-          <AlertTriangle className="w-4 h-4 text-warning" />
-        </div>
         <div>
-          <h3 className="text-sm font-bold leading-tight">Gastos atipicos</h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <h3 className="text-[15px] font-semibold leading-tight">Gastos atípicos</h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
             {anomalies.length} despesa{anomalies.length !== 1 ? 's' : ''} acima do habitual
           </p>
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="divide-y divide-border">
         {anomalies.map((a, i) => {
           const cat = a.category_id ? catMap[a.category_id] : null;
           return (
@@ -51,16 +48,16 @@ export default function AnomalyAlerts({ anomalies, categories, maskCurrency }: P
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold truncate">{a.description}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {formatDate(a.date)} · {cat?.name || 'Sem categoria'} · media {maskCurrency(formatCurrency(a.averageForCategory))}
+                <p className="text-xs text-muted-foreground truncate">
+                  {formatDate(a.date)} · {cat?.name || 'Sem categoria'} · média {maskCurrency(formatCurrency(a.averageForCategory))}
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-bold tabular-nums text-warning">
+                <p className="text-sm font-semibold tabular-nums text-warning">
                   {maskCurrency(formatCurrency(a.amount))}
                 </p>
-                <p className="text-[10px] text-warning/80 font-semibold">
-                  {a.multiplier.toFixed(1)}x media
+                <p className="text-xs text-warning/80 font-semibold">
+                  {a.multiplier.toFixed(1)}x a média
                 </p>
               </div>
             </div>
@@ -68,8 +65,8 @@ export default function AnomalyAlerts({ anomalies, categories, maskCurrency }: P
         })}
       </div>
 
-      <p className="text-[10px] text-muted-foreground mt-3 italic">
-        Verifique se esses lancamentos estao corretos ou se houve erro de digitacao.
+      <p className="text-xs text-muted-foreground mt-3 italic">
+        Verifique se esses lançamentos estão corretos ou se houve erro de digitação.
       </p>
     </div>
   );

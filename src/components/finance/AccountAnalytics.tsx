@@ -7,6 +7,7 @@ import {
   TrendingUp, Wallet, Receipt, PiggyBank, Layers3, Trophy, Lightbulb,
   ArrowUpRight, ArrowDownRight,
 } from 'lucide-react';
+import { CHART, axisMoney, barCursor, barRadius, gridProps } from '@/components/ui/chart-kit';
 import { cn } from '@/lib/utils';
 import { formatCurrency, getMonthYear } from '@/lib/format';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
@@ -110,9 +111,8 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
     return out;
   }, [data]);
 
-  const axis = { fontSize: 10, fill: 'hsl(var(--muted-foreground))' };
+  const axis = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' };
   const tip = { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 } as const;
-  const kFmt = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(Math.round(v)));
 
   if (!account) return <p className="py-10 text-center text-sm text-muted-foreground">Conta não encontrada.</p>;
 
@@ -126,8 +126,8 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
         <span className="flex min-w-0 items-center gap-2">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg" style={{ background: `${account.color || 'hsl(var(--primary))'}22` }}>{account.icon || '🏦'}</span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-bold">{account.name}</span>
-            <span className="block text-[11px] text-muted-foreground">
+            <span className="block truncate text-sm font-semibold">{account.name}</span>
+            <span className="block text-xs text-muted-foreground">
               {meta > 0 ? `meta ${fmt(meta)}/mês` : 'renda pela receita registrada'}
               {cur.transfer !== 0 && <> · transferências do mês: <b className="text-foreground">{cur.transfer > 0 ? '+ ' : '− '}{fmt(Math.abs(cur.transfer))}</b></>}
               {contaHourly !== null && <> · <b className="text-foreground">{fmt(contaHourly)}/hora</b></>}
@@ -145,10 +145,10 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
         <Kpi icon={Receipt} label="Gastos" value={fmt(cur.gastos)} tone="expense" />
         <Kpi icon={PiggyBank} label="Sobra" value={fmt(cur.net)} tone={cur.net >= 0 ? 'income' : 'expense'} />
         <div className="rounded-2xl border border-border/60 bg-muted/20 p-3">
-          <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Wallet className="h-3 w-3 text-primary" /> Poupança</p>
-          <p className={cn('mt-1 text-base font-black tabular-nums sm:text-lg', cur.rate !== null && cur.rate < 0 ? 'text-expense' : 'text-income')}>{cur.rate !== null ? `${cur.rate.toFixed(0)}%` : '—'}</p>
+          <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground"><Wallet className="h-3 w-3 text-primary" /> Poupança</p>
+          <p className={cn('mt-1 text-base font-semibold tabular-nums sm:text-lg', cur.rate !== null && cur.rate < 0 ? 'text-expense' : 'text-income')}>{cur.rate !== null ? `${cur.rate.toFixed(0)}%` : '—'}</p>
           {deltaNet !== null && Math.abs(deltaNet) >= 1 && (
-            <p className={cn('flex items-center gap-0.5 text-[10px] font-bold', deltaNet >= 0 ? 'text-income' : 'text-expense')}>{deltaNet >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}{Math.abs(deltaNet).toFixed(0)}pp vs mês ant.</p>
+            <p className={cn('flex items-center gap-0.5 text-[11px] font-semibold', deltaNet >= 0 ? 'text-income' : 'text-expense')}>{deltaNet >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}{Math.abs(deltaNet).toFixed(0)}pp vs mês ant.</p>
           )}
         </div>
       </div>
@@ -158,14 +158,14 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
         <div className="h-56 w-full">
           {ready && (
             <ResponsiveContainer>
-              <BarChart data={data.series} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} vertical={false} />
+              <BarChart data={data.series} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                <CartesianGrid {...gridProps} />
                 <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
-                <YAxis tick={axis} tickLine={false} axisLine={false} width={42} tickFormatter={kFmt} />
-                <RTooltip contentStyle={tip} formatter={(v: number, n) => [fmt(v), n === 'renda' ? 'Renda' : 'Gastos']} cursor={{ fill: 'hsl(var(--muted)/0.3)' }} />
+                <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={axisMoney} />
+                <RTooltip contentStyle={tip} formatter={(v: number, n) => [fmt(v), n === 'renda' ? 'Renda' : 'Gastos']} cursor={barCursor} />
                 <Legend wrapperStyle={{ fontSize: 11 }} iconType="circle" formatter={(v) => (v === 'renda' ? 'Renda' : 'Gastos')} />
-                <Bar dataKey="renda" fill="hsl(var(--income))" radius={[4, 4, 0, 0]} maxBarSize={22} />
-                <Bar dataKey="gastos" fill="hsl(var(--expense))" radius={[4, 4, 0, 0]} maxBarSize={22} />
+                <Bar dataKey="renda" fill={CHART.income} radius={barRadius} maxBarSize={22} />
+                <Bar dataKey="gastos" fill={CHART.expense} radius={barRadius} maxBarSize={22} />
               </BarChart>
             </ResponsiveContainer>
           )}
@@ -178,13 +178,13 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
           <div className="h-44 w-full">
             {ready && (
               <ResponsiveContainer>
-                <AreaChart data={data.series} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
-                  <defs><linearGradient id="accBal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient></defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} vertical={false} />
+                <AreaChart data={data.series} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                  <defs><linearGradient id="accBal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.2} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient></defs>
+                  <CartesianGrid {...gridProps} />
                   <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
-                  <YAxis tick={axis} tickLine={false} axisLine={false} width={42} tickFormatter={kFmt} />
+                  <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={axisMoney} />
                   <RTooltip contentStyle={tip} formatter={(v: number) => fmt(v)} labelFormatter={(l) => `Saldo em ${l}`} />
-                  <Area type="monotone" dataKey="balance" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#accBal)" />
+                  <Area type="monotone" dataKey="balance" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#accBal)" />
                 </AreaChart>
               </ResponsiveContainer>
             )}
@@ -199,7 +199,7 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
                 {ready && (
                   <ResponsiveContainer>
                     <PieChart>
-                      <Pie data={data.cats} dataKey="value" nameKey="name" innerRadius={36} outerRadius={58} paddingAngle={2} strokeWidth={0}>
+                      <Pie data={data.cats} dataKey="value" nameKey="name" innerRadius={42} outerRadius={58} paddingAngle={2} strokeWidth={0}>
                         {data.cats.map((c) => <Cell key={c.name} fill={c.color} />)}
                       </Pie>
                       <RTooltip contentStyle={tip} formatter={(v: number) => fmt(v)} />
@@ -209,7 +209,7 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
                 {data.cats.map((c) => (
-                  <div key={c.name} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} /><span className="truncate font-medium">{c.name}</span></span><span className="shrink-0 font-bold tabular-nums">{fmt(c.value)}</span></div>
+                  <div key={c.name} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} /><span className="truncate font-medium">{c.name}</span></span><span className="shrink-0 font-semibold tabular-nums">{fmt(c.value)}</span></div>
                 ))}
               </div>
             </div>
@@ -223,8 +223,8 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
           <div className="space-y-1.5">
             {data.topExp.map((t, i) => (
               <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl bg-muted/30 px-3 py-2">
-                <span className="flex min-w-0 items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">{i + 1}</span><span className="text-base">{t.icon}</span><span className="min-w-0"><span className="block truncate text-sm font-medium">{t.desc}</span><span className="block text-[10px] uppercase text-muted-foreground">{t.month}</span></span></span>
-                <span className="shrink-0 text-sm font-bold tabular-nums">{fmt(t.amount)}</span>
+                <span className="flex min-w-0 items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span><span className="text-base">{t.icon}</span><span className="min-w-0"><span className="block truncate text-sm font-medium">{t.desc}</span><span className="block text-[11px] text-muted-foreground">{t.month}</span></span></span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(t.amount)}</span>
               </div>
             ))}
           </div>
@@ -249,8 +249,8 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
 function Kpi({ icon: Icon, label, value, tone }: { icon: typeof Wallet; label: string; value: string; tone?: 'income' | 'expense' }) {
   return (
     <div className="rounded-2xl border border-border/60 bg-muted/20 p-3">
-      <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Icon className={cn('h-3 w-3', tone === 'expense' ? 'text-expense' : tone === 'income' ? 'text-income' : 'text-primary')} /> {label}</p>
-      <p className={cn('mt-1 currency text-base font-black leading-tight tabular-nums sm:text-lg', tone === 'expense' ? 'text-expense' : tone === 'income' ? 'text-income' : '')}>{value}</p>
+      <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground"><Icon className={cn('h-3 w-3', tone === 'expense' ? 'text-expense' : tone === 'income' ? 'text-income' : 'text-primary')} /> {label}</p>
+      <p className={cn('mt-1 currency text-base font-semibold leading-tight tabular-nums sm:text-lg', tone === 'expense' ? 'text-expense' : tone === 'income' ? 'text-income' : '')}>{value}</p>
     </div>
   );
 }
@@ -258,7 +258,7 @@ function Kpi({ icon: Icon, label, value, tone }: { icon: typeof Wallet; label: s
 function Section({ title, icon: Icon, children }: { title: string; icon: typeof Wallet; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-3.5">
-      <h4 className="mb-3 flex items-center gap-2 text-sm font-bold"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10"><Icon className="h-3.5 w-3.5 text-primary" /></span>{title}</h4>
+      <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold">{title}</h4>
       {children}
     </div>
   );

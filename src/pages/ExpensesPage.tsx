@@ -14,6 +14,8 @@ import CloneTransactionsDialog from '@/components/finance/CloneTransactionsDialo
 import EditTransactionDialog from '@/components/finance/EditTransactionDialog';
 import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, TrendingDown, Receipt, SlidersHorizontal, Check, ArrowUp, ArrowDown, CreditCard, Landmark, List, LayoutGrid, GripVertical, Calculator } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
+import MobileTxRow from '@/components/finance/MobileTxRow';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useManualOrder } from '@/hooks/useManualOrder';
@@ -39,10 +41,11 @@ function DatePicker({ date, onChange }: { date: string; onChange: (d: string) =>
   ) : (
     <button
       onClick={() => setEditing(true)}
-      className="text-muted-foreground hover:text-foreground hover:bg-muted/60 px-1.5 py-0.5 rounded-md transition-colors text-sm group/date flex items-center gap-1.5"
+      className="text-muted-foreground hover:text-foreground hover:bg-muted/60 px-1.5 py-0.5 rounded-md transition-colors text-xs sm:text-sm group/date flex items-center gap-1.5"
     >
-      {formatDate(date)}
-      <Pencil className="w-3 h-3 opacity-0 group-hover/date:opacity-40 shrink-0" />
+      <span className="sm:hidden">{formatDate(date).slice(0, 5)}</span>
+      <span className="hidden sm:inline">{formatDate(date)}</span>
+      <Pencil className="hidden w-3 h-3 opacity-0 group-hover/date:opacity-40 shrink-0 sm:block" />
     </button>
   );
 }
@@ -86,8 +89,8 @@ function OptionPicker({ value, options, placeholder, onChange, hideIcon }: {
 
 const STATUSES = [
   { value: 'concluido', label: 'Concluído', color: 'bg-success' },
-  { value: 'pendente',  label: 'Pendente',  color: 'bg-warning' },
-  { value: 'agendado',  label: 'Agendado',  color: 'bg-info'    },
+  { value: 'pendente', label: 'Pendente', color: 'bg-warning' },
+  { value: 'agendado', label: 'Agendado', color: 'bg-info'    },
 ];
 
 function StatusPicker({ status, onChange }: { status: string; onChange: (s: string) => void }) {
@@ -95,7 +98,7 @@ function StatusPicker({ status, onChange }: { status: string; onChange: (s: stri
     <Popover>
       <PopoverTrigger asChild>
         <button
-          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer hover:opacity-80 transition-opacity ${getStatusColor(status)}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity ${getStatusColor(status)}`}
         >
           {getStatusLabel(status)}
           <ChevronDown className="w-3 h-3 opacity-60" />
@@ -116,6 +119,16 @@ function StatusPicker({ status, onChange }: { status: string; onChange: (s: stri
         ))}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Cartão da compra: ponto com a cor do banco e nome legível em qualquer tema. */
+function CardTag({ color, name }: { color: string; name: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
+      <span className="h-2 w-2 rounded-full ring-1 ring-foreground/20" style={{ backgroundColor: color }} />
+      {name}
+    </span>
   );
 }
 
@@ -329,7 +342,7 @@ export default function ExpensesPage() {
     const isCC = item._type === 'cc';
     const cardColor = isCC ? getCardColor((item as CCRow).credit_card_id) : undefined;
     return (
-      <div className={`relative overflow-hidden rounded-2xl border border-border/60 bg-card/70 p-4 flex flex-col gap-3 transition-colors hover:bg-muted/10 ${isCC ? 'bg-[#6366f1]/[0.03]' : ''}`}>
+      <div className={`relative overflow-hidden rounded-2xl border border-border/60 bg-card/70 p-4 flex flex-col gap-3 transition-colors hover:bg-muted/10 ${isCC ? 'bg-info/[0.03]' : ''}`}>
         <div
           className="absolute top-0 left-0 w-1 h-full"
           style={isCC
@@ -340,16 +353,16 @@ export default function ExpensesPage() {
         <div className="flex items-start justify-between gap-3 pl-2">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div
-              className={`w-11 h-11 rounded-full flex items-center justify-center text-xl shrink-0 shadow-sm border ${isCC ? 'border-[#6366f1]/20' : 'border-border/60 bg-muted/40'}`}
+              className={`w-11 h-11 rounded-full flex items-center justify-center text-xl shrink-0 border ${isCC ? 'border-info/20' : 'border-border/60 bg-muted/40'}`}
               style={isCC ? { backgroundColor: `${cardColor}20` } : undefined}
             >
               {isCC ? <CreditCard className="w-5 h-5" style={{ color: cardColor }} /> : (cat?.icon || '🛒')}
             </div>
             <div className="min-w-0 flex flex-col justify-center">
               <div className="flex items-center gap-1.5 mb-1">
-                <p className="font-bold text-[15px] leading-tight truncate text-foreground/95">{item.description || 'Despesa'}</p>
+                <p className="font-semibold text-[15px] leading-tight truncate text-foreground/95">{item.description || 'Despesa'}</p>
                 {isCC && (item as CCRow).is_installment && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#6366f1]/10 text-[#6366f1] border border-[#6366f1]/20 font-bold shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-full bg-info/10 text-info border border-info/20 font-semibold shrink-0">
                     {(item as CCRow).installment_number}/{(item as CCRow).total_installments}x
                   </span>
                 )}
@@ -372,15 +385,9 @@ export default function ExpensesPage() {
             </div>
           </div>
           <div className="shrink-0 flex flex-col items-end gap-1.5">
-            <p className="mobile-card-value font-extrabold text-expense text-base min-[390px]:text-lg tabular-nums tracking-tight">{fmt(Number(item.amount))}</p>
+            <p className="mobile-card-value font-semibold text-expense text-base min-[390px]:text-lg tabular-nums tracking-tight">{fmt(Number(item.amount))}</p>
             {isCC ? (
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border"
-                style={{ color: cardColor, borderColor: `${cardColor}40`, backgroundColor: `${cardColor}15` }}
-              >
-                <CreditCard className="w-3 h-3" />
-                {getCardName((item as CCRow).credit_card_id)}
-              </span>
+              <CardTag color={cardColor!} name={getCardName((item as CCRow).credit_card_id)} />
             ) : (
               <StatusPicker status={(item as ExpenseRow).status} onChange={s => handleStatusChange(item.id, s)} />
             )}
@@ -390,12 +397,12 @@ export default function ExpensesPage() {
           <div className="flex items-center justify-between pt-2.5 pl-2 mt-1 border-t border-border/30">
             <div className="flex items-center gap-2 flex-wrap">
               {hourlyRate > 0 && (
-                <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium bg-muted/20 px-2 py-1 rounded-full border border-border/40">
+                <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium bg-muted/20 px-2 py-1 rounded-full border border-border/40">
                   <Clock className="w-3 h-3 text-accent-foreground/60" />{formatWorkTime(calcWorkTime(Number(item.amount)))}
                 </span>
               )}
               {(item as ExpenseRow).account_id && (
-                <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium bg-muted/20 px-2 py-1 rounded-full border border-border/40">
+                <span className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium bg-muted/20 px-2 py-1 rounded-full border border-border/40">
                   {getAccountName((item as ExpenseRow).account_id, true)}
                 </span>
               )}
@@ -420,11 +427,11 @@ export default function ExpensesPage() {
         <div className="stat-card flex flex-col items-center py-14 gap-3">
           <Receipt className="w-10 h-10 text-muted-foreground/40" />
           <p className="text-sm font-medium text-muted-foreground">Nenhuma despesa para mostrar</p>
-          {totalItems > 0 && <button onClick={clearFilters} className="text-xs text-primary font-bold">Limpar filtros</button>}
+          {totalItems > 0 && <button onClick={clearFilters} className="text-xs text-primary font-semibold">Limpar filtros</button>}
         </div>
       ) : (
         <>
-          <div className="mb-2.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <div className="mb-2.5 flex items-center gap-2 text-xs text-muted-foreground">
             <GripVertical className="w-3.5 h-3.5" />
             Arraste pela alça à esquerda para rankear do seu jeito.
             {manualOrder.active && (
@@ -433,8 +440,8 @@ export default function ExpensesPage() {
           </div>
           <ReorderableBlocks items={displayed} getId={rowKey} renderCard={renderCard} onReorder={manualOrder.setOrder} />
           <div className="mt-3 flex items-center justify-between rounded-2xl border border-expense/15 bg-expense/5 px-4 py-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total filtrado</span>
-            <span className="font-extrabold text-expense currency">{fmt(total)}</span>
+            <span className="text-xs font-semibold text-muted-foreground">Total filtrado</span>
+            <span className="font-semibold currency">{fmt(total)}</span>
           </div>
         </>
       )}
@@ -444,35 +451,29 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* â"€â"€â"€ Hero Header â"€â"€â"€ */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-expense/[0.04] p-3 shadow-sm sm:rounded-3xl sm:p-7">
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-expense/15 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute -bottom-32 -left-20 w-64 h-64 bg-expense/[0.06] blur-3xl rounded-full pointer-events-none" />
+      <div>
 
         <div className="relative z-10 flex flex-col gap-5">
           {/* Title row */}
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-expense/25 to-expense/5 flex items-center justify-center shadow-inner border border-expense/15 shrink-0">
-                <TrendingDown className="w-5 h-5 sm:w-7 sm:h-7 text-expense" />
-              </div>
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight leading-none">Despesas</h1>
+                <h1 className="text-2xl font-semibold sm:text-[28px]">Despesas</h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-expense animate-pulse" />
                     {hasActiveFilters ? `${filtered.length} de ${totalItems}` : totalItems} {totalItems === 1 ? 'lançamento' : 'lançamentos'}
                   </span>
                   {ccTransactions.length > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#6366f1]/10 text-[#6366f1] border border-[#6366f1]/20 font-semibold text-[10px] uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold text-[11px]">
                       <CreditCard className="w-3 h-3" />{ccTransactions.length} cartão
                     </span>
                   )}
                 </p>
               </div>
             </div>
-            <div className="flex w-full min-w-0 flex-col gap-2 min-[430px]:flex-row sm:w-auto sm:items-center sm:gap-3 sm:shrink-0 sm:flex-nowrap">
+            <div className="grid w-full grid-cols-2 gap-2 [&>*:nth-child(-n+2)]:col-span-2 [&>*:last-child]:col-span-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
               <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-                <SelectTrigger className="h-9 min-[430px]:w-[170px] sm:w-[190px]">
+                <SelectTrigger className="h-9 sm:w-[180px]">
                   <SelectValue placeholder="Conta" />
                 </SelectTrigger>
                 <SelectContent>
@@ -508,32 +509,32 @@ export default function ExpensesPage() {
           {/* Total + breakdown */}
           <div className="flex flex-col md:flex-row items-stretch md:items-end justify-between gap-5 pt-1">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/80 mb-1.5">Total no mês</p>
-              <p className="text-[1.75rem] min-[400px]:text-3xl sm:text-4xl lg:text-5xl font-black text-expense currency leading-none tracking-tight truncate max-w-full">{fmt(totalExpenses + totalCC)}</p>
+              <p className="text-sm text-muted-foreground mb-2">Total no mês</p>
+              <p className="text-[1.75rem] min-[400px]:text-3xl sm:text-4xl lg:text-5xl font-medium display-number truncate max-w-full">{fmt(totalExpenses + totalCC)}</p>
             </div>
 
             {/* Inline split chips: Débito | Crédito | Em aberto */}
             <div className="grid grid-cols-2 gap-2 min-[430px]:grid-cols-3 md:gap-3 md:max-w-md w-full">
-              <div className="rounded-xl border border-border/40 bg-card/40 backdrop-blur-sm px-3 py-2.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Landmark className="h-3 w-3" />
-                  <p className="text-[9px] font-bold uppercase tracking-wider">Débito/PIX</p>
+                  <p className="text-[11px] font-semibold">Débito/PIX</p>
                 </div>
-                <p className="text-sm sm:text-base font-extrabold currency truncate">{fmt(accountTotal)}</p>
+                <p className="text-sm sm:text-base font-semibold currency truncate">{fmt(accountTotal)}</p>
               </div>
-              <div className="rounded-xl border border-[#6366f1]/25 bg-[#6366f1]/[0.06] px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-[#6366f1] mb-0.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <CreditCard className="h-3 w-3" />
-                  <p className="text-[9px] font-bold uppercase tracking-wider">Cartão</p>
+                  <p className="text-[11px] font-semibold">Cartão</p>
                 </div>
-                <p className="text-sm sm:text-base font-extrabold currency text-[#6366f1] truncate">{fmt(creditTotal)}</p>
+                <p className="text-sm sm:text-base font-semibold currency text-info truncate">{fmt(creditTotal)}</p>
               </div>
-              <div className="rounded-xl border border-warning/25 bg-warning/[0.06] px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-warning mb-0.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Clock className="h-3 w-3" />
-                  <p className="text-[9px] font-bold uppercase tracking-wider">Em aberto</p>
+                  <p className="text-[11px] font-semibold">Em aberto</p>
                 </div>
-                <p className="text-sm sm:text-base font-extrabold currency text-warning truncate">{fmt(scheduledTotal)}</p>
+                <p className="text-sm sm:text-base font-semibold currency text-warning truncate">{fmt(scheduledTotal)}</p>
               </div>
             </div>
           </div>
@@ -541,7 +542,7 @@ export default function ExpensesPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-border/60 bg-card/50 p-3 shadow-sm">
+      <div className="rounded-2xl border border-border/60 bg-card/50 p-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           {/* Search */}
           <div className="relative w-full sm:max-w-md sm:flex-1">
@@ -551,7 +552,7 @@ export default function ExpensesPage() {
               placeholder="Buscar por descrição..."
               value={filterSearch}
               onChange={e => setFilterSearch(e.target.value)}
-              className="h-10 w-full rounded-xl border border-border/60 bg-card/50 backdrop-blur-sm pl-9 pr-3 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all shadow-sm"
+              className="h-10 w-full rounded-xl border border-border/60 bg-card/50 pl-9 pr-3 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
             />
             {filterSearch && (
               <button onClick={() => setFilterSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
@@ -565,30 +566,30 @@ export default function ExpensesPage() {
           {ccTransactions.length > 0 && (
             <button
               onClick={() => setShowCCOnly(v => !v)}
-              className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shadow-sm shrink-0 ${showCCOnly ? 'border-[#6366f1]/50 bg-[#6366f1]/10 text-[#6366f1]' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}
+              className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${showCCOnly ? 'border-info/50 bg-info/10 text-info' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}
               title="Mostrar apenas cartão de crédito"
             >
               <CreditCard className="w-4 h-4" />
-              <span className="hidden sm:inline">Só Cartão</span>
+              <span>Só Cartão</span>
             </button>
           )}
 
           {/* Filter panel button */}
           <Popover open={filterOpen} onOpenChange={(o) => { setFilterOpen(o); if (!o) setCatSearch(''); }}>
             <PopoverTrigger asChild>
-              <button className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shadow-sm shrink-0 ${activeFilterCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}>
+              <button className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${activeFilterCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}>
                 <SlidersHorizontal className="w-4 h-4" />
-                <span className="hidden sm:inline">Filtros</span>
+                <span>Filtros</span>
                 {activeFilterCount > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-bold">
+                  <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] flex items-center justify-center font-semibold">
                     {activeFilterCount}
                   </span>
                 )}
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[calc(100vw-1.5rem)] max-w-[288px] p-0 shadow-xl" align="end">
+            <PopoverContent className="w-[calc(100vw-1.5rem)] max-w-[288px] p-0" align="end">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
-                <span className="text-sm font-bold">Filtros</span>
+                <span className="text-sm font-semibold">Filtros</span>
                 {activeFilterCount > 0 && (
                   <button onClick={clearFilters} className="text-xs text-destructive font-medium hover:underline">
                     Limpar tudo
@@ -599,7 +600,7 @@ export default function ExpensesPage() {
 
                 {/* Status */}
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Status (despesas)</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Status (despesas)</p>
                   <div className="space-y-0.5">
                     {STATUSES.map(s => (
                       <button
@@ -620,7 +621,7 @@ export default function ExpensesPage() {
                 {/* Categories */}
                 {categories.length > 0 && (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Categoria</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Categoria</p>
                     {categories.length > 5 && (
                       <div className="relative mb-2">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
@@ -654,7 +655,7 @@ export default function ExpensesPage() {
                 {/* Accounts */}
                 {accounts.length > 0 && (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Conta (despesas)</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-2">Conta (despesas)</p>
                     <div className="space-y-0.5">
                       {accounts.map(a => (
                         <button
@@ -675,7 +676,7 @@ export default function ExpensesPage() {
 
                 {/* Amount range */}
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Valor (R$)</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Valor (R$)</p>
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
@@ -699,7 +700,7 @@ export default function ExpensesPage() {
 
                 {/* Sort */}
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Ordenar por</p>
+                  <p className="text-xs font-semibold text-muted-foreground mb-2">Ordenar por</p>
                   <div className="flex items-center gap-2">
                     <select
                       value={sortBy}
@@ -728,7 +729,7 @@ export default function ExpensesPage() {
           {hasActiveFilters && (
             <button
               onClick={clearFilters}
-              className="h-10 flex items-center gap-1.5 px-3 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-medium transition-colors shadow-sm bg-card/50 shrink-0"
+              className="h-10 flex items-center gap-1.5 px-3 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-medium transition-colors bg-card/50 shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Limpar</span>
@@ -741,7 +742,7 @@ export default function ExpensesPage() {
         {(activeFilterCount > 0 || showCCOnly) && (
           <div className="flex items-center gap-2 flex-wrap px-1">
             {showCCOnly && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#6366f1]/10 border border-[#6366f1]/20 text-[#6366f1] text-xs font-medium">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info/10 border border-info/20 text-info text-xs font-medium">
                 <CreditCard className="w-3 h-3" /> Só Cartão
                 <button onClick={() => setShowCCOnly(false)} className="hover:opacity-70 ml-0.5 transition-opacity">
                   <X className="w-3 h-3" />
@@ -799,13 +800,13 @@ export default function ExpensesPage() {
         <div className="inline-flex rounded-xl border border-border/60 bg-muted/30 p-1">
           <button
             onClick={() => setView('list')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === 'list' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === 'list' ? 'bg-card text-foreground ' : 'text-muted-foreground hover:text-foreground'}`}
           >
             <List className="w-3.5 h-3.5" /> Lista
           </button>
           <button
             onClick={() => setView('block')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === 'block' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === 'block' ? 'bg-card text-foreground ' : 'text-muted-foreground hover:text-foreground'}`}
           >
             <LayoutGrid className="w-3.5 h-3.5" /> Blocos
           </button>
@@ -818,11 +819,11 @@ export default function ExpensesPage() {
       <div className="sm:hidden stat-card p-0 overflow-hidden divide-y divide-border/40">
         {totalItems === 0 && !isLoading && (
           <div className="flex flex-col items-center py-16 gap-4 bg-muted/5">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center shadow-sm border border-border/50">
+            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center border border-border/50">
               <Receipt className="w-8 h-8 text-muted-foreground/50" />
             </div>
             <div className="text-center">
-              <p className="text-base font-bold text-foreground mb-1">Nenhuma despesa</p>
+              <p className="text-base font-semibold text-foreground mb-1">Nenhuma despesa</p>
               <p className="text-xs text-muted-foreground">Clique em "Nova Despesa" para começar</p>
             </div>
           </div>
@@ -831,119 +832,64 @@ export default function ExpensesPage() {
           <div className="flex flex-col items-center py-12 gap-3">
             <Filter className="w-8 h-8 text-muted-foreground opacity-40" />
             <p className="text-sm font-medium text-muted-foreground">Nenhuma despesa encontrada</p>
-            <button onClick={clearFilters} className="text-xs text-primary font-bold">Limpar filtros</button>
+            <button onClick={clearFilters} className="text-xs text-primary font-semibold">Limpar filtros</button>
           </div>
         )}
         {displayed.map((item) => {
           const cat = categories.find(c => c.id === item.category_id);
-          const isCC = item._type === 'cc';
-          const cardColor = isCC ? getCardColor((item as CCRow).credit_card_id) : undefined;
-
-          return (
-            <div key={`${item._type}-${item.id}`} className={`p-4 flex flex-col gap-3 relative hover:bg-muted/10 transition-colors ${isCC ? 'bg-[#6366f1]/[0.02]' : ''}`}>
-              <div
-                className="absolute top-0 left-0 w-1 h-full"
-                style={isCC
-                  ? { backgroundColor: cardColor }
-                  : { backgroundColor: (item as ExpenseRow).status === 'concluido' ? 'rgb(16 185 129 / 0.8)' : (item as ExpenseRow).status === 'pendente' ? 'rgb(245 158 11 / 0.8)' : 'rgb(59 130 246 / 0.8)' }
-                }
+          if (item._type === 'cc') {
+            const cc = item as CCRow;
+            return (
+              <MobileTxRow
+                key={`cc-${cc.id}`}
+                icon={cat?.icon || '💳'}
+                title={cc.description || 'Compra'}
+                badge={cc.is_installment && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">{cc.installment_number}/{cc.total_installments}</span>}
+                meta={<span className="truncate pl-1.5">{formatDate(cc.date).slice(0, 5)} · {cat?.name || 'Sem categoria'}</span>}
+                amount={fmt(Number(cc.amount))}
+                status={<CardTag color={getCardColor(cc.credit_card_id)} name={getCardName(cc.credit_card_id)} />}
               />
-              <div className="flex items-start justify-between gap-3 pl-2">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div
-                    className={`w-11 h-11 rounded-full flex items-center justify-center text-xl shrink-0 shadow-sm border ${isCC ? 'border-[#6366f1]/20' : 'border-border/60 bg-muted/40'}`}
-                    style={isCC ? { backgroundColor: `${cardColor}20` } : undefined}
-                  >
-                    {isCC ? <CreditCard className="w-5 h-5" style={{ color: cardColor }} /> : (cat?.icon || '🛒')}
-                  </div>
-                  <div className="min-w-0 flex flex-col justify-center">
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <p className="font-bold text-[15px] leading-tight truncate text-foreground/95">{item.description || 'Despesa'}</p>
-                      {isCC && (item as CCRow).is_installment && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#6366f1]/10 text-[#6366f1] border border-[#6366f1]/20 font-bold shrink-0">
-                          {(item as CCRow).installment_number}/{(item as CCRow).total_installments}x
-                        </span>
-                      )}
-                      {!isCC && (item as ExpenseRow).attachment_url && (
-                        <a href={(item as ExpenseRow).attachment_url!} target="_blank" rel="noopener noreferrer" className="text-primary shrink-0 hover:scale-110 transition-transform">
-                          <Paperclip className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs">
-                      {isCC
-                        ? <span className="text-muted-foreground">{formatDate(item.date)}</span>
-                        : <DatePicker date={item.date} onChange={d => handleDateChange(item.id, d)} />
-                      }
-                      {isCC
-                        ? <span className="text-muted-foreground">{getCategoryName(item.category_id)}</span>
-                        : <OptionPicker value={item.category_id} options={categories} placeholder="Categoria" onChange={v => handleCategoryChange(item.id, v)} hideIcon />
-                      }
-                    </div>
-                  </div>
-                </div>
-                <div className="shrink-0 flex flex-col items-end gap-1.5">
-                  <p className="mobile-card-value font-extrabold text-expense text-base min-[390px]:text-lg tabular-nums tracking-tight">{fmt(Number(item.amount))}</p>
-                  {isCC ? (
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold border"
-                      style={{ color: cardColor, borderColor: `${cardColor}40`, backgroundColor: `${cardColor}15` }}
-                    >
-                      <CreditCard className="w-3 h-3" />
-                      {getCardName((item as CCRow).credit_card_id)}
-                    </span>
-                  ) : (
-                    <StatusPicker status={(item as ExpenseRow).status} onChange={s => handleStatusChange(item.id, s)} />
-                  )}
-                </div>
-              </div>
-              {!isCC && (
-                <div className="flex items-center justify-between pt-2.5 pl-2 mt-1">
-                  <div className="flex items-center gap-2">
-                    {hourlyRate > 0 && (
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium bg-muted/20 px-2 py-1 rounded-full border border-border/40">
-                        <Clock className="w-3 h-3 text-accent-foreground/60" />{formatWorkTime(calcWorkTime(Number(item.amount)))}
-                      </span>
-                    )}
-                    {(item as ExpenseRow).account_id && (
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium bg-muted/20 px-2 py-1 rounded-full border border-border/40">
-                        {getAccountName((item as ExpenseRow).account_id, true)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={() => setEditing({ ...(item as ExpenseRow), type: 'expense' })} className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors bg-muted/20">
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button onClick={() => handleDelete(item.id)} className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors bg-muted/20">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            );
+          }
+          const exp = item as ExpenseRow;
+          return (
+            <MobileTxRow
+              key={`exp-${exp.id}`}
+              icon={cat?.icon || '💸'}
+              title={exp.description || 'Despesa'}
+              badge={exp.attachment_url && <a href={exp.attachment_url} target="_blank" rel="noopener noreferrer" aria-label="Abrir comprovante" className="shrink-0 text-primary"><Paperclip className="h-3.5 w-3.5" /></a>}
+              meta={<>
+                <DatePicker date={exp.date} onChange={d => handleDateChange(exp.id, d)} />
+                <OptionPicker value={exp.category_id} options={categories} placeholder="Categoria" onChange={v => handleCategoryChange(exp.id, v)} hideIcon />
+              </>}
+              amount={fmt(Number(exp.amount))}
+              status={<StatusPicker status={exp.status} onChange={s => handleStatusChange(exp.id, s)} />}
+              note={[exp.account_id && getAccountName(exp.account_id, true), hourlyRate > 0 && `${formatWorkTime(calcWorkTime(Number(exp.amount)))} de trabalho`].filter(Boolean).join(' · ') || undefined}
+              onEdit={() => setEditing({ ...exp, type: 'expense' })}
+              onDelete={() => handleDelete(exp.id)}
+            />
           );
         })}
         {filtered.length > 0 && (
-          <div className="flex items-center justify-between px-4 py-3 bg-expense/5 border-t border-expense/10">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Total filtrado</span>
-            <span className="font-extrabold text-expense currency">{fmt(total)}</span>
+          <div className="flex items-center justify-between px-4 py-3 border-t border-border">
+            <span className="text-xs font-semibold text-muted-foreground">Total filtrado</span>
+            <span className="font-semibold currency">{fmt(total)}</span>
           </div>
         )}
       </div>
 
       {/* â"€â"€â"€ Desktop table â"€â"€â"€ */}
-      <div className="hidden sm:block rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm shadow-sm overflow-hidden">
+      <div className="hidden sm:block rounded-2xl border border-border/60 bg-card/60 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-muted/30 border-b border-border/60">
-                <th className="text-left py-3 px-5 font-semibold text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80 w-[110px]">Data</th>
-                <th className="text-left py-3 px-3 font-semibold text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80">Descrição</th>
-                <th className="text-left py-3 px-3 font-semibold text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80 w-[150px]">Categoria</th>
-                <th className="text-left py-3 px-3 font-semibold text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80 w-[140px]">Pagamento</th>
-                <th className="text-right py-3 px-3 font-semibold text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80 w-[120px]">Valor</th>
-                {hourlyRate && <th className="text-center py-3 px-3 font-semibold text-[10px] uppercase tracking-[0.1em] text-muted-foreground/80 w-[100px]">Trabalho</th>}
+                <th className="text-left py-3 px-5 font-semibold text-[11px] text-muted-foreground/80 w-[110px]">Data</th>
+                <th className="text-left py-3 px-3 font-semibold text-[11px] text-muted-foreground/80">Descrição</th>
+                <th className="text-left py-3 px-3 font-semibold text-[11px] text-muted-foreground/80 w-[150px]">Categoria</th>
+                <th className="text-left py-3 px-3 font-semibold text-[11px] text-muted-foreground/80 w-[140px]">Pagamento</th>
+                <th className="text-right py-3 px-3 font-semibold text-[11px] text-muted-foreground/80 w-[120px]">Valor</th>
+                {hourlyRate && <th className="text-center py-3 px-3 font-semibold text-[11px] text-muted-foreground/80 w-[100px]">Trabalho</th>}
                 <th className="py-3 px-3 w-[80px]"></th>
               </tr>
             </thead>
@@ -956,16 +902,15 @@ export default function ExpensesPage() {
                 if (isCC) {
                   const cc = item as CCRow;
                   return (
-                    <tr key={`cc-${cc.id}`} className="hover:bg-[#6366f1]/[0.04] transition-colors group relative">
+                    <tr key={`cc-${cc.id}`} className="hover:bg-info/[0.04] transition-colors group relative">
                       <td className="py-3 pl-5 pr-3 relative">
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full" style={{ backgroundColor: cardColor }} />
                         <span className="text-muted-foreground text-[13px]">{formatDate(cc.date)}</span>
                       </td>
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground">{cc.description || 'Compra'}</span>
                           {cc.is_installment && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-md font-bold" style={{ color: cardColor, backgroundColor: `${cardColor}15`, border: `1px solid ${cardColor}30` }}>
+                            <span className="text-xs px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground" >
                               {cc.installment_number}/{cc.total_installments}x
                             </span>
                           )}
@@ -973,26 +918,19 @@ export default function ExpensesPage() {
                       </td>
                       <td className="py-3 px-3 text-muted-foreground text-xs">{getCategoryName(cc.category_id)}</td>
                       <td className="py-3 px-3">
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-semibold"
-                          style={{ color: cardColor, backgroundColor: `${cardColor}12`, border: `1px solid ${cardColor}30` }}
-                        >
-                          <CreditCard className="w-3 h-3" />
-                          {getCardName(cc.credit_card_id)}
-                        </span>
+                        <CardTag color={cardColor!} name={getCardName(cc.credit_card_id)} />
                       </td>
-                      <td className="py-3 px-3 text-right currency font-bold text-expense tabular-nums">{fmt(Number(cc.amount))}</td>
+                      <td className="py-3 px-3 text-right currency font-semibold tabular-nums">{fmt(Number(cc.amount))}</td>
                       {hourlyRate && (
                         <td className="py-3 px-3 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/40 text-[11px] font-semibold text-accent-foreground/90">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/40 text-xs font-semibold text-accent-foreground/90">
                             <Clock className="w-3 h-3" />{formatWorkTime(wt)}
                           </span>
                         </td>
                       )}
                       <td className="py-3 px-3">
-                        <a href="/cartoes" className="text-[10px] text-muted-foreground hover:text-[#6366f1] transition-colors flex items-center gap-1 opacity-0 group-hover:opacity-100 whitespace-nowrap font-medium">
-                          Ver fatura →
-                        </a>
+                        <Link to="/cartoes" className="text-[11px] text-muted-foreground hover:text-info transition-colors flex items-center gap-1 opacity-0 group-hover:opacity-100 whitespace-nowrap font-medium">
+                          Ver fatura</Link>
                       </td>
                     </tr>
                   );
@@ -1006,7 +944,6 @@ export default function ExpensesPage() {
                 return (
                   <tr key={`exp-${exp.id}`} className="hover:bg-muted/30 transition-colors group relative">
                     <td className="py-3 pl-5 pr-3 relative">
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 rounded-r-full opacity-70" style={{ backgroundColor: statusColor }} />
                       <DatePicker date={exp.date} onChange={d => handleDateChange(exp.id, d)} />
                     </td>
                     <td className="py-3 px-3">
@@ -1033,10 +970,10 @@ export default function ExpensesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-3 text-right currency font-bold text-expense tabular-nums">{fmt(Number(exp.amount))}</td>
+                    <td className="py-3 px-3 text-right currency font-semibold tabular-nums">{fmt(Number(exp.amount))}</td>
                     {hourlyRate && (
                       <td className="py-3 px-3 text-center">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/40 text-[11px] font-semibold text-accent-foreground/90">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/40 text-xs font-semibold text-accent-foreground/90">
                           <Clock className="w-3 h-3" />{formatWorkTime(wt)}
                         </span>
                       </td>
@@ -1081,19 +1018,19 @@ export default function ExpensesPage() {
             </tbody>
             {filtered.length > 0 && (
               <tfoot>
-                <tr className="border-t border-border/60 bg-gradient-to-r from-muted/30 via-expense/[0.04] to-muted/30">
-                  <td colSpan={hourlyRate ? 4 : 4} className="py-3.5 pl-5 pr-3 font-bold text-[11px] uppercase tracking-[0.1em] text-muted-foreground">
+                <tr className="border-t border-border/60 bg-muted/10">
+                  <td colSpan={hourlyRate ? 4 : 4} className="py-3.5 pl-5 pr-3 font-semibold text-xs text-muted-foreground">
                     Total filtrado
                     {ccTransactions.length > 0 && (
-                      <span className="ml-2 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md bg-[#6366f1]/10 text-[#6366f1] font-semibold">
+                      <span className="ml-2 inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded-md bg-info/10 text-info font-semibold">
                         <CreditCard className="w-2.5 h-2.5" /> {fmt(totalCC)}
                       </span>
                     )}
                   </td>
-                  <td className="py-3.5 px-3 text-right currency font-black text-expense text-base tabular-nums">{fmt(total)}</td>
+                  <td className="py-3.5 px-3 text-right currency font-semibold text-expense text-base tabular-nums">{fmt(total)}</td>
                   {hourlyRate && (
                     <td className="py-3.5 px-3 text-center">
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-accent/50 text-[11px] font-bold text-accent-foreground">
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-accent/50 text-xs font-semibold text-accent-foreground">
                         <Clock className="w-3 h-3" />{formatWorkTime(calcWorkTime(total))}
                       </span>
                     </td>

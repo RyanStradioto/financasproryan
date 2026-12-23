@@ -19,7 +19,7 @@ export default function StatCard({ label, value, icon: Icon, trend, suffix, clas
   return (
     <div className={cn('stat-card animate-slide-up', gradientClass, className)}>
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">{label}</span>
+        <span className="text-xs font-semibold text-muted-foreground">{label}</span>
         <div className={cn(
           'w-9 h-9 rounded-xl flex items-center justify-center shadow-sm',
           trend === 'up' ? 'bg-income/15 shadow-income/10' : trend === 'down' ? 'bg-expense/15 shadow-expense/10' : 'bg-primary/15 shadow-primary/10'
@@ -31,7 +31,7 @@ export default function StatCard({ label, value, icon: Icon, trend, suffix, clas
         </div>
       </div>
       <p className={cn(
-        'font-extrabold currency tracking-tight leading-tight',
+        'font-semibold currency tracking-tight leading-tight',
         'text-xl sm:text-2xl',
         trend === 'up' ? 'text-income' : trend === 'down' ? 'text-expense' : ''
       )}>

@@ -9,6 +9,7 @@ import {
   ChevronLeft, ChevronRight, ArrowUpRight, ArrowDownRight, Lightbulb, CalendarRange,
   CreditCard as CardIcon, Repeat, Sparkles, Gauge, PiggyBank,
 } from 'lucide-react';
+import { CHART, axisMoney, barCursor, barRadius, gridProps } from '@/components/ui/chart-kit';
 import { cn } from '@/lib/utils';
 import { formatCurrency, getMonthYear } from '@/lib/format';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
@@ -204,9 +205,8 @@ export default function CreditCardAnalytics() {
     return out;
   }, [md, tr, limitInfo, effMonth, range]);
 
-  const axis = { fontSize: 10, fill: 'hsl(var(--muted-foreground))' };
+  const axis = { fontSize: 11, fill: 'hsl(var(--muted-foreground))' };
   const tip = { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 } as const;
-  const kFmt = (v: number) => (Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(Math.round(v)));
 
   if (allTx.length === 0) {
     return (
@@ -228,7 +228,7 @@ export default function CreditCardAnalytics() {
         </select>
         <div className="flex shrink-0 overflow-hidden rounded-xl border border-border">
           {([['mes', 'Mês'], ['trend', 'Tendências']] as const).map(([k, lbl]) => (
-            <button key={k} onClick={() => setTab(k)} className={cn('px-3.5 py-1.5 text-xs font-bold transition-colors', tab === k ? 'bg-primary text-primary-foreground' : 'bg-muted/30 text-muted-foreground')}>{lbl}</button>
+            <button key={k} onClick={() => setTab(k)} className={cn('px-3.5 py-1.5 text-xs font-semibold transition-colors', tab === k ? 'bg-primary text-primary-foreground' : 'bg-muted/30 text-muted-foreground')}>{lbl}</button>
           ))}
         </div>
       </div>
@@ -238,22 +238,21 @@ export default function CreditCardAnalytics() {
           {/* seletor de mês */}
           <div className="flex items-center justify-between rounded-xl border border-border/60 bg-muted/20 px-2 py-1.5">
             <button onClick={() => setSelMonth(effMonth > monthBounds.min ? addMonths(effMonth, -1) : effMonth)} disabled={effMonth <= monthBounds.min} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-30"><ChevronLeft className="h-4 w-4" /></button>
-            <span className="flex items-center gap-1.5 text-sm font-bold capitalize"><CalendarRange className="h-4 w-4 text-primary" />{mFull(effMonth)}</span>
+            <span className="flex items-center gap-1.5 text-sm font-semibold first-letter:uppercase"><CalendarRange className="h-4 w-4 text-primary" />{mFull(effMonth)}</span>
             <button onClick={() => setSelMonth(effMonth < maxNav ? addMonths(effMonth, 1) : effMonth)} disabled={effMonth >= maxNav} className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-30"><ChevronRight className="h-4 w-4" /></button>
           </div>
 
           {/* HERO: fatura + sparkline | gauge de limite */}
           <div className="grid gap-3 lg:grid-cols-3">
-            <div className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/12 to-transparent p-4 lg:col-span-2">
-              <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-primary/15 blur-2xl" />
+            <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 lg:col-span-2">
               <div className="relative z-10 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><Receipt className="h-3 w-3 text-primary" /> Fatura de {mShort(effMonth)}</p>
-                  <p className="mt-1 currency text-2xl font-black leading-tight tabular-nums sm:text-3xl">{fmt(md.fatura)}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+                  <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Receipt className="h-3 w-3 text-primary" /> Fatura de {mShort(effMonth)}</p>
+                  <p className="mt-1 currency text-2xl font-semibold leading-tight tabular-nums sm:text-3xl">{fmt(md.fatura)}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     {md.deltaPct !== null && <DeltaBadge pct={md.deltaPct} suffix={`vs ${mShort(md.prev)}`} />}
                     <span>{md.compras} compras · ticket {fmt(md.ticket)}</span>
-                    <span className={cn('rounded-full px-1.5 py-0.5 font-bold', md.pago ? 'bg-income/10 text-income' : md.fatura > 0 ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground')}>{md.fatura > 0 ? (md.pago ? 'paga' : 'em aberto') : 'sem gastos'}</span>
+                    <span className={cn('rounded-full px-1.5 py-0.5 font-semibold', md.pago ? 'bg-income/10 text-income' : md.fatura > 0 ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground')}>{md.fatura > 0 ? (md.pago ? 'paga' : 'em aberto') : 'sem gastos'}</span>
                   </div>
                 </div>
               </div>
@@ -262,7 +261,7 @@ export default function CreditCardAnalytics() {
                 {ready && (
                   <ResponsiveContainer>
                     <AreaChart data={md.spark} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                      <defs><linearGradient id="ccSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient></defs>
+                      <defs><linearGradient id="ccSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.2} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient></defs>
                       <Area type="monotone" dataKey="v" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#ccSpark)" />
                     </AreaChart>
                   </ResponsiveContainer>
@@ -272,24 +271,24 @@ export default function CreditCardAnalytics() {
 
             {/* gauge limite */}
             <div className="rounded-2xl border border-border/60 bg-card p-4">
-              <p className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><Gauge className="h-3 w-3 text-primary" /> Limite</p>
+              <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Gauge className="h-3 w-3 text-primary" /> Limite</p>
               {limitInfo.limit > 0 ? (
                 <div className="relative mx-auto mt-1 h-28 w-full">
                   {ready && (
                     <ResponsiveContainer>
                       <RadialBarChart innerRadius="68%" outerRadius="100%" barSize={12} data={[{ value: limitInfo.pct }]} startAngle={90} endAngle={-270}>
                         <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
-                        <RadialBar background dataKey="value" cornerRadius={20} fill={tierColor(limitInfo.pct)} angleAxisId={0} />
+                        <RadialBar background={{ fill: 'hsl(var(--muted))' }} dataKey="value" cornerRadius={20} fill={tierColor(limitInfo.pct)} angleAxisId={0} />
                       </RadialBarChart>
                     </ResponsiveContainer>
                   )}
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xl font-black tabular-nums">{limitInfo.pct.toFixed(0)}%</span>
-                    <span className="text-[9px] uppercase text-muted-foreground">usado</span>
+                    <span className="text-xl font-semibold tabular-nums">{limitInfo.pct.toFixed(0)}%</span>
+                    <span className="text-[11px] text-muted-foreground">usado</span>
                   </div>
                 </div>
               ) : <p className="mt-3 text-xs text-muted-foreground">Defina o limite do cartão para ver o uso.</p>}
-              {limitInfo.limit > 0 && <p className="mt-1 text-center text-[11px] text-muted-foreground">disponível <b className="text-income">{fmt(limitInfo.disponivel)}</b></p>}
+              {limitInfo.limit > 0 && <p className="mt-1 text-center text-xs text-muted-foreground">disponível <b className="text-income">{fmt(limitInfo.disponivel)}</b></p>}
             </div>
           </div>
 
@@ -306,13 +305,13 @@ export default function CreditCardAnalytics() {
             <div className="h-44 w-full">
               {ready && (
                 <ResponsiveContainer>
-                  <LineChart data={md.cumul} margin={{ top: 8, right: 6, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} vertical={false} />
+                  <LineChart data={md.cumul} margin={{ top: 8, right: 6, left: 0, bottom: 0 }}>
+                    <CartesianGrid {...gridProps} />
                     <XAxis dataKey="day" tick={axis} tickLine={false} axisLine={false} interval={4} />
-                    <YAxis tick={axis} tickLine={false} axisLine={false} width={42} tickFormatter={kFmt} />
+                    <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={axisMoney} />
                     <RTooltip contentStyle={tip} formatter={(v: number, n) => [fmt(v), n === 'atual' ? mShort(effMonth) : mShort(md.prev)]} labelFormatter={(l) => `Dia ${l}`} />
                     <Line type="monotone" dataKey="anterior" stroke="hsl(var(--muted-foreground))" strokeWidth={1.5} strokeDasharray="5 4" dot={false} connectNulls />
-                    <Line type="monotone" dataKey="atual" stroke="hsl(var(--primary))" strokeWidth={2.5} dot={false} connectNulls />
+                    <Line type="monotone" dataKey="atual" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
               )}
@@ -327,7 +326,7 @@ export default function CreditCardAnalytics() {
                   {ready && (
                     <ResponsiveContainer>
                       <PieChart>
-                        <Pie data={md.cats.slice(0, 7)} dataKey="value" nameKey="name" innerRadius={42} outerRadius={68} paddingAngle={2} strokeWidth={0}>
+                        <Pie data={md.cats.slice(0, 7)} dataKey="value" nameKey="name" innerRadius={50} outerRadius={68} paddingAngle={2} strokeWidth={0}>
                           {md.cats.slice(0, 7).map((c) => <Cell key={c.key} fill={c.color} />)}
                         </Pie>
                         <RTooltip contentStyle={tip} formatter={(v: number) => fmt(v)} />
@@ -341,8 +340,8 @@ export default function CreditCardAnalytics() {
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="flex min-w-0 items-center gap-1.5"><span>{c.icon}</span><span className="truncate font-medium">{c.name}</span></span>
                         <span className="flex shrink-0 items-center gap-1.5">
-                          {c.deltaPct !== null && Math.abs(c.deltaPct) >= 1 && <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] font-bold', c.deltaPct > 0 ? 'bg-expense/10 text-expense' : 'bg-income/10 text-income')}>{c.deltaPct > 0 ? '+' : ''}{c.deltaPct.toFixed(0)}%</span>}
-                          <span className="font-bold tabular-nums">{fmt(c.value)}</span>
+                          {c.deltaPct !== null && Math.abs(c.deltaPct) >= 1 && <span className={cn('rounded-full px-1.5 py-0.5 text-[11px] font-semibold', c.deltaPct > 0 ? 'bg-expense/10 text-expense' : 'bg-income/10 text-income')}>{c.deltaPct > 0 ? '+' : ''}{c.deltaPct.toFixed(0)}%</span>}
+                          <span className="font-semibold tabular-nums">{fmt(c.value)}</span>
                         </span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{ width: `${Math.max(2, c.pct)}%`, backgroundColor: c.color }} /></div>
@@ -363,8 +362,8 @@ export default function CreditCardAnalytics() {
                 <div className="space-y-1.5">
                   {md.top.map((t, i) => (
                     <div key={t.id} className="flex items-center justify-between gap-3 rounded-xl bg-muted/30 px-3 py-2">
-                      <span className="flex min-w-0 items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">{i + 1}</span><span className="text-base">{t.icon}</span><span className="min-w-0"><span className="block truncate text-sm font-medium">{t.desc}</span>{t.parc && <span className="block text-[10px] text-muted-foreground">parcela {t.parc}</span>}</span></span>
-                      <span className="shrink-0 text-sm font-bold tabular-nums">{fmt(t.amount)}</span>
+                      <span className="flex min-w-0 items-center gap-2.5"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span><span className="text-base">{t.icon}</span><span className="min-w-0"><span className="block truncate text-sm font-medium">{t.desc}</span>{t.parc && <span className="block text-[11px] text-muted-foreground">parcela {t.parc}</span>}</span></span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(t.amount)}</span>
                     </div>
                   ))}
                 </div>
@@ -384,9 +383,9 @@ export default function CreditCardAnalytics() {
             <Kpi icon={Receipt} label={`Total ${range}m`} value={fmt(tr.totalPeriodo)} />
             <Kpi icon={TrendingUp} label="Média mensal" value={fmt(tr.media)} />
             <div className="rounded-2xl border border-border/60 bg-muted/20 p-3">
-              <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{tr.trendPct > 0 ? <TrendingUp className="h-3 w-3 text-expense" /> : <TrendingDown className="h-3 w-3 text-income" />} Tendência</p>
-              <p className={cn('mt-1 text-lg font-black tabular-nums', tr.trendPct > 0 ? 'text-expense' : 'text-income')}>{tr.trendPct > 0 ? '+' : ''}{tr.trendPct.toFixed(0)}%</p>
-              <p className="text-[10px] text-muted-foreground">{tr.trendPct > 2 ? 'subindo' : tr.trendPct < -2 ? 'caindo' : 'estável'}</p>
+              <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">{tr.trendPct > 0 ? <TrendingUp className="h-3 w-3 text-expense" /> : <TrendingDown className="h-3 w-3 text-income" />} Tendência</p>
+              <p className={cn('mt-1 text-lg font-semibold tabular-nums', tr.trendPct > 0 ? 'text-expense' : 'text-income')}>{tr.trendPct > 0 ? '+' : ''}{tr.trendPct.toFixed(0)}%</p>
+              <p className="text-[11px] text-muted-foreground">{tr.trendPct > 2 ? 'subindo' : tr.trendPct < -2 ? 'caindo' : 'estável'}</p>
             </div>
             <Kpi icon={CalendarClock} label="A vencer" value={fmt(tr.aVencer)} tone="warning" />
           </div>
@@ -395,19 +394,19 @@ export default function CreditCardAnalytics() {
             <div className="h-56 w-full">
               {ready && (
                 <ResponsiveContainer>
-                  <AreaChart data={tr.series} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
-                    <defs><linearGradient id="ccFat" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient></defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} vertical={false} />
+                  <AreaChart data={tr.series} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                    <defs><linearGradient id="ccFat" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.2} /><stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} /></linearGradient></defs>
+                    <CartesianGrid {...gridProps} />
                     <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
-                    <YAxis tick={axis} tickLine={false} axisLine={false} width={42} tickFormatter={kFmt} />
+                    <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={axisMoney} />
                     <RTooltip contentStyle={tip} formatter={(v: number) => fmt(v)} labelFormatter={(l) => `Fatura ${l}`} />
                     {tr.media > 0 && <ReferenceLine y={tr.media} stroke="hsl(var(--info))" strokeDasharray="4 4" />}
-                    <Area type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#ccFat)" />
+                    <Area type="monotone" dataKey="total" stroke="hsl(var(--primary))" strokeWidth={2} fill="url(#ccFat)" />
                   </AreaChart>
                 </ResponsiveContainer>
               )}
             </div>
-            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>Maior: <b className="text-foreground">{fmt(tr.maxF.total)}</b> ({tr.maxF.name})</span>
               <span>Menor: <b className="text-foreground">{fmt(tr.minF.total)}</b> ({tr.minF.name})</span>
               <span>· tracejado = média</span>
@@ -418,18 +417,18 @@ export default function CreditCardAnalytics() {
             <div className="h-56 w-full">
               {ready && (
                 <ResponsiveContainer>
-                  <BarChart data={tr.stack} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} vertical={false} />
+                  <BarChart data={tr.stack} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                    <CartesianGrid {...gridProps} />
                     <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
-                    <YAxis tick={axis} tickLine={false} axisLine={false} width={42} tickFormatter={kFmt} />
-                    <RTooltip contentStyle={tip} formatter={(v: number, n) => [fmt(v), tr.topMeta.find((c) => c.label === n)?.name ?? 'Outros']} cursor={{ fill: 'hsl(var(--muted)/0.3)' }} />
-                    {tr.topMeta.map((c) => <Bar key={c.key} dataKey={c.label} stackId="a" fill={c.color} />)}
-                    <Bar dataKey="outros" stackId="a" fill={FALLBACK} radius={[4, 4, 0, 0]} />
+                    <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={axisMoney} />
+                    <RTooltip contentStyle={tip} formatter={(v: number, n) => [fmt(v), tr.topMeta.find((c) => c.label === n)?.name ?? 'Outros']} cursor={barCursor} />
+                    {tr.topMeta.map((c) => <Bar key={c.key} dataKey={c.label} stackId="a" fill={c.color} stroke={CHART.surface} strokeWidth={2} maxBarSize={24} />)}
+                    <Bar dataKey="outros" stackId="a" fill={FALLBACK} stroke={CHART.surface} strokeWidth={2} maxBarSize={24} radius={barRadius} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
               {tr.topMeta.map((c) => <span key={c.key} className="flex items-center gap-1 text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: c.color }} />{c.name}</span>)}
               <span className="flex items-center gap-1 text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: FALLBACK }} />Outros</span>
             </div>
@@ -442,12 +441,12 @@ export default function CreditCardAnalytics() {
                 <div className="h-44 w-full">
                   {ready && (
                     <ResponsiveContainer>
-                      <BarChart data={tr.futuras} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.35} vertical={false} />
+                      <BarChart data={tr.futuras} margin={{ top: 10, right: 6, left: 0, bottom: 0 }}>
+                        <CartesianGrid {...gridProps} />
                         <XAxis dataKey="name" tick={axis} tickLine={false} axisLine={false} />
-                        <YAxis tick={axis} tickLine={false} axisLine={false} width={42} tickFormatter={kFmt} />
-                        <RTooltip contentStyle={tip} formatter={(v: number) => fmt(v)} labelFormatter={(l) => `Vence ${l}`} cursor={{ fill: 'hsl(var(--muted)/0.3)' }} />
-                        <Bar dataKey="total" radius={[6, 6, 0, 0]} maxBarSize={40} fill="hsl(var(--warning))" />
+                        <YAxis tick={axis} tickLine={false} axisLine={false} width={52} tickFormatter={axisMoney} />
+                        <RTooltip contentStyle={tip} formatter={(v: number) => fmt(v)} labelFormatter={(l) => `Vence ${l}`} cursor={barCursor} />
+                        <Bar dataKey="total" radius={barRadius} maxBarSize={24} fill={CHART.primary} />
                       </BarChart>
                     </ResponsiveContainer>
                   )}
@@ -459,16 +458,16 @@ export default function CreditCardAnalytics() {
           <Section title="Próxima fatura & assinaturas" icon={CalendarClock}>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-primary/20 bg-primary/[0.06] p-3">
-                <p className="text-[11px] text-muted-foreground">Já lançado para {mFull(tr.nextM)}</p>
-                <p className="currency text-xl font-black tabular-nums">{fmt(tr.agendadoProx)}</p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">+ novas compras até o fechamento</p>
+                <p className="text-xs text-muted-foreground">Já lançado para {mFull(tr.nextM)}</p>
+                <p className="currency text-xl font-semibold tabular-nums">{fmt(tr.agendadoProx)}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">+ novas compras até o fechamento</p>
               </div>
               {tr.recorrentes.length > 0 && (
                 <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                  <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Assinaturas / recorrências</p>
+                  <p className="mb-1.5 text-xs font-semibold text-muted-foreground">Assinaturas / recorrências</p>
                   <div className="space-y-1.5">
                     {tr.recorrentes.map((r, i) => (
-                      <div key={i} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><Repeat className="h-3 w-3 shrink-0 text-info" /><span className="truncate">{r.name}</span></span><span className="shrink-0 font-bold tabular-nums">{fmt(r.value)}</span></div>
+                      <div key={i} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><Repeat className="h-3 w-3 shrink-0 text-info" /><span className="truncate">{r.name}</span></span><span className="shrink-0 font-semibold tabular-nums">{fmt(r.value)}</span></div>
                     ))}
                   </div>
                 </div>
@@ -486,7 +485,7 @@ export default function CreditCardAnalytics() {
 function DeltaBadge({ pct, suffix }: { pct: number; suffix?: string }) {
   const up = pct > 0;
   return (
-    <span className={cn('flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-bold', up ? 'bg-expense/10 text-expense' : 'bg-income/10 text-income')}>
+    <span className={cn('flex items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold', up ? 'bg-expense/10 text-expense' : 'bg-income/10 text-income')}>
       {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}{up ? '+' : ''}{pct.toFixed(0)}%{suffix ? <span className="font-normal opacity-70"> {suffix}</span> : null}
     </span>
   );
@@ -495,9 +494,9 @@ function DeltaBadge({ pct, suffix }: { pct: number; suffix?: string }) {
 function Kpi({ icon: Icon, label, value, sub, tone }: { icon: typeof Wallet; label: string; value: string; sub?: string; tone?: 'warning' }) {
   return (
     <div className="rounded-2xl border border-border/60 bg-muted/20 p-3">
-      <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground"><Icon className={cn('h-3 w-3', tone === 'warning' ? 'text-warning' : 'text-primary')} /> {label}</p>
-      <p className="mt-1 currency text-base font-black leading-tight tabular-nums sm:text-lg">{value}</p>
-      {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+      <p className="flex items-center gap-1 text-[11px] font-semibold text-muted-foreground"><Icon className={cn('h-3 w-3', tone === 'warning' ? 'text-warning' : 'text-primary')} /> {label}</p>
+      <p className="mt-1 currency text-base font-semibold leading-tight tabular-nums sm:text-lg">{value}</p>
+      {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
     </div>
   );
 }
@@ -505,7 +504,7 @@ function Kpi({ icon: Icon, label, value, sub, tone }: { icon: typeof Wallet; lab
 function Section({ title, icon: Icon, children }: { title: string; icon: typeof Wallet; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-3.5">
-      <h4 className="mb-3 flex items-center gap-2 text-sm font-bold"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10"><Icon className="h-3.5 w-3.5 text-primary" /></span>{title}</h4>
+      <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold">{title}</h4>
       {children}
     </div>
   );
@@ -536,7 +535,7 @@ function DonutList({ data, fmt, ready }: { data: { name: string; color: string; 
         {ready && (
           <ResponsiveContainer>
             <PieChart>
-              <Pie data={clean} dataKey="value" nameKey="name" innerRadius={36} outerRadius={58} paddingAngle={2} strokeWidth={0}>
+              <Pie data={clean} dataKey="value" nameKey="name" innerRadius={42} outerRadius={58} paddingAngle={2} strokeWidth={0}>
                 {clean.map((d) => <Cell key={d.name} fill={d.color} />)}
               </Pie>
               <RTooltip contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} formatter={(v: number) => fmt(v)} />
@@ -546,7 +545,7 @@ function DonutList({ data, fmt, ready }: { data: { name: string; color: string; 
       </div>
       <div className="min-w-0 flex-1 space-y-1.5">
         {clean.map((d) => (
-          <div key={d.name} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} /><span className="truncate font-medium">{d.name}</span></span><span className="shrink-0 font-bold tabular-nums">{fmt(d.value)}</span></div>
+          <div key={d.name} className="flex items-center justify-between gap-2 text-xs"><span className="flex min-w-0 items-center gap-1.5"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} /><span className="truncate font-medium">{d.name}</span></span><span className="shrink-0 font-semibold tabular-nums">{fmt(d.value)}</span></div>
         ))}
       </div>
     </div>

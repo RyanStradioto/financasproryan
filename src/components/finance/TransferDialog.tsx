@@ -86,7 +86,7 @@ export default function TransferDialog({ children, defaultFromId }: { children: 
             <Input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Ex: reserva, pagar cartão..." maxLength={80} />
           </div>
 
-          <div className="rounded-xl border border-info/20 bg-info/[0.06] p-2.5 text-[11px] leading-relaxed text-muted-foreground">
+          <div className="rounded-xl border border-info/20 bg-info/[0.06] p-2.5 text-xs leading-relaxed text-muted-foreground">
             💡 A transferência é <b className="text-foreground">neutra</b>: reduz o saldo da conta de origem e aumenta o da conta de destino, mas <b className="text-foreground">não</b> entra como gasto nem receita nas análises.
           </div>
 
@@ -109,8 +109,8 @@ export default function TransferDialog({ children, defaultFromId }: { children: 
                         <span className="truncate">{to?.icon} {to?.name || '—'}</span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
-                        <span className="text-xs font-bold tabular-nums">{formatCurrency(t.amount)}</span>
-                        <span className="text-[10px] text-muted-foreground">{formatDate(t.date)}</span>
+                        <span className="text-xs font-semibold tabular-nums">{formatCurrency(t.amount)}</span>
+                        <span className="text-[11px] text-muted-foreground">{formatDate(t.date)}</span>
                         <button
                           onClick={async () => { try { await del.mutateAsync(t.id); toast.success('Transferência excluída'); } catch (e) { toast.error((e as Error).message); } }}
                           className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"

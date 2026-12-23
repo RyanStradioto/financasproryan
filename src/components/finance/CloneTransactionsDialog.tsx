@@ -162,25 +162,25 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
       </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="mb-1">
-          <DialogTitle className="text-base font-bold flex items-center gap-2.5">
+          <DialogTitle className="text-base font-semibold flex items-center gap-2.5">
             <span className={cn('w-8 h-8 rounded-xl flex items-center justify-center text-white shadow-sm', accentBg)}>
               <Copy className="w-4 h-4" />
             </span>
             Clonar {label}
           </DialogTitle>
           <p className="text-xs text-muted-foreground pt-1">
-            Escolha o mês de origem, selecione o que quer repetir e clone para <strong className="capitalize text-foreground">{getMonthLabel(targetMonth)}</strong>.
+            Escolha o mês de origem, selecione o que quer repetir e clone para <strong className="first-letter:uppercase text-foreground">{getMonthLabel(targetMonth)}</strong>.
           </p>
         </DialogHeader>
 
         {/* Origem → destino */}
         <div className="rounded-2xl border border-border/60 bg-muted/30 p-3 space-y-2.5">
-          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">De qual mês?</p>
+          <p className="text-[11px] font-semibold text-muted-foreground">De qual mês?</p>
           <MonthSelector month={sourceMonth} onChange={(m) => { setSourceMonth(m); setSelected(new Set()); }} />
           <div className="flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground">
-            <span className="capitalize">{getMonthLabel(sourceMonth)}</span>
+            <span className="first-letter:uppercase">{getMonthLabel(sourceMonth)}</span>
             <ArrowRight className={cn('w-3.5 h-3.5', accentText)} />
-            <span className={cn('capitalize', accentText)}>{getMonthLabel(targetMonth)}</span>
+            <span className={cn('first-letter:uppercase', accentText)}>{getMonthLabel(targetMonth)}</span>
           </div>
         </div>
 
@@ -192,10 +192,10 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
             </p>
             {sourceRows.length > 0 && (
               <div className="flex items-center gap-1">
-                <button onClick={selectAll} className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline px-1.5 py-0.5">
+                <button onClick={selectAll} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline px-1.5 py-0.5">
                   <CheckCheck className="w-3 h-3" /> Tudo
                 </button>
-                <button onClick={clearAll} className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted-foreground hover:underline px-1.5 py-0.5">
+                <button onClick={clearAll} className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:underline px-1.5 py-0.5">
                   <X className="w-3 h-3" /> Limpar
                 </button>
               </div>
@@ -213,7 +213,7 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
               </span>
               <p className="text-sm font-semibold text-foreground">Nada para clonar</p>
               <p className="text-xs text-muted-foreground max-w-[260px]">
-                Nenhum lançamento clonável em <span className="capitalize">{getMonthLabel(sourceMonth)}</span>. Compras de cartão e investimentos não aparecem aqui.
+                Nenhum lançamento clonável em <span className="first-letter:uppercase">{getMonthLabel(sourceMonth)}</span>. Compras de cartão e investimentos não aparecem aqui.
               </p>
             </div>
           ) : (
@@ -242,7 +242,7 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold truncate">{r.description}</p>
-                      <p className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
+                      <p className="text-xs text-muted-foreground flex items-center gap-1.5 flex-wrap">
                         <span>dia {Number(r.date.slice(8, 10))}</span>
                         {cat && <span className="truncate">· {cat.icon} {cat.name}</span>}
                         {dup && (
@@ -252,7 +252,7 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
                         )}
                       </p>
                     </div>
-                    <span className={cn('text-sm font-bold currency shrink-0', accentText)}>{fmt(Number(r.amount))}</span>
+                    <span className={cn('text-sm font-semibold currency shrink-0', accentText)}>{fmt(Number(r.amount))}</span>
                   </button>
                 );
               })}
@@ -270,7 +270,7 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
                   key={s}
                   onClick={() => setStatus(s)}
                   className={cn(
-                    'px-3 py-1 rounded-md text-xs font-bold transition-all',
+                    'px-3 py-1 rounded-md text-xs font-semibold transition-all',
                     status === s ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
@@ -284,7 +284,7 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
         <DialogFooter className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-muted-foreground">
             {selected.size > 0
-              ? <><strong className="text-foreground">{selected.size}</strong> selecionada{selected.size !== 1 ? 's' : ''} · <span className={cn('font-bold currency', accentText)}>{fmt(selectedTotal)}</span></>
+              ? <><strong className="text-foreground">{selected.size}</strong> selecionada{selected.size !== 1 ? 's' : ''} · <span className={cn('font-semibold currency', accentText)}>{fmt(selectedTotal)}</span></>
               : 'Nenhuma selecionada'}
           </p>
           <Button

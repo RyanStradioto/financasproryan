@@ -22,6 +22,7 @@ import {
   type InvestmentRates, type IndexType,
 } from '@/lib/investmentReturns';
 import { formatCurrency, formatDate } from '@/lib/format';
+import { chartAnimates } from '@/components/ui/chart-kit';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { PieChart, Pie, Cell, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip as RTooltip } from 'recharts';
@@ -31,17 +32,17 @@ import InvestmentExplorer from '@/components/finance/InvestmentExplorer';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const INVESTMENT_TYPES = [
-  { value: 'caixinha', label: 'Caixinha',       icon: '📦', defaultIndex: 'cdi' as IndexType },
-  { value: 'cdb',      label: 'CDB / RDB',      icon: '🏦', defaultIndex: 'cdi' as IndexType },
-  { value: 'lci',      label: 'LCI',            icon: '🏛️', defaultIndex: 'cdi' as IndexType },
-  { value: 'lca',      label: 'LCA',            icon: '🌾', defaultIndex: 'cdi' as IndexType },
-  { value: 'tesouro',  label: 'Tesouro Direto', icon: '🏛️', defaultIndex: 'ipca' as IndexType },
-  { value: 'poupanca', label: 'Poupança',       icon: '🐷', defaultIndex: 'poupanca' as IndexType },
-  { value: 'fundo',    label: 'Fundo',          icon: '📊', defaultIndex: 'manual' as IndexType },
-  { value: 'acoes',    label: 'Ações',          icon: '📈', defaultIndex: 'manual' as IndexType },
-  { value: 'fii',      label: 'FII',            icon: '🏢', defaultIndex: 'manual' as IndexType },
-  { value: 'cripto',   label: 'Cripto',         icon: '₿',  defaultIndex: 'manual' as IndexType },
-  { value: 'outro',    label: 'Outro',          icon: '💼', defaultIndex: 'cdi' as IndexType },
+  { value: 'caixinha', label: 'Caixinha',      icon: '📦', defaultIndex: 'cdi' as IndexType },
+  { value: 'cdb',     label: 'CDB / RDB',     icon: '🏦', defaultIndex: 'cdi' as IndexType },
+  { value: 'lci',     label: 'LCI',           icon: '🏛️', defaultIndex: 'cdi' as IndexType },
+  { value: 'lca',     label: 'LCA',           icon: '🌾', defaultIndex: 'cdi' as IndexType },
+  { value: 'tesouro', label: 'Tesouro Direto', icon: '🏛️', defaultIndex: 'ipca' as IndexType },
+  { value: 'poupanca', label: 'Poupança',      icon: '🐷', defaultIndex: 'poupanca' as IndexType },
+  { value: 'fundo',   label: 'Fundo',         icon: '📊', defaultIndex: 'manual' as IndexType },
+  { value: 'acoes',   label: 'Ações',         icon: '📈', defaultIndex: 'manual' as IndexType },
+  { value: 'fii',     label: 'FII',           icon: '🏢', defaultIndex: 'manual' as IndexType },
+  { value: 'cripto',  label: 'Cripto',        icon: '₿', defaultIndex: 'manual' as IndexType },
+  { value: 'outro',   label: 'Outro',         icon: '💼', defaultIndex: 'cdi' as IndexType },
 ];
 const COVER_COLORS = ['#10b981', '#14b8a6', '#0ea5e9', '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#f97316', '#84cc16', '#64748b', '#eab308'];
 const EMOJIS = ['📦', '🏖️', '✈️', '🏠', '🚗', '💍', '🎓', '🚨', '🎁', '💻', '👶', '🐾', '🌱', '💰', '📈', '🏦'];
@@ -56,11 +57,11 @@ const PROJ_LABELS = ['1 mês', '3 meses', '6 meses', '1 ano', '2 anos', '5 anos'
 
 type MoveType = 'aporte' | 'resgate' | 'rendimento' | 'taxa' | 'ir';
 const MOVE_TYPES: { value: MoveType; label: string; verb: string; help: string; needsAccount: boolean; accountLabel: string; tone: 'expense' | 'income' | 'warning' }[] = [
-  { value: 'aporte',     label: 'Aporte',     verb: 'Aportar',  help: 'O dinheiro sai da conta e entra no investimento. Baixa do saldo, mas NÃO é um gasto.', needsAccount: true,  accountLabel: 'Conta de origem',  tone: 'expense' },
-  { value: 'resgate',    label: 'Resgate',    verb: 'Resgatar', help: 'O dinheiro volta do investimento para a conta. Entra no saldo, mas NÃO é receita.', needsAccount: true,  accountLabel: 'Conta de destino', tone: 'income' },
-  { value: 'rendimento', label: 'Rendimento', verb: 'Lançar',   help: 'Ganho manual (para ativos sem taxa automática, ex.: ações, cripto).', needsAccount: false, accountLabel: '', tone: 'income' },
-  { value: 'taxa',       label: 'Taxa',       verb: 'Lançar',   help: 'Taxa/custo descontado do investimento.', needsAccount: false, accountLabel: '', tone: 'warning' },
-  { value: 'ir',         label: 'IR',         verb: 'Lançar',   help: 'Imposto descontado do investimento.', needsAccount: false, accountLabel: '', tone: 'warning' },
+  { value: 'aporte',    label: 'Aporte',    verb: 'Aportar', help: 'O dinheiro sai da conta e entra no investimento. Baixa do saldo, mas NÃO é um gasto.', needsAccount: true, accountLabel: 'Conta de origem', tone: 'expense' },
+  { value: 'resgate',   label: 'Resgate',   verb: 'Resgatar', help: 'O dinheiro volta do investimento para a conta. Entra no saldo, mas NÃO é receita.', needsAccount: true, accountLabel: 'Conta de destino', tone: 'income' },
+  { value: 'rendimento', label: 'Rendimento', verb: 'Lançar',  help: 'Ganho manual (para ativos sem taxa automática, ex.: ações, cripto).', needsAccount: false, accountLabel: '', tone: 'income' },
+  { value: 'taxa',      label: 'Taxa',      verb: 'Lançar',  help: 'Taxa/custo descontado do investimento.', needsAccount: false, accountLabel: '', tone: 'warning' },
+  { value: 'ir',        label: 'IR',        verb: 'Lançar',  help: 'Imposto descontado do investimento.', needsAccount: false, accountLabel: '', tone: 'warning' },
 ];
 const MOVE_ICONS: Record<MoveType, typeof ArrowUpRight> = { aporte: ArrowUpRight, resgate: ArrowDownRight, rendimento: TrendingUp, taxa: Percent, ir: Receipt };
 
@@ -247,32 +248,27 @@ export default function InvestmentsPage() {
     <div className="space-y-5 animate-fade-in pb-10">
 
       {/* ─── Hero ──────────────────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-[1.75rem] border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.07] p-5 shadow-md sm:p-6">
-        <div className="pointer-events-none absolute -top-24 -right-20 h-72 w-72 rounded-full bg-primary/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-16 left-1/4 h-44 w-56 rounded-full bg-income/[0.08] blur-3xl" />
+      <div>
         <div className="relative z-10 flex flex-col gap-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/30 to-primary/5 shadow-inner sm:h-14 sm:w-14">
-                <PiggyBank className="h-6 w-6 text-primary sm:h-7 sm:w-7" />
-              </div>
               <div className="min-w-0">
-                <h1 className="flex items-center gap-2 text-2xl font-extrabold leading-none tracking-tight">Investimentos <Sparkles className="hidden h-4 w-4 shrink-0 text-primary opacity-70 min-[380px]:inline" /></h1>
+                <h1 className="text-2xl font-semibold sm:text-[28px]">Investimentos</h1>
                 <p className="mt-1.5 truncate text-xs text-muted-foreground sm:text-sm">{portfolio.count} {portfolio.count === 1 ? 'caixinha' : 'caixinhas'} · rendendo de verdade</p>
               </div>
             </div>
             <div className="flex shrink-0 gap-2 max-sm:w-full">
               <Button variant="outline" onClick={() => setShowSim(true)} className="gap-2 max-sm:flex-1"><Calculator className="h-4 w-4" /> Simular</Button>
-              <Button onClick={openNew} className="gap-2 bg-primary text-primary-foreground shadow-md shadow-primary/20 hover:bg-primary/90 max-sm:flex-1"><Plus className="h-4 w-4" /> Nova caixinha</Button>
+              <Button onClick={openNew} className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 max-sm:flex-1"><Plus className="h-4 w-4" /> Nova caixinha</Button>
             </div>
           </div>
 
           {/* Big bruto headline + 3 distinct stat tiles (no duplicated numbers) */}
           <div className="space-y-2.5">
-            <div className="rounded-2xl border border-border/50 bg-background/50 p-4 backdrop-blur-sm">
-              <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><Coins className="h-3 w-3" /> Total bruto</p>
-              <p className="mt-1 currency text-3xl font-black leading-none text-foreground sm:text-4xl">{maskCurrency(formatCurrency(portfolio.totalValue))}</p>
-              <p className="mt-1.5 text-[11px] text-muted-foreground">
+            <div className="rounded-2xl border border-border/50 bg-background/50 p-4">
+              <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Coins className="h-3 w-3" /> Total bruto</p>
+              <p className="mt-1 currency display-number text-[40px]">{maskCurrency(formatCurrency(portfolio.totalValue))}</p>
+              <p className="mt-1.5 text-xs text-muted-foreground">
                 aportado {maskCurrency(formatCurrency(portfolio.totalInvested))}
                 {portfolio.totalInvested > 0 && (
                   <span className={cn('ml-1.5 font-semibold', portfolio.totalYield >= 0 ? 'text-income' : 'text-expense')}>
@@ -282,34 +278,34 @@ export default function InvestmentsPage() {
               </p>
             </div>
             <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 min-[420px]:gap-2.5">
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-border/50 bg-background/50 p-3 backdrop-blur-sm min-[420px]:block">
-                <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><ShieldCheck className="h-3 w-3" /> Líquido</p>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-border/50 bg-background/50 p-3 min-[420px]:block">
+                <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><ShieldCheck className="h-3 w-3" /> Líquido</p>
                 <div className="text-right min-[420px]:mt-1 min-[420px]:text-left">
-                  <p className="currency whitespace-nowrap text-base font-bold leading-none sm:text-xl">{maskCurrency(formatCurrency(portfolio.totalNet))}</p>
-                  <p className="mt-1 hidden text-[10px] text-muted-foreground min-[420px]:block">resgatando hoje</p>
+                  <p className="currency whitespace-nowrap text-base font-semibold leading-none sm:text-xl">{maskCurrency(formatCurrency(portfolio.totalNet))}</p>
+                  <p className="mt-1 hidden text-[11px] text-muted-foreground min-[420px]:block">resgatando hoje</p>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-income/20 bg-income/[0.06] p-3 backdrop-blur-sm min-[420px]:block">
-                <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><CalendarClock className="h-3 w-3" /> Rendeu 12m</p>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3 min-[420px]:block">
+                <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><CalendarClock className="h-3 w-3" /> Rendeu 12m</p>
                 <div className="text-right min-[420px]:mt-1 min-[420px]:text-left">
-                  <p className="currency whitespace-nowrap text-base font-bold leading-none text-income sm:text-xl">+{maskCurrency(formatCurrency(portfolio.totalYield12m))}</p>
-                  <p className="mt-1 hidden text-[10px] text-muted-foreground min-[420px]:block">últimos 12 meses</p>
+                  <p className="currency whitespace-nowrap text-base font-semibold leading-none text-income sm:text-xl">+{maskCurrency(formatCurrency(portfolio.totalYield12m))}</p>
+                  <p className="mt-1 hidden text-[11px] text-muted-foreground min-[420px]:block">últimos 12 meses</p>
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-income/20 bg-income/[0.06] p-3 backdrop-blur-sm min-[420px]:block">
-                <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><Flame className="h-3 w-3" /> Rende/dia</p>
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3 min-[420px]:block">
+                <p className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Flame className="h-3 w-3" /> Rende/dia</p>
                 <div className="text-right min-[420px]:mt-1 min-[420px]:text-left">
-                  <p className="currency whitespace-nowrap text-base font-bold leading-none text-income sm:text-xl">≈ {maskCurrency(formatCurrency(portfolio.perDayYield))}</p>
-                  <p className="mt-1 hidden text-[10px] text-muted-foreground min-[420px]:block">no ritmo atual</p>
+                  <p className="currency whitespace-nowrap text-base font-semibold leading-none text-income sm:text-xl">≈ {maskCurrency(formatCurrency(portfolio.perDayYield))}</p>
+                  <p className="mt-1 hidden text-[11px] text-muted-foreground min-[420px]:block">no ritmo atual</p>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={openRates} className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm transition-colors hover:bg-background"><Settings2 className="h-3 w-3 text-primary" /><span className="text-muted-foreground">CDI:</span><span className="text-foreground">{(rates.cdiAnnual * 100).toFixed(2)}% a.a.</span></button>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm"><span className="text-muted-foreground">Selic:</span><span className="text-foreground">{(rates.selicAnnual * 100).toFixed(2)}%</span></span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm"><span className="text-muted-foreground">IPCA:</span><span className="text-foreground">{(rates.ipcaAnnual * 100).toFixed(2)}%</span></span>
+            <button onClick={openRates} className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-background"><Settings2 className="h-3 w-3 text-primary" /><span className="text-muted-foreground">CDI:</span><span className="text-foreground">{(rates.cdiAnnual * 100).toFixed(2)}% a.a.</span></button>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold"><span className="text-muted-foreground">Selic:</span><span className="text-foreground">{(rates.selicAnnual * 100).toFixed(2)}%</span></span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold"><span className="text-muted-foreground">IPCA:</span><span className="text-foreground">{(rates.ipcaAnnual * 100).toFixed(2)}%</span></span>
           </div>
         </div>
       </div>
@@ -319,20 +315,20 @@ export default function InvestmentsPage() {
 
       {/* ─── Allocation ────────────────────────────────────────────────────── */}
       {showDonut && (
-        <div className="rounded-[1.5rem] border border-border/60 bg-card p-5 shadow-sm">
+        <div className="rounded-[1.5rem] border border-border/60 bg-card p-5">
           <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold"><span className="flex h-5 w-5 items-center justify-center rounded-md bg-primary/10"><BarChart3 className="h-3 w-3 text-primary" /></span> Alocação do portfólio</h3>
           <div className="flex flex-col items-center gap-6 sm:flex-row">
             <div className="relative shrink-0" style={{ width: 196, height: 196 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={64} outerRadius={92} paddingAngle={2} dataKey="value" strokeWidth={0} cornerRadius={8}>
+                  <Pie isAnimationActive={chartAnimates()} data={pieData} cx="50%" cy="50%" innerRadius={72} outerRadius={92} paddingAngle={2} dataKey="value" strokeWidth={0} cornerRadius={4}>
                     {pieData.map(e => <Cell key={e.id} fill={e.color} />)}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Total</p>
-                <p className="mt-0.5 currency text-sm font-bold leading-tight">{maskCurrency(formatCurrency(portfolio.totalValue))}</p>
+                <p className="text-[11px] font-medium text-muted-foreground">Total</p>
+                <p className="mt-0.5 currency text-sm font-semibold leading-tight">{maskCurrency(formatCurrency(portfolio.totalValue))}</p>
               </div>
             </div>
             <div className="w-full flex-1 space-y-2.5">
@@ -352,7 +348,7 @@ export default function InvestmentsPage() {
 
       {/* ─── Caixinha cards ────────────────────────────────────────────────── */}
       {investments.length === 0 ? (
-        <div className="rounded-[1.5rem] border border-border/60 bg-card py-16 text-center shadow-sm">
+        <div className="rounded-[1.5rem] border border-border/60 bg-card py-16 text-center">
           <PiggyBank className="mx-auto mb-4 h-12 w-12 text-muted-foreground/30" />
           <p className="font-medium text-muted-foreground">Nenhuma caixinha ainda</p>
           <p className="mt-1 text-sm text-muted-foreground">Crie a primeira, lance quanto você tem hoje, e ela rende sozinha.</p>
@@ -369,22 +365,22 @@ export default function InvestmentsPage() {
                 key={inv.id}
                 onClick={() => setDetailId(inv.id)}
                 style={{ animationDelay: `${idx * 40}ms` }}
-                className="group flex cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-border/60 bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 hover:shadow-xl animate-fade-in"
+                className="group flex cursor-pointer flex-col overflow-hidden rounded-[1.5rem] border border-border/60 bg-card transition-all duration-300 hover:-translate-y-1 hover:border-primary/30 animate-fade-in"
               >
                 {/* Cover */}
                 <div className="relative h-28 overflow-hidden" style={inv.photo_url ? undefined : { background: coverGradient(color) }}>
                   {inv.photo_url && <img src={inv.photo_url} alt={inv.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/5 to-transparent" />
-                  <span className="absolute left-3 top-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 text-2xl shadow-sm backdrop-blur-md">{inv.icon}</span>
-                  <span className="absolute right-3 top-3 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">{rateLabel(inv)}</span>
+                  <div className="absolute inset-0 bg-black/10" />
+                  <span className="absolute left-3 top-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-2xl">{inv.icon}</span>
+                  <span className="absolute right-3 top-3 rounded-full bg-black/30 px-2 py-0.5 text-xs font-semibold text-white">{rateLabel(inv)}</span>
                   <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-white drop-shadow">{inv.name}</p>
-                      <p className="truncate text-[10px] text-white/80">{inv.institution || INVESTMENT_TYPES.find(t => t.value === inv.type)?.label}</p>
+                      <p className="truncate text-sm font-semibold text-white drop-shadow">{inv.name}</p>
+                      <p className="truncate text-[11px] text-white/80">{inv.institution || INVESTMENT_TYPES.find(t => t.value === inv.type)?.label}</p>
                     </div>
                     <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                      <button onClick={e => { e.stopPropagation(); openEdit(inv); }} className="rounded-lg bg-white/25 p-1.5 text-white backdrop-blur-md hover:bg-white/40" title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
-                      <button onClick={e => { e.stopPropagation(); requestDelete(inv); }} className="rounded-lg bg-white/25 p-1.5 text-white backdrop-blur-md hover:bg-expense" title="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <button onClick={e => { e.stopPropagation(); openEdit(inv); }} className="rounded-lg bg-black/30 p-1.5 text-white hover:bg-black/50" title="Editar"><Pencil className="h-3.5 w-3.5" /></button>
+                      <button onClick={e => { e.stopPropagation(); requestDelete(inv); }} className="rounded-lg bg-black/30 p-1.5 text-white hover:bg-expense" title="Excluir"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   </div>
                 </div>
@@ -393,9 +389,9 @@ export default function InvestmentsPage() {
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Saldo atual</p>
-                      <p className="currency text-2xl font-extrabold leading-none">{maskCurrency(formatCurrency(inv.value))}</p>
-                      <span className={cn('mt-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-bold', inv.yieldAbs >= 0 ? 'bg-income/10 text-income' : 'bg-expense/10 text-expense')}>
+                      <p className="text-xs text-muted-foreground">Saldo atual</p>
+                      <p className="currency text-2xl font-semibold leading-none">{maskCurrency(formatCurrency(inv.value))}</p>
+                      <span className={cn('mt-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold', inv.yieldAbs >= 0 ? 'bg-income/10 text-income' : 'bg-expense/10 text-expense')}>
                         {inv.yieldAbs >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                         {inv.yieldAbs >= 0 ? '+' : ''}{maskCurrency(formatCurrency(inv.yieldAbs))}
                         {isVisible && inv.invested > 0 && <span className="opacity-80"> ({inv.yieldPct >= 0 ? '+' : ''}{inv.yieldPct.toFixed(1)}%)</span>}
@@ -403,21 +399,21 @@ export default function InvestmentsPage() {
                     </div>
                     {prog !== null && (
                       <Ring value={prog} color={color}>
-                        <span className="text-[10px] font-bold">{isVisible ? `${Math.round(prog * 100)}%` : '••'}</span>
+                        <span className="text-[11px] font-semibold">{isVisible ? `${Math.round(prog * 100)}%` : '••'}</span>
                       </Ring>
                     )}
                   </div>
 
                   {inv.isAuto && (
-                    <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-                      <div className="rounded-lg bg-muted/40 px-2 py-1.5"><p className="text-muted-foreground">Líquido hoje</p><p className="currency font-bold">{maskCurrency(formatCurrency(inv.netValue))}</p></div>
-                      <div className="rounded-lg bg-muted/40 px-2 py-1.5"><p className="text-muted-foreground">Rende/dia</p><p className="currency font-bold text-income">≈ {maskCurrency(formatCurrency(inv.perDayYield))}</p></div>
+                    <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                      <div className="rounded-lg bg-muted/40 px-2 py-1.5"><p className="text-muted-foreground">Líquido hoje</p><p className="currency font-semibold">{maskCurrency(formatCurrency(inv.netValue))}</p></div>
+                      <div className="rounded-lg bg-muted/40 px-2 py-1.5"><p className="text-muted-foreground">Rende/dia</p><p className="currency font-semibold text-income">≈ {maskCurrency(formatCurrency(inv.perDayYield))}</p></div>
                     </div>
                   )}
 
                   {prog !== null && (
                     <div className="mt-3">
-                      <div className="mb-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
                         <span className="flex items-center gap-1"><Target className="h-3 w-3" /> Meta {maskCurrency(formatCurrency(Number(inv.goal_amount)))}</span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${prog * 100}%`, background: coverGradient(color) }} /></div>
@@ -426,15 +422,15 @@ export default function InvestmentsPage() {
 
                   {oneYear && (
                     <div className="mt-3 flex items-center justify-between rounded-xl border border-primary/15 bg-primary/[0.04] px-3 py-2">
-                      <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground"><TrendingUp className="h-3 w-3 text-primary" /> Em 1 ano</span>
-                      <span className="text-xs font-bold">{maskCurrency(formatCurrency(oneYear.gross))} <span className="text-[11px] text-income">+{maskCurrency(formatCurrency(oneYear.gain))}</span></span>
+                      <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground"><TrendingUp className="h-3 w-3 text-primary" /> Em 1 ano</span>
+                      <span className="text-xs font-semibold">{maskCurrency(formatCurrency(oneYear.gross))} <span className="text-xs text-income">+{maskCurrency(formatCurrency(oneYear.gain))}</span></span>
                     </div>
                   )}
 
                   <div className="mt-3 flex items-center gap-2 border-t border-border/40 pt-3">
-                    <button onClick={e => { e.stopPropagation(); openMovement(inv.id, 'aporte'); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-expense/8 py-1.5 text-[11px] font-semibold text-expense transition-colors hover:bg-expense/15"><ArrowUpRight className="h-3 w-3" /> Aportar</button>
-                    <button onClick={e => { e.stopPropagation(); openMovement(inv.id, 'resgate'); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-income/8 py-1.5 text-[11px] font-semibold text-income transition-colors hover:bg-income/15"><ArrowDownRight className="h-3 w-3" /> Resgatar</button>
-                    <span className="flex items-center gap-0.5 text-[11px] font-semibold text-muted-foreground transition-colors group-hover:text-primary">Abrir <ChevronRight className="h-3.5 w-3.5" /></span>
+                    <button onClick={e => { e.stopPropagation(); openMovement(inv.id, 'aporte'); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-muted py-2 text-xs font-medium hover:bg-muted/70"><ArrowUpRight className="h-3 w-3" /> Aportar</button>
+                    <button onClick={e => { e.stopPropagation(); openMovement(inv.id, 'resgate'); }} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-muted py-2 text-xs font-medium hover:bg-muted/70"><ArrowDownRight className="h-3 w-3" /> Resgatar</button>
+                    <span className="flex items-center gap-0.5 text-xs font-semibold text-muted-foreground transition-colors group-hover:text-primary">Abrir <ChevronRight className="h-3.5 w-3.5" /></span>
                   </div>
                 </div>
               </div>
@@ -446,12 +442,12 @@ export default function InvestmentsPage() {
       {/* ─── Simulador (atalho) + Educação ─────────────────────────────────── */}
       <button
         onClick={() => setShowSim(true)}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-gradient-to-r from-primary/10 to-info/[0.06] p-4 text-left transition-all hover:border-primary/40"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-4 text-left transition-all hover:border-primary/40"
       >
         <span className="flex items-center gap-3 min-w-0">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15"><Calculator className="h-5 w-5 text-primary" /></span>
           <span className="min-w-0">
-            <span className="block text-sm font-bold">Simular um investimento</span>
+            <span className="block text-sm font-semibold">Simular um investimento</span>
             <span className="block text-xs text-muted-foreground">Quanto rende seu dinheiro com juros compostos?</span>
           </span>
         </span>
@@ -476,11 +472,11 @@ export default function InvestmentsPage() {
                 {/* Cover header */}
                 <div className="relative h-32 overflow-hidden rounded-t-lg" style={detail.photo_url ? undefined : { background: coverGradient(color) }}>
                   {detail.photo_url && <img src={detail.photo_url} alt={detail.name} className="h-full w-full object-cover" />}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 to-black/10" />
-                  <span className="absolute left-4 top-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/25 text-3xl shadow-sm backdrop-blur-md">{detail.icon}</span>
-                  <span className="absolute right-4 top-4 rounded-full bg-black/30 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-md">{rateLabel(detail)}</span>
+                  <div className="absolute inset-0 bg-black/10" />
+                  <span className="absolute left-4 top-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted text-3xl">{detail.icon}</span>
+                  <span className="absolute right-4 top-4 rounded-full bg-black/30 px-2.5 py-1 text-xs font-semibold text-white">{rateLabel(detail)}</span>
                   <div className="absolute bottom-3 left-4 right-4">
-                    <p className="text-lg font-extrabold text-white drop-shadow">{detail.name}</p>
+                    <p className="text-lg font-semibold text-white drop-shadow">{detail.name}</p>
                     <p className="text-xs text-white/85">{detail.institution || INVESTMENT_TYPES.find(t => t.value === detail.type)?.label} · {LIQUIDITY_OPTIONS.find(o => o.value === detail.liquidity)?.label}</p>
                   </div>
                 </div>
@@ -488,16 +484,16 @@ export default function InvestmentsPage() {
                 <div className="space-y-4 p-4 sm:p-5">
                   {/* Big value + metrics */}
                   <div>
-                    <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Saldo atual (bruto)</p>
-                    <p className="currency text-3xl font-black leading-none">{maskCurrency(formatCurrency(detail.value))}</p>
+                    <p className="text-xs text-muted-foreground">Saldo atual (bruto)</p>
+                    <p className="currency text-3xl font-semibold leading-none">{maskCurrency(formatCurrency(detail.value))}</p>
                   </div>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                    <div className="rounded-xl border border-border/50 bg-muted/20 p-2.5"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Líquido</p><p className="currency text-sm font-bold">{maskCurrency(formatCurrency(detail.netValue))}</p></div>
-                    <div className="rounded-xl border border-border/50 bg-muted/20 p-2.5"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Aportado</p><p className="currency text-sm font-bold">{maskCurrency(formatCurrency(detail.invested))}</p></div>
-                    <div className="rounded-xl border border-income/20 bg-income/[0.06] p-2.5"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Rendeu 12m</p><p className="currency text-sm font-bold text-income">+{maskCurrency(formatCurrency(detail.yield12m))}</p></div>
+                    <div className="rounded-xl border border-border/50 bg-muted/20 p-2.5"><p className="text-[11px] text-muted-foreground">Líquido</p><p className="currency text-sm font-semibold">{maskCurrency(formatCurrency(detail.netValue))}</p></div>
+                    <div className="rounded-xl border border-border/50 bg-muted/20 p-2.5"><p className="text-[11px] text-muted-foreground">Aportado</p><p className="currency text-sm font-semibold">{maskCurrency(formatCurrency(detail.invested))}</p></div>
+                    <div className="rounded-xl border border-border bg-card p-2.5"><p className="text-[11px] text-muted-foreground">Rendeu 12m</p><p className="currency text-sm font-semibold text-income">+{maskCurrency(formatCurrency(detail.yield12m))}</p></div>
                     {detail.isAuto
-                      ? <div className="rounded-xl border border-income/20 bg-income/[0.06] p-2.5"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Rende/dia</p><p className="currency text-sm font-bold text-income">≈ {maskCurrency(formatCurrency(detail.perDayYield))}</p></div>
-                      : <div className="rounded-xl border border-income/20 bg-income/[0.06] p-2.5"><p className="text-[10px] uppercase tracking-wide text-muted-foreground">Rendimento</p><p className="currency text-sm font-bold text-income">{detail.yieldAbs >= 0 ? '+' : ''}{maskCurrency(formatCurrency(detail.yieldAbs))}</p></div>}
+                      ? <div className="rounded-xl border border-border bg-card p-2.5"><p className="text-[11px] text-muted-foreground">Rende/dia</p><p className="currency text-sm font-semibold text-income">≈ {maskCurrency(formatCurrency(detail.perDayYield))}</p></div>
+                      : <div className="rounded-xl border border-border bg-card p-2.5"><p className="text-[11px] text-muted-foreground">Rendimento</p><p className="currency text-sm font-semibold text-income">{detail.yieldAbs >= 0 ? '+' : ''}{maskCurrency(formatCurrency(detail.yieldAbs))}</p></div>}
                   </div>
 
                   {/* Goal */}
@@ -505,10 +501,10 @@ export default function InvestmentsPage() {
                     <div className="rounded-xl border border-border/50 bg-muted/20 p-3">
                       <div className="mb-1.5 flex items-center justify-between text-xs">
                         <span className="flex items-center gap-1 text-muted-foreground"><Target className="h-3.5 w-3.5" /> Meta: {maskCurrency(formatCurrency(Number(detail.goal_amount)))}</span>
-                        <span className="font-bold">{isVisible ? `${Math.round(prog * 100)}%` : maskText('00%')}</span>
+                        <span className="font-semibold">{isVisible ? `${Math.round(prog * 100)}%` : maskText('00%')}</span>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full transition-all duration-700" style={{ width: `${prog * 100}%`, background: coverGradient(color) }} /></div>
-                      {eta != null && eta > 0 && isVisible && <p className="mt-1.5 flex items-center gap-1 text-[11px] text-muted-foreground"><CalendarClock className="h-3 w-3" /> ~{eta} {eta === 1 ? 'mês' : 'meses'} pra meta no ritmo atual</p>}
+                      {eta != null && eta > 0 && isVisible && <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground"><CalendarClock className="h-3 w-3" /> ~{eta} {eta === 1 ? 'mês' : 'meses'} pra meta no ritmo atual</p>}
                     </div>
                   )}
 
@@ -524,7 +520,7 @@ export default function InvestmentsPage() {
                   {/* Projection */}
                   {proj.length > 0 && (
                     <div className="rounded-xl border border-primary/15 bg-primary/[0.04] p-3">
-                      <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 text-primary" /> Vai render (saldo de hoje · {(detail.annualRate * 100).toFixed(1)}% a.a.)</p>
+                      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 text-primary" /> Vai render (saldo de hoje · {(detail.annualRate * 100).toFixed(1)}% a.a.)</p>
                       {series.length > 1 && (
                         <div style={{ width: '100%', height: 140 }}>
                           <ResponsiveContainer>
@@ -533,7 +529,7 @@ export default function InvestmentsPage() {
                               <XAxis dataKey="month" tickFormatter={m => `${Math.round(m / 12)}a`} tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" interval="preserveStartEnd" />
                               <YAxis hide domain={[detail.value, 'dataMax']} />
                               <RTooltip formatter={(v: number) => [formatCurrency(v), 'Saldo']} labelFormatter={m => `Mês ${m}`} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 10, fontSize: 11 }} />
-                              <Area type="monotone" dataKey="gross" stroke={color} fill="url(#dpg)" strokeWidth={2.5} />
+                              <Area type="monotone" dataKey="gross" stroke={color} fill="url(#dpg)" strokeWidth={2} />
                             </AreaChart>
                           </ResponsiveContainer>
                         </div>
@@ -542,18 +538,18 @@ export default function InvestmentsPage() {
                         {proj.map((p, i) => (
                           <div key={p.label} className="flex items-center justify-between rounded-lg bg-card/60 px-3 py-1.5 text-xs">
                             <span className="w-16 shrink-0 font-medium text-muted-foreground">{PROJ_LABELS[i]}</span>
-                            <div className="text-right"><p className="font-bold">{maskCurrency(formatCurrency(p.gross))}</p><p className="text-[10px] text-income">+{maskCurrency(formatCurrency(p.gain))} bruto · líq. +{maskCurrency(formatCurrency(p.net - detail.value))}</p></div>
+                            <div className="text-right"><p className="font-semibold">{maskCurrency(formatCurrency(p.gross))}</p><p className="text-[11px] text-income">+{maskCurrency(formatCurrency(p.gain))} bruto · líq. +{maskCurrency(formatCurrency(p.net - detail.value))}</p></div>
                           </div>
                         ))}
                       </div>
-                      <p className="mt-1.5 px-1 text-[10px] leading-relaxed text-muted-foreground">Estimativa com a taxa atual sobre o saldo de hoje; "líq." desconta IR/IOF pelo prazo. Não considera novos aportes nem mudança do CDI.</p>
+                      <p className="mt-1.5 px-1 text-[11px] leading-relaxed text-muted-foreground">Estimativa com a taxa atual sobre o saldo de hoje; "líq." desconta IR/IOF pelo prazo. Não considera novos aportes nem mudança do CDI.</p>
                     </div>
                   )}
 
                   {/* History */}
                   {txns.length > 0 && (
                     <div>
-                      <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Movimentações</p>
+                      <p className="mb-2 text-xs font-semibold text-muted-foreground">Movimentações</p>
                       <div className="space-y-1.5">
                         {txns.slice(0, 30).map(t => {
                           const positive = t.type === 'aporte' || t.type === 'rendimento';
@@ -561,7 +557,7 @@ export default function InvestmentsPage() {
                           return (
                             <div key={t.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/20 px-3 py-2">
                               <div className="flex min-w-0 items-center gap-2.5">
-                                <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[11px]', t.type === 'aporte' ? 'bg-expense/10 text-expense' : t.type === 'resgate' || t.type === 'rendimento' ? 'bg-income/10 text-income' : 'bg-warning/10 text-warning')}>{t.type === 'aporte' ? '↑' : t.type === 'resgate' ? '↓' : t.type === 'rendimento' ? '📈' : '💸'}</span>
+                                <span className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs', t.type === 'aporte' ? 'bg-expense/10 text-expense' : t.type === 'resgate' || t.type === 'rendimento' ? 'bg-income/10 text-income' : 'bg-warning/10 text-warning')}>{t.type === 'aporte' ? '↑' : t.type === 'resgate' ? '↓' : t.type === 'rendimento' ? '📈' : '💸'}</span>
                                 <div className="min-w-0"><p className="truncate text-sm font-medium">{t.description || label[t.type] || t.type}</p><p className="text-xs text-muted-foreground">{formatDate(t.date)}</p></div>
                               </div>
                               <span className={cn('shrink-0 text-sm font-semibold tabular-nums', positive ? 'text-income' : 'text-expense')}>{positive ? '+' : '−'}{maskCurrency(formatCurrency(Number(t.amount)))}</span>
@@ -583,23 +579,23 @@ export default function InvestmentsPage() {
         <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader><DialogTitle>{editing ? 'Editar caixinha' : 'Nova caixinha'}</DialogTitle></DialogHeader>
 
-          <div className="overflow-hidden rounded-2xl border border-border/40 shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-border/40">
             <div className="relative h-28" style={form.photo_url ? undefined : { background: coverGradient(form.color) }}>
               {form.photo_url && <img src={form.photo_url} alt="" className="h-full w-full object-cover" onError={e => (e.currentTarget.style.display = 'none')} />}
-              {form.photo_url && <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />}
-              <span className="absolute left-3 top-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/25 text-2xl backdrop-blur-md">{form.icon || '📦'}</span>
-              <span className="absolute right-3 top-3 rounded-full bg-black/30 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur-md">{rateLabel({ index_type: form.index_type, cdi_percent: Number(form.cdi_percent), annual_rate: Number(form.annual_rate) })}</span>
-              <p className="absolute bottom-2 left-3 right-3 truncate text-sm font-bold text-white drop-shadow">{form.name || 'Nome da caixinha'}</p>
+              {form.photo_url && <div className="absolute inset-0 bg-black/10" />}
+              <span className="absolute left-3 top-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-muted text-2xl">{form.icon || '📦'}</span>
+              <span className="absolute right-3 top-3 rounded-full bg-black/30 px-2 py-0.5 text-xs font-semibold text-white">{rateLabel({ index_type: form.index_type, cdi_percent: Number(form.cdi_percent), annual_rate: Number(form.annual_rate) })}</span>
+              <p className="absolute bottom-2 left-3 right-3 truncate text-sm font-semibold text-white drop-shadow">{form.name || 'Nome da caixinha'}</p>
             </div>
             <div className="flex items-center justify-between bg-card px-4 py-2.5">
-              <span className="truncate text-[11px] uppercase tracking-wide text-muted-foreground">{form.institution || INVESTMENT_TYPES.find(t => t.value === form.type)?.label}</span>
-              <span className="currency text-lg font-extrabold">{formatCurrency(editing ? editing.value : num(form.current_value))}</span>
+              <span className="truncate text-xs text-muted-foreground">{form.institution || INVESTMENT_TYPES.find(t => t.value === form.type)?.label}</span>
+              <span className="currency text-lg font-semibold">{formatCurrency(editing ? editing.value : num(form.current_value))}</span>
             </div>
           </div>
 
           <div className="space-y-3.5">
             <section className="space-y-3 rounded-2xl border border-border/60 bg-muted/20 p-3.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><Tag className="h-3 w-3" /> Identidade</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Tag className="h-3 w-3" /> Identidade</p>
               <div><Label className="text-xs text-muted-foreground">Nome *</Label><Input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Ex: Caixinha Turbo, Nossa Casa..." /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><Label className="text-xs text-muted-foreground">Tipo</Label><Select value={form.type} onValueChange={onTypeChange}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{INVESTMENT_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.icon} {t.label}</SelectItem>)}</SelectContent></Select></div>
@@ -623,14 +619,14 @@ export default function InvestmentsPage() {
             </section>
 
             <section className="space-y-3 rounded-2xl border border-border/60 bg-muted/20 p-3.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><Percent className="h-3 w-3" /> Como rende</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Percent className="h-3 w-3" /> Como rende</p>
               <div className="flex flex-wrap gap-1.5">{INDEX_TYPES.map(t => <button key={t.value} type="button" onClick={() => setForm(p => ({ ...p, index_type: t.value }))} className={cn('rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-all', form.index_type === t.value ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted')}>{t.label}</button>)}</div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">{INDEX_TYPES.find(t => t.value === form.index_type)?.help}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{INDEX_TYPES.find(t => t.value === form.index_type)?.help}</p>
               {form.index_type === 'cdi' && (
                 <div>
                   <Label className="text-xs text-muted-foreground">% do CDI</Label>
                   <div className="flex items-center gap-2"><Input type="number" step="1" value={form.cdi_percent} onChange={e => setForm(p => ({ ...p, cdi_percent: e.target.value }))} placeholder="100" className="flex-1" />{['100', '115', '120'].map(v => <button key={v} type="button" onClick={() => setForm(p => ({ ...p, cdi_percent: v }))} className={cn('rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors', form.cdi_percent === v ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted')}>{v}%</button>)}</div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">Normal = 100% · Turbo = 115% · Turbo premium = 120%.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Normal = 100% · Turbo = 115% · Turbo premium = 120%.</p>
                 </div>
               )}
               {form.index_type === 'prefixado' && (<div><Label className="text-xs text-muted-foreground">Taxa (% ao ano)</Label><Input type="number" step="0.1" value={form.annual_rate} onChange={e => setForm(p => ({ ...p, annual_rate: e.target.value }))} placeholder="Ex: 12.5" /></div>)}
@@ -638,25 +634,25 @@ export default function InvestmentsPage() {
             </section>
 
             <section className="space-y-3 rounded-2xl border border-border/60 bg-muted/20 p-3.5">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground"><Coins className="h-3 w-3" /> Valores</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><Coins className="h-3 w-3" /> Valores</p>
               {!editing ? (
                 <>
                   <div>
                     <Label className="text-xs text-muted-foreground">Quanto você tem hoje (R$)</Label>
                     <Input type="number" step="0.01" value={form.current_value} onChange={e => setForm(p => ({ ...p, current_value: e.target.value }))} placeholder="0,00" />
-                    <p className="mt-1 text-[11px] text-muted-foreground">{formIsAuto ? 'A partir daqui a caixinha rende sozinha.' : 'Você atualiza o valor manualmente quando quiser.'}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{formIsAuto ? 'A partir daqui a caixinha rende sozinha.' : 'Você atualiza o valor manualmente quando quiser.'}</p>
                   </div>
                   <div>
                     <Label className="flex items-center gap-1 text-xs text-muted-foreground"><TrendingUp className="h-3 w-3" /> Quanto já rendeu (opcional)</Label>
                     <Input type="number" step="0.01" value={form.accrued} onChange={e => setForm(p => ({ ...p, accrued: e.target.value }))} placeholder="0,00" />
-                    <p className="mt-1 text-[11px] text-muted-foreground">Coloque o rendimento que o banco já mostra (ex.: últimos 12 meses). Já aparece como rendimento, e daqui pra frente calculamos o real.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Coloque o rendimento que o banco já mostra (ex.: últimos 12 meses). Já aparece como rendimento, e daqui pra frente calculamos o real.</p>
                   </div>
                 </>
               ) : (
                 <div>
                   <Label className="text-xs text-muted-foreground">Corrigir saldo atual (opcional)</Label>
                   <Input type="number" step="0.01" value={rebalance} onChange={e => setRebalance(e.target.value)} placeholder={formatCurrency(editing.value)} />
-                  <p className="mt-1 text-[11px] text-muted-foreground">Valor atual: <strong>{formatCurrency(editing.value)}</strong>. Preencha só pra ajustar ao valor real de hoje — recomeça o rendimento a partir dele.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Valor atual: <strong>{formatCurrency(editing.value)}</strong>. Preencha só pra ajustar ao valor real de hoje — recomeça o rendimento a partir dele.</p>
                 </div>
               )}
               <div className="grid grid-cols-2 gap-3">
@@ -690,9 +686,9 @@ export default function InvestmentsPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Tipo de movimentação</Label>
                     <div className={cn('mt-1.5 grid gap-1.5', types.length <= 2 ? 'grid-cols-2' : 'grid-cols-5')}>
-                      {types.map(t => { const TIcon = MOVE_ICONS[t.value]; const active = movement.type === t.value; return <button key={t.value} type="button" onClick={() => setMovement(m => m ? { ...m, type: t.value } : m)} className={cn('flex flex-col items-center gap-1 rounded-lg border py-2 text-[10px] font-semibold transition-all', active ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted')}><TIcon className="h-3.5 w-3.5" />{t.label}</button>; })}
+                      {types.map(t => { const TIcon = MOVE_ICONS[t.value]; const active = movement.type === t.value; return <button key={t.value} type="button" onClick={() => setMovement(m => m ? { ...m, type: t.value } : m)} className={cn('flex flex-col items-center gap-1 rounded-lg border py-2 text-[11px] font-semibold transition-all', active ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted')}><TIcon className="h-3.5 w-3.5" />{t.label}</button>; })}
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">{cfg.help}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{cfg.help}</p>
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Caixinha</Label>
@@ -724,7 +720,7 @@ export default function InvestmentsPage() {
               <div><Label className="text-xs text-muted-foreground">CDI (% a.a.)</Label><Input type="number" step="0.05" value={rateForm.cdi} onChange={e => setRateForm(p => ({ ...p, cdi: e.target.value }))} /></div>
               <div className="col-span-2"><Label className="text-xs text-muted-foreground">IPCA (% a.a.)</Label><Input type="number" step="0.05" value={rateForm.ipca} onChange={e => setRateForm(p => ({ ...p, ipca: e.target.value }))} /></div>
             </div>
-            <p className="text-[11px] text-muted-foreground">Dica: o CDI fica ~0,10 ponto abaixo da Selic (ajusta sozinho ao editar a Selic).</p>
+            <p className="text-xs text-muted-foreground">Dica: o CDI fica ~0,10 ponto abaixo da Selic (ajusta sozinho ao editar a Selic).</p>
           </div>
           <DialogFooter><Button variant="outline" onClick={() => setShowRates(false)}>Cancelar</Button><Button onClick={handleSaveRates}>Salvar taxas</Button></DialogFooter>
         </DialogContent>
@@ -745,16 +741,16 @@ export default function InvestmentsPage() {
               {sim.index_type === 'cdi' && (<div><Label className="text-xs text-muted-foreground">% do CDI</Label><div className="flex items-center gap-2"><Input type="number" step="1" value={sim.cdi_percent} onChange={e => setSim(p => ({ ...p, cdi_percent: e.target.value }))} className="flex-1" />{['100', '115', '120'].map(v => <button key={v} type="button" onClick={() => setSim(p => ({ ...p, cdi_percent: v }))} className={cn('rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors', sim.cdi_percent === v ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted')}>{v}%</button>)}</div></div>)}
               {sim.index_type === 'prefixado' && (<div><Label className="text-xs text-muted-foreground">Taxa (% ao ano)</Label><Input type="number" step="0.1" value={sim.annual_rate} onChange={e => setSim(p => ({ ...p, annual_rate: e.target.value }))} placeholder="12.5" /></div>)}
               {sim.index_type === 'ipca' && (<div><Label className="text-xs text-muted-foreground">IPCA + (% ao ano)</Label><Input type="number" step="0.1" value={sim.annual_rate} onChange={e => setSim(p => ({ ...p, annual_rate: e.target.value }))} placeholder="6.5" /></div>)}
-              <p className="text-[11px] text-muted-foreground">Taxa estimada: <strong>{simAnnualPct.toFixed(2)}% a.a.</strong></p>
+              <p className="text-xs text-muted-foreground">Taxa estimada: <strong>{simAnnualPct.toFixed(2)}% a.a.</strong></p>
             </section>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">Você terá (bruto)</p><p className="mt-1 currency text-lg font-black leading-tight sm:text-2xl">{formatCurrency(simResult.gross)}</p></div>
-              <div className="rounded-2xl border border-income/20 bg-income/[0.06] p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">Líquido (após IR)</p><p className="mt-1 currency text-lg font-black leading-tight sm:text-2xl text-income">{formatCurrency(simResult.net)}</p></div>
-              <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">Total investido</p><p className="mt-1 currency text-base font-bold leading-none">{formatCurrency(simResult.invested)}</p></div>
-              <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-[11px] uppercase tracking-wide text-muted-foreground">Rendimento líquido</p><p className="mt-1 currency text-base font-bold leading-none text-income">+{formatCurrency(simResult.netGain)}</p></div>
+              <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-xs text-muted-foreground">Você terá (bruto)</p><p className="mt-1 currency text-lg font-semibold leading-tight sm:text-2xl">{formatCurrency(simResult.gross)}</p></div>
+              <div className="rounded-2xl border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Líquido (após IR)</p><p className="mt-1 currency text-lg font-semibold leading-tight sm:text-2xl text-income">{formatCurrency(simResult.net)}</p></div>
+              <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-xs text-muted-foreground">Total investido</p><p className="mt-1 currency text-base font-semibold leading-none">{formatCurrency(simResult.invested)}</p></div>
+              <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-xs text-muted-foreground">Rendimento líquido</p><p className="mt-1 currency text-base font-semibold leading-none text-income">+{formatCurrency(simResult.netGain)}</p></div>
             </div>
             <div className="rounded-2xl border border-border/60 bg-muted/20 p-3">
-              <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Evolução</p>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">Evolução</p>
               <div style={{ width: '100%', height: 180 }}>
                 <ResponsiveContainer>
                   <AreaChart data={simChart} margin={{ top: 4, right: 4, left: 4, bottom: 0 }}>
@@ -764,18 +760,18 @@ export default function InvestmentsPage() {
                     <RTooltip formatter={(v: number, n: string) => [formatCurrency(v), n === 'gross' ? 'Investimento' : n === 'invested' ? 'Aportado' : 'Poupança']} labelFormatter={m => `Mês ${m}`} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 12, fontSize: 12 }} />
                     <Area type="monotone" dataKey="invested" stroke="hsl(var(--muted-foreground))" strokeDasharray="4 4" fill="none" strokeWidth={1.5} />
                     <Area type="monotone" dataKey="savings" stroke="hsl(var(--expense))" fill="none" strokeWidth={1.5} />
-                    <Area type="monotone" dataKey="gross" stroke="hsl(var(--primary))" fill="url(#simGross)" strokeWidth={2.5} />
+                    <Area type="monotone" dataKey="gross" stroke="hsl(var(--primary))" fill="url(#simGross)" strokeWidth={2} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-1 flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+              <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: 'hsl(var(--primary))' }} /> Seu investimento</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: 'hsl(var(--expense))' }} /> Poupança</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-muted-foreground" /> Aportado</span>
               </div>
-              {simResult.gross - simResult.savings > 0.5 && <p className="mt-2 text-[11px] text-muted-foreground">Rende <strong className="text-income">{formatCurrency(simResult.gross - simResult.savings)}</strong> a mais que a poupança no mesmo período. 🚀</p>}
+              {simResult.gross - simResult.savings > 0.5 && <p className="mt-2 text-xs text-muted-foreground">Rende <strong className="text-income">{formatCurrency(simResult.gross - simResult.savings)}</strong> a mais que a poupança no mesmo período. 🚀</p>}
             </div>
-            <p className="text-[10px] leading-relaxed text-muted-foreground">Estimativa com a taxa atual constante; impostos pelo prazo total. Rentabilidade estimada não garante resultado futuro.</p>
+            <p className="text-[11px] leading-relaxed text-muted-foreground">Estimativa com a taxa atual constante; impostos pelo prazo total. Rentabilidade estimada não garante resultado futuro.</p>
           </div>
           <DialogFooter><Button onClick={() => setShowSim(false)}>Fechar</Button></DialogFooter>
         </DialogContent>
@@ -789,14 +785,14 @@ export default function InvestmentsPage() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2"><Trash2 className="h-5 w-5 text-expense" /> Excluir caixinha?</DialogTitle>
               </DialogHeader>
-              <div className="overflow-hidden rounded-2xl border border-border/40 shadow-sm">
+              <div className="overflow-hidden rounded-2xl border border-border/40">
                 <div className="relative flex items-center gap-3 overflow-hidden p-3.5" style={deleteTarget.photo_url ? undefined : { background: coverGradient(deleteTarget.color || COVER_COLORS[0]) }}>
                   {deleteTarget.photo_url && <img src={deleteTarget.photo_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
                   {deleteTarget.photo_url && <div className="absolute inset-0 bg-black/55" />}
-                  <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/25 text-2xl backdrop-blur-md">{deleteTarget.icon}</span>
+                  <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-2xl">{deleteTarget.icon}</span>
                   <div className="relative z-10 min-w-0">
-                    <p className="truncate text-sm font-bold text-white drop-shadow">{deleteTarget.name}</p>
-                    <p className="text-[11px] text-white/90">{maskCurrency(formatCurrency(deleteTarget.value))} · {rateLabel(deleteTarget)}</p>
+                    <p className="truncate text-sm font-semibold text-white drop-shadow">{deleteTarget.name}</p>
+                    <p className="text-xs text-white/90">{maskCurrency(formatCurrency(deleteTarget.value))} · {rateLabel(deleteTarget)}</p>
                   </div>
                 </div>
               </div>

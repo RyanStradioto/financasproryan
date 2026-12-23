@@ -28,27 +28,27 @@ type StarterCategory = {
 
 const STARTER_PACK: StarterCategory[] = [
   // Essenciais (50%)
-  { name: 'Moradia',      icon: '🏠', budgetPct: 25, group: 'essencial' },
-  { name: 'Alimentação',  icon: '🍔', budgetPct: 12, group: 'essencial' },
-  { name: 'Transporte',   icon: '🚗', budgetPct: 8,  group: 'essencial' },
-  { name: 'Saúde',        icon: '⚕️', budgetPct: 5,  group: 'essencial' },
+  { name: 'Moradia',     icon: '🏠', budgetPct: 25, group: 'essencial' },
+  { name: 'Alimentação', icon: '🍔', budgetPct: 12, group: 'essencial' },
+  { name: 'Transporte',  icon: '🚗', budgetPct: 8, group: 'essencial' },
+  { name: 'Saúde',       icon: '⚕️', budgetPct: 5, group: 'essencial' },
   // Estilo de vida (30%)
-  { name: 'Lazer',        icon: '🎬', budgetPct: 8,  group: 'estilo' },
-  { name: 'Compras',      icon: '🛒', budgetPct: 6,  group: 'estilo' },
-  { name: 'Restaurantes', icon: '🍕', budgetPct: 6,  group: 'estilo' },
-  { name: 'Educação',     icon: '📚', budgetPct: 5,  group: 'estilo' },
-  { name: 'Academia',     icon: '🏋️', budgetPct: 3,  group: 'estilo' },
-  { name: 'Assinaturas',  icon: '📱', budgetPct: 2,  group: 'estilo' },
+  { name: 'Lazer',       icon: '🎬', budgetPct: 8, group: 'estilo' },
+  { name: 'Compras',     icon: '🛒', budgetPct: 6, group: 'estilo' },
+  { name: 'Restaurantes', icon: '🍕', budgetPct: 6, group: 'estilo' },
+  { name: 'Educação',    icon: '📚', budgetPct: 5, group: 'estilo' },
+  { name: 'Academia',    icon: '🏋️', budgetPct: 3, group: 'estilo' },
+  { name: 'Assinaturas', icon: '📱', budgetPct: 2, group: 'estilo' },
   // Investimento (20%)
   { name: 'Investimentos',icon: '💰', budgetPct: 15, group: 'investimento' },
-  { name: 'Reserva',      icon: '🏦', budgetPct: 5,  group: 'investimento' },
+  { name: 'Reserva',     icon: '🏦', budgetPct: 5, group: 'investimento' },
 ];
 
 const GROUP_META: Record<StarterCategory['group'], { label: string; color: string; bgClass: string; textClass: string; borderClass: string }> = {
-  essencial:     { label: 'Essenciais',  color: 'expense', bgClass: 'bg-expense/[0.06]',  textClass: 'text-expense',  borderClass: 'border-expense/25' },
-  estilo:        { label: 'Estilo',      color: 'warning', bgClass: 'bg-warning/[0.06]',  textClass: 'text-warning',  borderClass: 'border-warning/25' },
-  investimento:  { label: 'Investir',    color: 'income',  bgClass: 'bg-income/[0.06]',   textClass: 'text-income',   borderClass: 'border-income/25' },
-  extra:         { label: 'Extra',       color: 'muted',   bgClass: 'bg-muted/30',        textClass: 'text-muted-foreground', borderClass: 'border-border/40' },
+  essencial:    { label: 'Essenciais', color: 'expense', bgClass: 'bg-expense/[0.06]', textClass: 'text-expense', borderClass: 'border-expense/25' },
+  estilo:       { label: 'Estilo',     color: 'warning', bgClass: 'bg-warning/[0.06]', textClass: 'text-warning', borderClass: 'border-warning/25' },
+  investimento: { label: 'Investir',   color: 'income', bgClass: 'bg-income/[0.06]',  textClass: 'text-income',  borderClass: 'border-income/25' },
+  extra:        { label: 'Extra',      color: 'muted',  bgClass: 'bg-muted/30',       textClass: 'text-muted-foreground', borderClass: 'border-border/40' },
 };
 
 function CurrencyInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -90,8 +90,8 @@ function parseCurrencyInput(value: string) {
   if (!value) return 0;
   // Handle both "1.234,56" (pt-BR CurrencyInput) and plain "300" or "300.50" (number input)
   const normalized = value.includes(',')
-    ? value.replace(/\./g, '').replace(',', '.')  // pt-BR format: "1.234,56" → "1234.56"
-    : value;                                       // plain number: "300" or "300.50"
+    ? value.replace(/\./g, '').replace(',', '.') // pt-BR format: "1.234,56" → "1234.56"
+    : value;                                      // plain number: "300" or "300.50"
   return parseFloat(normalized) || 0;
 }
 
@@ -150,10 +150,10 @@ function BudgetSplitEditor({
       <div className="flex items-center justify-between gap-2">
         <div>
           <Label className="text-xs">Orçamento por conta</Label>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">Separe o limite da categoria por carteira ou banco.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Separe o limite da categoria por carteira ou banco.</p>
         </div>
         {splits.length > 0 && (
-          <span className="shrink-0 rounded-lg border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
+          <span className="shrink-0 rounded-lg border border-primary/20 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary">
             {fmt(total)}
           </span>
         )}
@@ -507,25 +507,19 @@ export default function CategoriesPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* ─── Hero Header ─── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.05] p-4 shadow-sm sm:rounded-3xl sm:p-7">
-        <div className="absolute -top-24 -right-24 w-72 h-72 bg-primary/15 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute -bottom-32 -left-20 w-64 h-64 bg-info/[0.06] blur-3xl rounded-full pointer-events-none" />
+      <div>
 
         <div className="relative z-10 flex flex-col gap-5">
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-primary/25 to-primary/5 flex items-center justify-center shadow-inner border border-primary/15 shrink-0">
-                <Grid3X3 className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
-              </div>
               <div className="min-w-0">
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">Categorias</h1>
+                <h1 className="text-2xl font-semibold sm:text-[28px]">Categorias</h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                     {activeCategories.length} {activeCategories.length === 1 ? 'categoria' : 'categorias'}
                   </span>
                   {totalBudget > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold text-[10px] uppercase tracking-wide">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold text-[11px]">
                       Orçamento total {fmt(totalBudget)}
                     </span>
                   )}
@@ -554,36 +548,36 @@ export default function CategoriesPage() {
           {/* Stats chips */}
           {activeCategories.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
-              <div className="rounded-xl border border-border/40 bg-card/40 backdrop-blur-sm px-3 py-2.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Grid3X3 className="h-3 w-3" />
-                  <p className="text-[9px] font-bold uppercase tracking-wider">Categorias</p>
+                  <p className="text-[11px] font-semibold">Categorias</p>
                 </div>
-                <p className="text-sm sm:text-base font-extrabold tabular-nums">{activeCategories.length}</p>
+                <p className="text-sm sm:text-base font-semibold tabular-nums">{activeCategories.length}</p>
               </div>
-              <div className="rounded-xl border border-info/25 bg-info/[0.06] px-3 py-2.5">
-                <div className="flex items-center gap-1.5 text-info mb-0.5">
+              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+                <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Sparkles className="h-3 w-3" />
-                  <p className="text-[9px] font-bold uppercase tracking-wider">Orçamento</p>
+                  <p className="text-[11px] font-semibold">Orçamento</p>
                 </div>
-                <p className="text-sm sm:text-base font-extrabold currency text-info tabular-nums whitespace-nowrap truncate">{fmt(totalBudget)}</p>
+                <p className="text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(totalBudget)}</p>
               </div>
               <div className={cn(
                 'col-span-2 md:col-span-1 rounded-xl border px-3 py-2.5',
-                totalBudget > 0 && totalSpent > totalBudget ? 'border-expense/25 bg-expense/[0.06]' : 'border-income/25 bg-income/[0.06]',
+                totalBudget > 0 && totalSpent > totalBudget ? 'border-expense/40 bg-card' : 'border-border bg-card',
               )}>
                 <div className={cn(
                   'flex items-center gap-1.5 mb-0.5',
-                  totalBudget > 0 && totalSpent > totalBudget ? 'text-expense' : 'text-income',
+                  totalBudget > 0 && totalSpent > totalBudget ? 'text-expense' : '',
                 )}>
                   <Pencil className="h-3 w-3" />
-                  <p className="text-[9px] font-bold uppercase tracking-wider">Gasto</p>
+                  <p className="text-[11px] font-semibold">Gasto</p>
                 </div>
-                <p className={cn('text-sm sm:text-base font-extrabold currency tabular-nums whitespace-nowrap truncate',
-                  totalBudget > 0 && totalSpent > totalBudget ? 'text-expense' : 'text-income',
+                <p className={cn('text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate',
+                  totalBudget > 0 && totalSpent > totalBudget ? 'text-expense' : '',
                 )}>{fmt(totalSpent)}</p>
                 {totalBudget > 0 && (
-                  <p className="text-[10px] mt-0.5 font-semibold opacity-70">{((totalSpent / totalBudget) * 100).toFixed(0)}% do orçamento</p>
+                  <p className="text-[11px] mt-0.5 font-semibold opacity-70">{((totalSpent / totalBudget) * 100).toFixed(0)}% do orçamento</p>
                 )}
               </div>
             </div>
@@ -593,20 +587,19 @@ export default function CategoriesPage() {
 
       {/* ─── Starter banner (when very few categories) ─── */}
       {activeCategories.length === 0 && (
-        <div className="relative overflow-hidden rounded-3xl border border-primary/30 bg-gradient-to-br from-primary/[0.10] via-primary/[0.04] to-card p-6 sm:p-8 shadow-sm">
-          <div className="absolute -top-20 -right-16 w-56 h-56 bg-primary/20 blur-3xl rounded-full pointer-events-none" />
+        <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-primary/10 p-6 sm:p-8">
           <div className="relative z-10 flex flex-col items-center text-center max-w-md mx-auto">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center shadow-md shadow-primary/30 mb-3">
+            <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center mb-3">
               <Wand2 className="w-7 h-7 text-primary-foreground" />
             </div>
-            <h3 className="text-lg font-extrabold mb-1">Comece com um pacote pronto</h3>
+            <h3 className="text-lg font-semibold mb-1">Comece com um pacote pronto</h3>
             <p className="text-sm text-muted-foreground mb-5">
               {monthlyIncome > 0
                 ? `Vamos criar 12 categorias inteligentes com orçamentos sugeridos baseados na sua renda de ${fmt(monthlyIncome)}.`
                 : 'Vamos criar 12 categorias inteligentes que cobrem moradia, alimentação, lazer, investimentos e mais.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button onClick={() => setStarterOpen(true)} className="gap-2 bg-primary shadow-md shadow-primary/20 rounded-xl">
+              <Button onClick={() => setStarterOpen(true)} className="gap-2 bg-primary rounded-xl">
                 <Sparkles className="w-4 h-4" /> Importar categorias sugeridas
               </Button>
               <Button onClick={() => setOpen(true)} variant="outline" className="gap-2 rounded-xl">
@@ -627,15 +620,9 @@ export default function CategoriesPage() {
           return (
           <div
             key={cat.id}
-            className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60 backdrop-blur-sm p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-primary/40 transition-all text-left"
+            className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60 p-4 sm:p-5 hover:border-primary/40 transition-all text-left"
           >
             {/* Decorative gradient */}
-            <div className={cn(
-              'absolute -top-10 -right-10 w-28 h-28 rounded-full opacity-[0.08] group-hover:opacity-[0.14] group-hover:scale-110 transition-all duration-500 pointer-events-none',
-              cat.overBudget && 'bg-gradient-to-br from-expense to-transparent',
-              !cat.overBudget && cat.pct >= 60 && 'bg-gradient-to-br from-warning to-transparent',
-              !cat.overBudget && cat.pct < 60 && 'bg-gradient-to-br from-primary to-transparent',
-            )} />
 
             <div className="relative z-10">
               {/* Header */}
@@ -645,9 +632,9 @@ export default function CategoriesPage() {
                     {cat.icon}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-sm leading-tight truncate">{cat.name}</h3>
+                    <h3 className="font-semibold text-sm leading-tight truncate">{cat.name}</h3>
                     {cat.budgetNum > 0 && (
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Orçamento {fmt(cat.budgetNum)}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Orçamento {fmt(cat.budgetNum)}</p>
                     )}
                   </div>
                 </div>
@@ -664,9 +651,9 @@ export default function CategoriesPage() {
               {/* Spent + bar */}
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold">Gasto</span>
+                  <span className="text-[11px] text-muted-foreground font-semibold">Gasto</span>
                   <span className={cn(
-                    'text-base font-extrabold currency tabular-nums whitespace-nowrap',
+                    'text-base font-semibold currency tabular-nums whitespace-nowrap',
                     cat.overBudget ? 'text-expense' : cat.budgetNum > 0 ? 'text-foreground' : 'text-muted-foreground',
                   )}>{fmt(cat.spent)}</span>
                 </div>
@@ -676,14 +663,14 @@ export default function CategoriesPage() {
                       <div
                         className={cn(
                           'h-full rounded-full transition-all duration-700',
-                          cat.overBudget ? 'bg-gradient-to-r from-expense/60 to-expense' :
-                          cat.pct >= 80 ? 'bg-gradient-to-r from-warning/60 to-warning' :
-                          'bg-gradient-to-r from-primary/60 to-primary',
+                          cat.overBudget ? 'bg-chart-expense' :
+                          cat.pct >= 80 ? 'bg-warning' :
+                          'bg-primary',
                         )}
                         style={{ width: `${Math.min(100, cat.pct)}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-semibold">
+                    <div className="flex items-center justify-between text-[11px] font-semibold">
                       <span className={cn(
                         cat.overBudget ? 'text-expense' :
                         cat.pct >= 80 ? 'text-warning' :
@@ -697,14 +684,14 @@ export default function CategoriesPage() {
                     </div>
                   </>
                 ) : (
-                  <p className="text-[10px] text-muted-foreground italic">Sem orçamento definido — clique para configurar</p>
+                  <p className="text-[11px] text-muted-foreground italic">Sem orçamento definido — clique para configurar</p>
                 )}
               </div>
 
               {hasBreakdown && (
                 <div className="mt-3 space-y-1.5 rounded-xl border border-border/50 bg-background/35 p-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
                       <Wallet className="h-3 w-3" />
                       Por conta
                     </span>
@@ -719,7 +706,7 @@ export default function CategoriesPage() {
                             return next;
                           });
                         }}
-                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/10"
+                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/10"
                       >
                         {expanded ? 'Ver menos' : `+${cat.accountBreakdown.length - 3}`}
                         <ChevronDown className={cn('h-3 w-3 transition-transform', expanded && 'rotate-180')} />
@@ -731,8 +718,8 @@ export default function CategoriesPage() {
                     {visibleBreakdown.map((row) => (
                       <div key={row.key} className="rounded-lg bg-card/55 px-2 py-1.5">
                         <div className="flex items-center justify-between gap-2">
-                            <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold">
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted/60 text-[10px]">
+                            <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted/60 text-[11px]">
                                 {row.logoUrl ? (
                                   <img src={row.logoUrl} alt="" className="h-full w-full object-contain p-0.5" />
                                 ) : row.icon === 'Wallet' ? (
@@ -741,11 +728,11 @@ export default function CategoriesPage() {
                               </span>
                             <span className="truncate">{row.name}</span>
                           </span>
-                          <span className={cn('shrink-0 text-[11px] font-extrabold tabular-nums', row.overBudget ? 'text-expense' : row.remaining >= 0 ? 'text-income' : 'text-warning')}>
+                          <span className={cn('shrink-0 text-xs font-semibold tabular-nums', row.overBudget ? 'text-expense' : row.remaining >= 0 ? 'text-income' : 'text-foreground')}>
                             {row.budget > 0 ? fmt(Math.max(0, row.remaining)) : fmt(row.spent)}
                           </span>
                         </div>
-                        <div className="mt-1 flex items-center justify-between gap-2 text-[9px] text-muted-foreground">
+                        <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                           <span>{fmt(row.spent)} gasto</span>
                           <span>{row.budget > 0 ? `${fmt(row.budget)} limite` : 'sem orçamento'}</span>
                         </div>
@@ -797,12 +784,12 @@ export default function CategoriesPage() {
               <Label>Orçamento Mensal</Label>
               <CurrencyInput value={budget} onChange={setBudget} />
               {budgetSplits.length > 0 && (
-                <p className="text-[11px] text-primary">
+                <p className="text-xs text-primary">
                   Com orçamento por conta, o total será {fmt(getSplitTotal(budgetSplits))}.
                 </p>
               )}
               {monthlyIncome > 0 && budget && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {((parseCurrencyInput(budget) / monthlyIncome) * 100).toFixed(1)}% da sua renda
                 </p>
               )}
@@ -842,7 +829,7 @@ export default function CategoriesPage() {
               <Label>Orçamento Mensal</Label>
               <CurrencyInput value={editBudget} onChange={setEditBudget} />
               {editBudgetSplits.length > 0 && (
-                <p className="text-[11px] text-primary">
+                <p className="text-xs text-primary">
                   Com orçamento por conta, o total será {fmt(getSplitTotal(editBudgetSplits))}.
                 </p>
               )}
@@ -880,7 +867,7 @@ export default function CategoriesPage() {
                 <div key={group} className="space-y-2">
                   <div className="flex items-center gap-2">
                     <div className={cn('h-2 w-2 rounded-full', meta.color === 'expense' ? 'bg-expense' : meta.color === 'warning' ? 'bg-warning' : 'bg-income')} />
-                    <p className={cn('text-[11px] font-bold uppercase tracking-[0.15em]', meta.textClass)}>{meta.label}</p>
+                    <p className={cn('text-xs font-semibold ', meta.textClass)}>{meta.label}</p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {items.map(s => {
@@ -898,7 +885,7 @@ export default function CategoriesPage() {
                             exists
                               ? 'bg-muted/30 border-border/40 opacity-60 cursor-not-allowed'
                               : checked
-                                ? `${meta.bgClass} ${meta.borderClass} shadow-sm`
+                                ? `${meta.bgClass} ${meta.borderClass} `
                                 : 'bg-card/60 border-border/60 hover:border-primary/30 hover:bg-card',
                           )}
                         >
@@ -910,8 +897,8 @@ export default function CategoriesPage() {
                           </div>
                           <span className="text-lg shrink-0">{s.icon}</span>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-bold truncate">{s.name}</p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-sm font-semibold truncate">{s.name}</p>
+                            <p className="text-[11px] text-muted-foreground">
                               {s.budgetPct}% da renda
                               {budgetVal > 0 && ` · ${fmt(budgetVal)}`}
                               {exists && ' · já existe'}

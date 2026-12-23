@@ -396,20 +396,16 @@ export default function SettingsPage() {
   return (
     <div className="w-full space-y-6 animate-fade-in">
       {/* ─── Hero Header ─── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-card via-card to-primary/[0.05] p-4 shadow-sm sm:rounded-3xl sm:p-7">
-        <div className="absolute -top-20 -right-20 w-64 h-64 bg-primary/15 blur-3xl rounded-full pointer-events-none" />
+      <div>
         <div className="relative z-10 flex items-center gap-3.5 min-w-0">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-primary/25 to-primary/5 flex items-center justify-center shadow-inner border border-primary/15 shrink-0">
-            <User className="w-6 h-6 sm:w-7 sm:h-7 text-primary" />
-          </div>
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-none">Configurações</h1>
+            <h1 className="text-2xl font-semibold sm:text-[28px]">Configurações</h1>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1.5">Seus dados pessoais e preferências</p>
           </div>
         </div>
       </div>
 
-      <div className="lg:columns-2 lg:gap-6 space-y-6 lg:space-y-0 [&>*]:break-inside-avoid [&>*]:lg:mb-6">
+      <div className="lg:columns-2 lg:gap-6 space-y-6 lg:space-y-0 [&>*]:break-inside-avoid lg:[&>*]:!mb-6">
 
       {/* ─── Aparência: tema + paleta de cores ─── */}
       <div className="stat-card space-y-5">
@@ -466,14 +462,14 @@ export default function SettingsPage() {
                     {p.swatches.map((c, i) => (
                       <span
                         key={i}
-                        className="h-6 w-6 rounded-full border-2 border-card shadow-sm"
+                        className="h-6 w-6 rounded-full border-2 border-card"
                         style={{ backgroundColor: c }}
                       />
                     ))}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold leading-tight">{p.name}</p>
-                    <p className="text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">{p.description}</p>
+                    <p className="text-sm font-semibold leading-tight">{p.name}</p>
+                    <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">{p.description}</p>
                   </div>
                   {active && (
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -484,7 +480,7 @@ export default function SettingsPage() {
               );
             })}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-2.5 leading-relaxed">
+          <p className="text-xs text-muted-foreground mt-2.5 leading-relaxed">
             A paleta muda as cores do app inteiro e funciona em modo claro e escuro. Verde (receitas) e vermelho (despesas) permanecem para facilitar a leitura.
           </p>
         </div>
@@ -644,11 +640,11 @@ export default function SettingsPage() {
                     </div>
                   </div>
                 ))}
-                <div className="flex items-center justify-between rounded-xl border border-primary/25 bg-primary/[0.06] px-3 py-2.5">
+                <div className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2.5">
                   <span className="flex items-center gap-1.5 text-sm font-semibold"><Briefcase className="h-3.5 w-3.5 text-primary" /> Meta total</span>
-                  <span className="currency text-base font-black tabular-nums text-primary">{fmt(monthlySalary)}</span>
+                  <span className="currency text-base font-semibold tabular-nums text-primary">{fmt(monthlySalary)}</span>
                 </div>
-                <p className="text-[11px] text-muted-foreground">A meta é só uma <b>referência</b>. Os cálculos (valor/hora, orçamento, insights) usam a <b>renda real recebida</b> — o que você registra em Receitas cada mês.</p>
+                <p className="text-xs text-muted-foreground">A meta é só uma <b>referência</b>. Os cálculos (valor/hora, orçamento, insights) usam a <b>renda real recebida</b> — o que você registra em Receitas cada mês.</p>
               </div>
             )}
           </div>
@@ -682,29 +678,29 @@ export default function SettingsPage() {
 
         {hourlyRate > 0 && (
           <div className="ml-0 sm:ml-6 p-4 rounded-xl bg-primary/5 border border-primary/10 space-y-3">
-            <p className="text-xs font-semibold text-primary flex items-center gap-1.5">📊 Seus Coeficientes</p>
-            <p className="text-[11px] text-muted-foreground -mt-1">
+            <p className="text-xs font-semibold text-primary flex items-center gap-1.5">Quanto vale seu tempo</p>
+            <p className="text-xs text-muted-foreground -mt-1">
               Com base na renda <b>real recebida</b> este mês ({fmt(realTotal)}) ÷ {Math.round(monthlyHoursLocal)}h de jornada.
             </p>
             <div className="flex flex-col gap-2 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Valor/hora</span>
-                <span className="font-bold currency text-foreground">{fmt(hourlyRate)}</span>
+                <span className="font-semibold currency text-foreground">{fmt(hourlyRate)}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Valor/dia</span>
-                <span className="font-bold currency text-foreground">{fmt(dailyRate)}</span>
+                <span className="font-semibold currency text-foreground">{fmt(dailyRate)}</span>
               </div>
             </div>
             {perAccountHourly.length > 1 && (
               <div className="border-t border-primary/10 pt-2.5 space-y-1.5">
-                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wide">Valor/hora por conta</p>
+                <p className="text-xs font-semibold text-muted-foreground">Valor/hora por conta</p>
                 {perAccountHourly.map((x) => (
                   <div key={x.acc.id} className="flex items-center justify-between text-sm">
                     <span className="flex items-center gap-1.5 text-muted-foreground">
                       <span>{x.acc.icon || '💰'}</span> {x.acc.name}
                     </span>
-                    <span className="font-semibold currency text-foreground tabular-nums">{fmt(x.hourly)}<span className="text-[11px] font-normal text-muted-foreground">/h</span></span>
+                    <span className="font-semibold currency text-foreground tabular-nums">{fmt(x.hourly)}<span className="text-xs font-normal text-muted-foreground">/h</span></span>
                   </div>
                 ))}
               </div>
@@ -780,8 +776,8 @@ export default function SettingsPage() {
                       aria-pressed={on}
                       title={d.full}
                       className={cn(
-                        'h-9 w-9 rounded-full text-xs font-bold transition-all',
-                        on ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/30 scale-105' : 'bg-muted text-muted-foreground hover:bg-muted-foreground/20',
+                        'h-9 w-9 rounded-full text-xs font-semibold transition-all',
+                        on ? 'bg-primary text-primary-foreground  scale-105' : 'bg-muted text-muted-foreground hover:bg-muted-foreground/20',
                       )}
                     >
                       {d.short}
@@ -826,7 +822,7 @@ export default function SettingsPage() {
             {perAccountEnabled && (
               <div className="space-y-2 pl-0 sm:pl-1">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Contas incluídas</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Contas incluídas</p>
                   {!isAllAccounts && (
                     <button type="button" onClick={() => setAccountIds(null)} className="text-xs font-semibold text-primary hover:underline">
                       Selecionar todas

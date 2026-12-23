@@ -10,7 +10,7 @@ export default function UpdateNotification() {
     <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm pointer-events-none">
       <div className="pointer-events-auto w-full max-w-md bg-card border border-border/50 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="relative bg-gradient-to-r from-primary/10 to-primary/5 px-5 pt-5 pb-4">
+        <div className="relative bg-primary/10 px-5 pt-5 pb-4">
           <button
             onClick={dismiss}
             className="absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
@@ -23,7 +23,7 @@ export default function UpdateNotification() {
               <Sparkles className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h2 className="font-bold text-base">Nova Atualização!</h2>
+              <h2 className="font-semibold text-base">Nova Atualização!</h2>
               <p className="text-xs text-muted-foreground">
                 Versão {versionInfo.version} • {formatDate(versionInfo.date)}
               </p>
@@ -33,7 +33,7 @@ export default function UpdateNotification() {
 
         {/* Changelog */}
         <div className="px-5 py-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/70 mb-3">
+          <p className="text-xs font-semibold text-muted-foreground/70 mb-3">
             O que há de novo
           </p>
           <ul className="space-y-2.5">

@@ -455,11 +455,11 @@ export default function CreditCardsPage() {
   // Apply default payment account to ALL existing CC data for a card.
   // This is a complete backfill that:
   //  1. Sets account_id on all CC mirror expenses for this card (so balance counts them)
-  //  2. Syncs mirror status with the linked CC tx's paid flag (paid → concluido,
+  // 2. Syncs mirror status with the linked CC tx's paid flag (paid → concluido,
   //     so the balance hook actually deducts it; otherwise mirrors stay pendente and
-  //     don't affect balance)
+  //    don't affect balance)
   //  3. Removes any old [FATURA_CARTAO] expenses for this card name to avoid
-  //     double-counting (they were created by the legacy "Pagar Fatura" flow and
+  //    double-counting (they were created by the legacy "Pagar Fatura" flow and
   //     are now superseded by the per-item mirrors)
   // Apply default payment account to ALL existing CC data for a card.
   // Enhanced to also CREATE mirror expenses for old transactions that have none.
@@ -757,117 +757,52 @@ export default function CreditCardsPage() {
   ];
 
   const renderTransactionRow = (t: typeof transactions[number]) => {
-    const cat = categories.find(c => c.id === t.category_id);
-    const categoryName = cat?.name ?? 'Sem categoria';
-    const categoryIcon = cat?.icon ?? '○';
     const isPaid = Boolean(t.paid);
+    const isRefund = Number(t.amount) < 0;
 
     return (
-      <div
-        key={t.id}
-        className={cn(
-          'grid grid-cols-[auto_1fr] gap-3 rounded-2xl border px-3 py-3 transition-all sm:grid-cols-[auto_minmax(0,1.3fr)_120px_150px_90px_auto] sm:items-center',
-          isPaid
-            ? 'border-emerald-400/15 bg-emerald-400/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]'
-            : 'border-border/40 dark:border-white/[0.08] bg-muted/40 dark:bg-white/[0.025] hover:border-primary/25 hover:bg-muted/50 dark:bg-white/[0.045]',
-        )}
-      >
+      <div key={t.id} className="flex items-center gap-3 py-3">
         <button
           onClick={() => handleItemCheckboxClick({ id: t.id, paid: t.paid, description: t.description, amount: Number(t.amount) })}
           title={isPaid ? 'Desmarcar como pago' : 'Marcar como pago'}
+          aria-label={isPaid ? 'Desmarcar como pago' : 'Marcar como pago'}
           className={cn(
-            'mt-0.5 flex h-6 w-6 items-center justify-center rounded-full border transition-all sm:mt-0',
-            isPaid
-              ? 'border-emerald-300/60 bg-emerald-400 text-slate-950 shadow-sm shadow-emerald-500/20'
-              : 'border-slate-500/60 bg-slate-950/60 hover:border-primary hover:bg-primary/15',
+            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border',
+            isPaid ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/60 hover:border-primary hover:bg-primary/15',
           )}
         >
           {isPaid && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
         </button>
 
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-slate-900/80 text-sm">
-              {categoryIcon}
-            </span>
-            <div className="min-w-0">
-              <p className={cn('truncate text-sm font-extrabold tracking-tight', isPaid ? 'text-foreground/70 line-through' : 'text-foreground')}>
-                {t.description}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-muted-foreground sm:hidden">
-                {formatDate(t.date)} · {categoryName}
-              </p>
-            </div>
+            <p className={cn('truncate text-sm font-medium', isPaid && 'text-muted-foreground')}>{t.description}</p>
+            {t.is_installment && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">{t.installment_number}/{t.total_installments}</span>}
+            {t.is_recurring && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">Recorrente</span>}
+          </div>
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="shrink-0">{formatDate(t.date).slice(0, 5)}</span>
+            <span aria-hidden>·</span>
+            <select
+              value={t.category_id ?? ''}
+              onChange={(e) => updateTx.mutate({ id: t.id, category_id: e.target.value || null })}
+              aria-label={`Categoria de ${t.description}`}
+              className="!text-xs min-w-0 max-w-[180px] cursor-pointer truncate rounded-md bg-transparent py-0.5 outline-none hover:text-foreground"
+            >
+              <option value="">Sem categoria</option>
+              {categories.map(c => <option key={c.id} value={c.id} className="bg-popover text-popover-foreground">{c.icon} {c.name}</option>)}
+            </select>
           </div>
         </div>
 
-        <p className="col-start-2 text-xs font-semibold text-muted-foreground dark:text-slate-400 sm:col-auto">
-          {formatDate(t.date)}
-        </p>
-
-        <div className="col-start-2 min-w-0 sm:col-auto">
-          <select
-            value={t.category_id ?? ''}
-            onChange={(e) => updateTx.mutate({ id: t.id, category_id: e.target.value || null })}
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-full cursor-pointer rounded-full border border-border/60 dark:border-white/10 bg-muted/30 dark:bg-slate-950/70 px-2.5 py-1 text-[11px] font-semibold text-foreground/80 dark:text-slate-300 outline-none transition-colors hover:border-primary/35"
-            style={{ fontFamily: 'inherit' }}
-          >
-            <option value="">Sem categoria</option>
-            {categories.map(c => (
-              <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="col-start-2 flex flex-wrap gap-1.5 sm:col-auto">
-          {t.is_installment && (
-            <span className="rounded-full border border-primary/25 bg-primary/15 px-2 py-0.5 text-[11px] font-extrabold text-primary dark:text-primary">
-              {t.installment_number}/{t.total_installments}x
-            </span>
-          )}
-          {t.is_recurring && (
-            <span className="rounded-full border border-amber-300/25 bg-amber-400/10 px-2 py-0.5 text-[11px] font-extrabold text-amber-600 dark:text-amber-200">
-              Recorrente
-            </span>
-          )}
-        </div>
-
-        <div className="col-start-2 flex items-center justify-between gap-3 sm:col-auto sm:justify-end">
-          <span className={cn('currency text-sm font-black tabular-nums', Number(t.amount) < 0 ? 'text-income' : isPaid ? 'text-emerald-600 dark:text-emerald-600 dark:text-emerald-200' : 'text-foreground')}>
-            {Number(t.amount) < 0 ? `− ${fmt(Math.abs(Number(t.amount)))}` : fmt(Number(t.amount))}
-          </span>
-          <div className="flex items-center gap-1 sm:hidden">
-            <button
-              onClick={() => openEditTx(t)}
-              title="Editar compra"
-              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-            >
-              <Pencil className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => deleteTx.mutate(t.id)}
-              title="Excluir compra"
-              className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-red-300"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-
-        <div className="hidden items-center justify-end gap-1 sm:flex">
-          <button
-            onClick={() => openEditTx(t)}
-            title="Editar compra"
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary"
-          >
+        <span className={cn('shrink-0 text-sm font-semibold tabular-nums', isRefund ? 'text-income' : isPaid && 'text-muted-foreground')}>
+          {isRefund ? `− ${fmt(Math.abs(Number(t.amount)))}` : fmt(Number(t.amount))}
+        </span>
+        <div className="flex shrink-0 items-center">
+          <button onClick={() => openEditTx(t)} title="Editar compra" aria-label={`Editar ${t.description}`} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
             <Pencil className="h-4 w-4" />
           </button>
-          <button
-            onClick={() => deleteTx.mutate(t.id)}
-            title="Excluir compra"
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-600 dark:text-red-300"
-          >
+          <button onClick={() => deleteTx.mutate(t.id)} title="Excluir compra" aria-label={`Excluir ${t.description}`} className="rounded-lg p-2 text-muted-foreground hover:bg-expense/10 hover:text-expense">
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
@@ -877,25 +812,16 @@ export default function CreditCardsPage() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div className="relative overflow-hidden rounded-3xl border border-border/60 dark:border-white/10 bg-card dark:bg-[#070a12] p-3 shadow-xl shadow-black/30 sm:rounded-[2rem] sm:p-6 xl:p-7">
-        <div className="pointer-events-none absolute -right-28 -top-28 h-72 w-72 rounded-full bg-primary/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_80%_20%,hsl(var(--primary)/0.18),transparent_28%),linear-gradient(135deg,rgba(255,255,255,0.05),transparent_42%)]" />
+      <div>
 
         <div className="relative z-10 flex flex-col gap-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="flex min-w-0 items-start gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/15 shadow-inner shadow-primary/10">
-                <CreditCard className="h-7 w-7 text-primary dark:text-primary" />
-              </div>
               <div className="min-w-0">
-                <p className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-primary dark:text-primary/80">
-                  <Sparkles className="h-3.5 w-3.5" /> Central de cartões
-                </p>
-                <h1 className="truncate text-xl font-black tracking-tight text-foreground sm:text-3xl lg:text-4xl">Cartões de Crédito</h1>
-                <p className="mt-1.5 text-sm font-medium text-muted-foreground dark:text-slate-400">
+                <h1 className="text-2xl font-semibold sm:text-[28px]">Cartões de Crédito</h1>
+                <p className="mt-1.5 text-sm font-medium text-muted-foreground">
                   {currentCard
-                    ? <><span className="font-extrabold text-primary dark:text-primary">{currentCard.name}</span> · fecha dia {currentCard.closing_day} · vence dia {currentCard.due_day}</>
+                    ? <><span className="font-semibold text-primary dark:text-primary">{currentCard.name}</span> · fecha dia {currentCard.closing_day} · vence dia {currentCard.due_day}</>
                     : 'Cadastre um cartão para acompanhar faturas, limite e parcelas.'}
                 </p>
               </div>
@@ -905,21 +831,21 @@ export default function CreditCardsPage() {
               <Button
                 variant="outline"
                 onClick={() => setShowAnalytics(true)}
-                className="col-span-2 h-11 rounded-xl border-primary/30 bg-primary/10 px-4 text-primary hover:bg-primary/15 sm:col-span-1"
+                className="h-10 rounded-full px-4 sm:col-span-1"
               >
                 <BarChart3 className="mr-2 h-4 w-4" /> Análises
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setShowNewCard(true)}
-                className="h-11 rounded-xl border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.035] px-4 text-foreground hover:bg-muted/60 dark:bg-white/[0.07]"
+                className="h-10 rounded-full px-4"
               >
                 <Plus className="mr-2 h-4 w-4" /> Novo cartão
               </Button>
               <Button
                 onClick={() => setShowNewTx(true)}
                 disabled={!selectedCard}
-                className="h-11 rounded-xl bg-primary px-4 text-white shadow-lg shadow-primary/25 hover:bg-primary disabled:opacity-50"
+                className="col-span-2 h-10 rounded-full px-4 sm:col-span-1"
               >
                 <Plus className="mr-2 h-4 w-4" /> Nova compra
               </Button>
@@ -959,7 +885,7 @@ export default function CreditCardsPage() {
                       >
                         <div className="flex h-full flex-col justify-between">
                           <div className="flex items-center justify-between gap-3">
-                            <p className="truncate text-sm font-black">{card.name}</p>
+                            <p className="truncate text-sm font-semibold">{card.name}</p>
                             {brand.logoUrl ? (
                               <span className="flex h-7 shrink-0 items-center rounded-md bg-white px-1.5">
                                 <img src={brand.logoUrl} alt="" className="h-4 max-w-[44px] object-contain" />
@@ -969,11 +895,11 @@ export default function CreditCardsPage() {
                             )}
                           </div>
                           <div className="space-y-1.5">
-                            <p className="text-[11px] font-semibold text-white/80">{cardUsage.toFixed(0)}% comprometido</p>
+                            <p className="text-xs font-semibold text-white/80">{cardUsage.toFixed(0)}% comprometido</p>
                             <div className="h-1.5 overflow-hidden rounded-full bg-black/30">
                               <div className="h-full rounded-full bg-white/90" style={{ width: `${cardUsage}%` }} />
                             </div>
-                            <div className="flex justify-between text-[11px] font-bold tabular-nums text-white/90">
+                            <div className="flex justify-between text-xs font-semibold tabular-nums text-white/90">
                               <span>{fmt(cardCommitment)}</span>
                               <span>{fmt(Number(card.credit_limit))}</span>
                             </div>
@@ -988,55 +914,55 @@ export default function CreditCardsPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewCard(true)}
-                  className="flex h-[124px] w-[120px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border/60 dark:border-white/15 text-muted-foreground transition-all hover:border-primary/50 hover:text-primary"
+                  className="flex h-[124px] w-[120px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border/60 text-muted-foreground transition-all hover:border-primary/50 hover:text-primary"
                 >
                   <Plus className="h-5 w-5" />
-                  <span className="text-xs font-bold">Novo cartão</span>
+                  <span className="text-xs font-semibold">Novo cartão</span>
                 </button>
               </div>
             </div>
           )}
 
           {currentCard && (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-2xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.045] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary dark:text-primary"><Receipt className="h-5 w-5" /></span>
-                  <p className="text-sm font-bold text-foreground/80 dark:text-slate-300">Fatura atual</p>
+            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <div className="rounded-2xl border border-border/60 bg-muted/50 p-4">
+                <div className="mb-2 flex items-center gap-3 sm:mb-3">
+                  <span className="hidden h-10 w-10 items-center justify-center rounded-xl sm:flex bg-primary/15 text-primary dark:text-primary"><Receipt className="h-5 w-5" /></span>
+                  <p className="text-sm font-semibold text-foreground/80 text-muted-foreground">Fatura atual</p>
                 </div>
-                <p className="currency text-lg sm:text-2xl font-black text-foreground tabular-nums truncate">{fmt(billTotal)}</p>
-                <p className="mt-1 text-sm font-extrabold text-amber-600 dark:text-amber-300">{fmt(unpaidTotal)} em aberto</p>
+                <p className="currency text-lg sm:text-2xl font-semibold text-foreground tabular-nums truncate">{fmt(billTotal)}</p>
+                <p className="mt-1 text-sm font-semibold text-warning">{fmt(unpaidTotal)} em aberto</p>
               </div>
 
-              <div className="rounded-2xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.045] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"><Wallet className="h-5 w-5" /></span>
-                  <p className="text-sm font-bold text-foreground/80 dark:text-slate-300">Limite disponível</p>
+              <div className="rounded-2xl border border-border/60 bg-muted/50 p-4">
+                <div className="mb-2 flex items-center gap-3 sm:mb-3">
+                  <span className="hidden h-10 w-10 items-center justify-center rounded-xl sm:flex bg-income/10 text-income"><Wallet className="h-5 w-5" /></span>
+                  <p className="text-sm font-semibold text-foreground/80 text-muted-foreground">Limite disponível</p>
                 </div>
-                <p className="currency text-lg sm:text-2xl font-black text-emerald-600 dark:text-emerald-300 tabular-nums truncate">{fmt(availableLimit)}</p>
-                <p className="mt-1 text-sm font-semibold text-muted-foreground dark:text-slate-400">{Math.max(0, 100 - committedLimitPercent).toFixed(0)}% livre</p>
+                <p className="currency text-lg sm:text-2xl font-semibold text-income tabular-nums truncate">{fmt(availableLimit)}</p>
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">{Math.max(0, 100 - committedLimitPercent).toFixed(0)}% livre</p>
               </div>
 
-              <div className="rounded-2xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.045] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary dark:text-primary"><CalendarDays className="h-5 w-5" /></span>
-                  <p className="text-sm font-bold text-foreground/80 dark:text-slate-300">Próximo vencimento</p>
+              <div className="rounded-2xl border border-border/60 bg-muted/50 p-4">
+                <div className="mb-2 flex items-center gap-3 sm:mb-3">
+                  <span className="hidden h-10 w-10 items-center justify-center rounded-xl sm:flex bg-primary/15 text-primary dark:text-primary"><CalendarDays className="h-5 w-5" /></span>
+                  <p className="text-sm font-semibold text-foreground/80 text-muted-foreground">Próximo vencimento</p>
                 </div>
-                <p className="text-lg sm:text-2xl font-black text-foreground tabular-nums">
+                <p className="text-lg sm:text-2xl font-semibold text-foreground tabular-nums">
                   {billDueDate ? billDueDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') : '--'}
                 </p>
-                <p className={cn('mt-1 text-sm font-semibold', daysUntilDue < 0 ? 'text-red-600 dark:text-red-300' : daysUntilDue <= 7 ? 'text-amber-600 dark:text-amber-300' : 'text-muted-foreground dark:text-slate-400')}>
+                <p className={cn('mt-1 text-sm font-semibold', daysUntilDue < 0 ? 'text-expense' : daysUntilDue <= 7 ? 'text-warning text-warning' : 'text-muted-foreground text-muted-foreground')}>
                   {daysUntilDue < 0 ? `venceu há ${Math.abs(daysUntilDue)} dias` : `faltam ${daysUntilDue} dias`}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.045] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl">
-                <div className="mb-3 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-500/15 text-foreground/80 dark:text-slate-200"><Layers3 className="h-5 w-5" /></span>
-                  <p className="text-sm font-bold text-foreground/80 dark:text-slate-300">Parcelas futuras</p>
+              <div className="rounded-2xl border border-border/60 bg-muted/50 p-4">
+                <div className="mb-2 flex items-center gap-3 sm:mb-3">
+                  <span className="hidden h-10 w-10 items-center justify-center rounded-xl sm:flex bg-muted text-foreground/80 text-muted-foreground"><Layers3 className="h-5 w-5" /></span>
+                  <p className="text-sm font-semibold text-foreground/80 text-muted-foreground">Parcelas futuras</p>
                 </div>
-                <p className="text-lg sm:text-2xl font-black text-foreground tabular-nums">{openInstallmentCount}</p>
-                <p className="mt-1 text-sm font-semibold text-muted-foreground dark:text-slate-400">
+                <p className="text-lg sm:text-2xl font-semibold text-foreground tabular-nums">{openInstallmentCount}</p>
+                <p className="mt-1 text-sm font-semibold text-muted-foreground">
                   {openInstallmentCount === 0 ? 'nenhuma a vencer' : `a vencer · ${fmt(openInstallmentTotal)}`}
                 </p>
               </div>
@@ -1046,32 +972,32 @@ export default function CreditCardsPage() {
       </div>
 
       {cards.length === 0 ? (
-        <div className="rounded-[2rem] border border-dashed border-primary/30 bg-primary/[0.035] px-6 py-16 text-center">
-          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-primary/20 bg-primary/10">
+        <div className="rounded-2xl border border-dashed border-primary/30 bg-primary/[0.035] px-6 py-16 text-center">
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10">
             <CreditCard className="h-10 w-10 text-primary dark:text-primary/70" />
           </div>
-          <p className="text-lg font-black text-foreground">Nenhum cartão cadastrado</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground dark:text-slate-400">Adicione seu primeiro cartão para controlar faturas, parcelas e limite em um só lugar.</p>
-          <Button onClick={() => setShowNewCard(true)} className="mt-5 rounded-xl bg-primary text-white hover:bg-primary">
+          <p className="text-lg font-semibold text-foreground">Nenhum cartão cadastrado</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Adicione seu primeiro cartão para controlar faturas, parcelas e limite em um só lugar.</p>
+          <Button onClick={() => setShowNewCard(true)} className="mt-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary">
             <Plus className="mr-2 h-4 w-4" /> Adicionar cartão
           </Button>
         </div>
       ) : currentCard ? (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
           <div className="min-w-0 space-y-5">
-            <section className="rounded-[1.75rem] border border-border/60 dark:border-white/10 bg-card/95 dark:bg-[#090d16]/95 p-4 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-5">
+            <section className="rounded-2xl border border-border/60 bg-card/95 p-4 sm:p-5">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-lg font-black tracking-tight text-foreground">Linha do tempo das faturas</h2>
+                  <h2 className="text-[15px] font-semibold">Linha do tempo das faturas</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Total, pago e aberto por mês. Ao pagar, o aberto diminui aqui também.</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <button onClick={() => setBillMonth(prevMonth(billMonth))} className="rounded-xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.035] p-2 text-foreground/80 dark:text-slate-300 transition-colors hover:bg-muted/60 dark:bg-white/[0.07]"><ChevronLeft className="h-4 w-4" /></button>
-                  <button onClick={() => setBillMonth(nextMonth(billMonth))} className="rounded-xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.035] p-2 text-foreground/80 dark:text-slate-300 transition-colors hover:bg-muted/60 dark:bg-white/[0.07]"><ChevronRight className="h-4 w-4" /></button>
+                  <button onClick={() => setBillMonth(prevMonth(billMonth))} className="rounded-xl border border-border/60 bg-muted/50 p-2 text-foreground/80 text-muted-foreground transition-colors hover:bg-muted/60"><ChevronLeft className="h-4 w-4" /></button>
+                  <button onClick={() => setBillMonth(nextMonth(billMonth))} className="rounded-xl border border-border/60 bg-muted/50 p-2 text-foreground/80 text-muted-foreground transition-colors hover:bg-muted/60"><ChevronRight className="h-4 w-4" /></button>
                 </div>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-3 2xl:grid-cols-6">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
                 {timelineBills.map((item) => {
                   const isSelected = item.month === billMonth;
                   const isCurrent = item.month === getMonthYear();
@@ -1083,23 +1009,22 @@ export default function CreditCardsPage() {
                       className={cn(
                         'relative overflow-hidden rounded-2xl border p-4 text-left transition-all',
                         isSelected
-                          ? 'border-primary/60 bg-primary/15 shadow-lg shadow-primary/30'
-                          : 'border-border/60 dark:border-white/10 bg-muted/40 dark:bg-white/[0.03] hover:border-primary/30 hover:bg-muted/50 dark:bg-white/[0.05]',
+                          ? 'border-foreground/50 bg-muted'
+                          : 'border-border/60 bg-muted/40 hover:border-primary/30 hover:bg-muted/50 ',
                       )}
                     >
-                      <div className="absolute -bottom-8 -right-8 h-20 w-20 rounded-full bg-primary/10 blur-2xl" />
                       <div className="relative space-y-3">
                         <div className="flex items-start justify-between gap-2">
-                          <p className="text-base font-black text-foreground">{shortMonthLabel(item.month)}</p>
-                          {isCurrent && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-white">Atual</span>}
+                          <p className="text-base font-semibold text-foreground">{shortMonthLabel(item.month)}</p>
+                          {isCurrent && <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">Atual</span>}
                         </div>
                         <div>
-                          <p className="currency text-lg font-black text-foreground tabular-nums">{fmt(item.total)}</p>
-                          <p className="mt-1 text-[11px] font-semibold text-muted-foreground">{item.count} compra{item.count === 1 ? '' : 's'}</p>
+                          <p className="currency text-lg font-semibold text-foreground tabular-nums">{fmt(item.total)}</p>
+                          <p className="mt-1 text-xs font-semibold text-muted-foreground">{item.count} compra{item.count === 1 ? '' : 's'}</p>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 text-[11px] font-bold">
-                          <span className="text-emerald-600 dark:text-emerald-300">Pago {fmt(item.paid)}</span>
-                          <span className="text-right text-amber-600 dark:text-amber-300">Aberto {fmt(item.open)}</span>
+                        <div className="space-y-0.5 text-xs font-medium">
+                          <p className={item.paid > 0 ? 'text-income' : 'text-muted-foreground'}>Pago {fmt(item.paid)}</p>
+                          <p className={item.open > 0 ? 'text-warning' : 'text-muted-foreground'}>Aberto {fmt(item.open)}</p>
                         </div>
                       </div>
                     </button>
@@ -1108,32 +1033,32 @@ export default function CreditCardsPage() {
               </div>
             </section>
 
-            <section className="rounded-[1.75rem] border border-border/60 dark:border-white/10 bg-card/95 dark:bg-[#090d16]/95 p-4 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-5">
+            <section className="rounded-2xl border border-border/60 bg-card/95 p-4 sm:p-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div>
-                  <h2 className="text-2xl font-black capitalize tracking-tight text-foreground">{monthLabel(billMonth)}</h2>
-                  <p className="mt-2 text-sm font-semibold text-muted-foreground dark:text-slate-400">
-                    <span className="text-emerald-600 dark:text-emerald-300">Pago {fmt(paidTotal)}</span>
+                  <h2 className="text-lg font-semibold first-letter:uppercase">{monthLabel(billMonth)}</h2>
+                  <p className="mt-2 text-sm font-semibold text-muted-foreground">
+                    <span className="text-income">Pago {fmt(paidTotal)}</span>
                     <span className="mx-2 text-muted-foreground/70">•</span>
-                    <span className="text-amber-600 dark:text-amber-300">Em aberto {fmt(unpaidTotal)}</span>
+                    <span className="text-warning">Em aberto {fmt(unpaidTotal)}</span>
                     <span className="mx-2 text-muted-foreground/70">•</span>
                     <span>{transactions.length} compra{transactions.length === 1 ? '' : 's'}</span>
                   </p>
                 </div>
                 <div className="lg:text-right">
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-muted-foreground">Total da fatura</p>
-                  <p className="currency mt-1 text-3xl font-black text-red-600 dark:text-red-300 tabular-nums">{fmt(billTotal)}</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Total da fatura</p>
+                  <p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(billTotal)}</p>
                 </div>
               </div>
 
               <div className="mt-5 space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-muted-foreground dark:text-slate-400">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-muted-foreground">
                   <span>Fatura do mês — {fmt(Math.max(0, billTotal))} de {fmt(Number(currentCard.credit_limit))}</span>
-                  <span className={cn('font-black', limitUsagePercent > 80 ? 'text-red-600 dark:text-red-300' : limitUsagePercent > 50 ? 'text-amber-600 dark:text-amber-300' : 'text-emerald-600 dark:text-emerald-300')}>{limitUsagePercent.toFixed(0)}%</span>
+                  <span className={cn('font-semibold', limitUsagePercent > 80 ? 'text-expense' : limitUsagePercent > 50 ? 'text-warning text-warning' : 'text-income text-income')}>{limitUsagePercent.toFixed(0)}%</span>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted/70 dark:bg-white/[0.08]">
+                <div className="h-2 overflow-hidden rounded-full bg-muted/70">
                   <div
-                    className={cn('h-full rounded-full transition-all', limitUsagePercent > 80 ? 'bg-red-400' : limitUsagePercent > 50 ? 'bg-amber-300' : 'bg-emerald-400')}
+                    className={cn('h-full rounded-full transition-all', limitUsagePercent > 80 ? 'bg-expense' : limitUsagePercent > 50 ? 'bg-warning' : 'bg-income')}
                     style={{ width: `${limitUsagePercent}%` }}
                   />
                 </div>
@@ -1147,10 +1072,10 @@ export default function CreditCardsPage() {
                       type="button"
                       onClick={() => setTxFilter(option.id)}
                       className={cn(
-                        'shrink-0 rounded-xl border px-3.5 py-2 text-sm font-bold transition-colors',
+                        'shrink-0 rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors',
                         txFilter === option.id
-                          ? 'border-primary/50 bg-primary text-white shadow-lg shadow-primary/20'
-                          : 'border-border/60 dark:border-white/10 bg-muted/40 dark:bg-white/[0.025] text-foreground/80 dark:text-slate-300 hover:bg-white/[0.055]',
+                          ? 'border-primary/50 bg-primary text-primary-foreground '
+                          : 'border-border/60 bg-muted/40 text-foreground/80 text-muted-foreground hover:bg-muted',
                       )}
                     >
                       {option.label}
@@ -1164,19 +1089,19 @@ export default function CreditCardsPage() {
                     value={txSearch}
                     onChange={(e) => setTxSearch(e.target.value)}
                     placeholder="Buscar compra, categoria ou valor..."
-                    className="h-11 rounded-xl border-border/60 dark:border-white/10 bg-muted/30 dark:bg-slate-950/70 pl-9 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-primary/60"
+                    className="h-11 rounded-xl border-border/60 bg-muted/30 bg-muted pl-9 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-primary/60"
                   />
                 </div>
               </div>
 
               {transactions.length === 0 ? (
-                <div className="mt-8 flex flex-col items-center rounded-3xl border border-dashed border-border/60 dark:border-white/10 bg-muted/40 dark:bg-white/[0.025] px-6 py-12 text-center">
+                <div className="mt-8 flex flex-col items-center rounded-2xl border border-dashed border-border/60 bg-muted/40 px-6 py-12 text-center">
                   <Receipt className="mb-3 h-9 w-9 text-muted-foreground/70" />
-                  <p className="font-black text-foreground">Nenhuma compra nesta fatura</p>
+                  <p className="font-semibold text-foreground">Nenhuma compra nesta fatura</p>
                   <p className="mt-1 text-sm text-muted-foreground">Adicione uma compra para começar o acompanhamento do mês.</p>
                 </div>
               ) : openTransactions.length === 0 && paidTransactions.length === 0 ? (
-                <div className="mt-8 rounded-3xl border border-border/60 dark:border-white/10 bg-muted/40 dark:bg-white/[0.025] px-6 py-10 text-center text-sm font-semibold text-muted-foreground">
+                <div className="mt-8 rounded-2xl border border-border/60 bg-muted/40 px-6 py-10 text-center text-sm font-semibold text-muted-foreground">
                   Nenhuma compra encontrada com os filtros atuais.
                 </div>
               ) : (
@@ -1184,20 +1109,20 @@ export default function CreditCardsPage() {
                   {openTransactions.length > 0 && (
                     <div>
                       <div className="mb-3 flex items-center justify-between gap-3">
-                        <h3 className="text-sm font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-300">Em aberto</h3>
-                        <span className="text-xs font-bold text-muted-foreground">{openTransactions.length} item{openTransactions.length === 1 ? '' : 's'}</span>
+                        <h3 className="text-sm font-semibold text-warning">Em aberto</h3>
+                        <span className="text-xs font-semibold text-muted-foreground">{openTransactions.length} item{openTransactions.length === 1 ? '' : 's'}</span>
                       </div>
-                      <div className="space-y-2">{openTransactions.map(renderTransactionRow)}</div>
+                      <div className="divide-y divide-border">{openTransactions.map(renderTransactionRow)}</div>
                     </div>
                   )}
 
                   {paidTransactions.length > 0 && (
                     <div>
                       <div className="mb-3 flex items-center justify-between gap-3">
-                        <h3 className="text-sm font-black uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-300">Pagas</h3>
-                        <span className="text-xs font-bold text-muted-foreground">{paidTransactions.length} item{paidTransactions.length === 1 ? '' : 's'}</span>
+                        <h3 className="text-sm font-semibold text-income">Pagas</h3>
+                        <span className="text-xs font-semibold text-muted-foreground">{paidTransactions.length} item{paidTransactions.length === 1 ? '' : 's'}</span>
                       </div>
-                      <div className="space-y-2">{paidTransactions.map(renderTransactionRow)}</div>
+                      <div className="divide-y divide-border">{paidTransactions.map(renderTransactionRow)}</div>
                     </div>
                   )}
                 </div>
@@ -1206,25 +1131,25 @@ export default function CreditCardsPage() {
           </div>
 
           <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
-            <div className="space-y-4 rounded-[1.75rem] border border-border/60 bg-card/95 p-5 shadow-xl shadow-black/20 backdrop-blur-xl dark:border-white/10 dark:bg-[#090d16]/95">
+            <div className="space-y-4 rounded-2xl border border-border/60 bg-card/95 p-5">
               <CreditCardVisual card={currentCard} holder={profile?.first_name} />
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs font-bold text-muted-foreground">Comprometido</p>
-                  <p className="currency mt-1 font-black tabular-nums text-foreground">{fmt(committedTotal)}</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Comprometido</p>
+                  <p className="currency mt-1 font-semibold tabular-nums text-foreground">{fmt(committedTotal)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-xs font-bold text-muted-foreground">Disponível</p>
-                  <p className="currency mt-1 font-black tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(availableLimit)}</p>
+                  <p className="text-xs font-semibold text-muted-foreground">Disponível</p>
+                  <p className="currency mt-1 font-semibold tabular-nums text-income">{fmt(availableLimit)}</p>
                 </div>
               </div>
 
               <div className="space-y-2">
-                <div className="h-2 overflow-hidden rounded-full bg-muted dark:bg-white/10">
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
                   <div className="h-full rounded-full" style={{ width: `${committedLimitPercent}%`, backgroundColor: cardBrand(currentCard).color }} />
                 </div>
-                <div className="flex items-center justify-between text-xs font-bold text-muted-foreground">
+                <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground">
                   <span>Limite {fmt(Number(currentCard.credit_limit))}</span>
                   <span>{committedLimitPercent.toFixed(0)}% do limite</span>
                 </div>
@@ -1240,17 +1165,17 @@ export default function CreditCardsPage() {
               </div>
             </div>
 
-            <div className="rounded-[1.75rem] border border-border/60 dark:border-white/10 bg-card/95 dark:bg-[#090d16]/95 p-5 shadow-xl shadow-black/20 backdrop-blur-xl">
+            <div className="rounded-2xl border border-border/60 bg-card/95 p-5">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-black text-foreground">Resumo por categoria</h3>
+                  <h3 className="text-lg font-semibold text-foreground">Resumo por categoria</h3>
                   <p className="text-sm text-muted-foreground">Distribuição da fatura selecionada</p>
                 </div>
                 <PieChart className="h-5 w-5 text-primary dark:text-primary" />
               </div>
 
               {categorySummary.length === 0 ? (
-                <div className="rounded-2xl border border-border/60 dark:border-white/10 bg-muted/40 dark:bg-white/[0.025] p-4 text-sm font-semibold text-muted-foreground">
+                <div className="rounded-2xl border border-border/60 bg-muted/40 p-4 text-sm font-semibold text-muted-foreground">
                   Sem categorias nesta fatura.
                 </div>
               ) : (
@@ -1260,17 +1185,17 @@ export default function CreditCardsPage() {
                     const barWidth = Math.max(4, (row.total / topCategoryTotal) * 100);
                     return (
                       <div key={row.id} className="grid grid-cols-[auto_1fr_auto] items-center gap-3">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.04] text-sm">{row.icon}</span>
+                        <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-border/60 bg-muted/50 text-sm">{row.icon}</span>
                         <div className="min-w-0">
                           <div className="mb-1 flex items-center justify-between gap-2">
-                            <p className="truncate text-sm font-bold text-foreground/80 dark:text-slate-300">{row.name}</p>
-                            <p className="currency text-xs font-black text-foreground tabular-nums">{fmt(row.total)}</p>
+                            <p className="truncate text-sm font-semibold text-foreground/80 text-muted-foreground">{row.name}</p>
+                            <p className="currency text-xs font-semibold text-foreground tabular-nums">{fmt(row.total)}</p>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-muted/60 dark:bg-white/[0.07]">
+                          <div className="h-2 overflow-hidden rounded-full bg-muted/60">
                             <div className="h-full rounded-full bg-primary" style={{ width: `${barWidth}%` }} />
                           </div>
                         </div>
-                        <span className="w-10 text-right text-xs font-bold text-muted-foreground">{percent.toFixed(0)}%</span>
+                        <span className="w-10 text-right text-xs font-semibold text-muted-foreground">{percent.toFixed(0)}%</span>
                       </div>
                     );
                   })}
@@ -1278,19 +1203,19 @@ export default function CreditCardsPage() {
               )}
             </div>
 
-            <div className="rounded-[1.75rem] border border-border/60 dark:border-white/10 bg-card/95 dark:bg-[#090d16]/95 p-5 shadow-xl shadow-black/20 backdrop-blur-xl">
+            <div className="rounded-2xl border border-border/60 bg-card/95 p-5">
               <div className="grid gap-3">
                 <Button
                   onClick={openPayBill}
                   disabled={unpaidTotal <= 0}
-                  className="h-12 rounded-xl bg-primary text-base font-black text-foreground shadow-lg shadow-primary/25 hover:bg-primary disabled:opacity-50"
+                  className="h-12 rounded-xl text-base font-semibold"
                 >
                   <Wallet className="mr-2 h-4 w-4" /> Pagar {fmt(unpaidTotal)}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => setShowNewTx(true)}
-                  className="h-12 rounded-xl border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.035] text-base font-black text-foreground hover:bg-muted/60 dark:bg-white/[0.07]"
+                  className="h-12 rounded-xl border-border/60 bg-muted/50 text-base font-semibold text-foreground hover:bg-muted/60"
                 >
                   <Plus className="mr-2 h-4 w-4" /> Nova compra
                 </Button>
@@ -1301,12 +1226,12 @@ export default function CreditCardsPage() {
             </div>
 
             {!getCardDefaultAccount(currentCard.id) ? (
-              <div className="rounded-[1.75rem] border border-amber-300/20 bg-amber-400/[0.045] p-5">
+              <div className="rounded-2xl border border-warning/20 bg-warning/10 p-5">
                 <div className="mb-3 flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-amber-600 dark:text-amber-200"><Wallet className="h-5 w-5" /></span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-warning/10 text-warning"><Wallet className="h-5 w-5" /></span>
                   <div>
-                    <p className="font-black text-foreground">Conta de pagamento</p>
-                    <p className="mt-1 text-sm text-muted-foreground dark:text-slate-400">Vincule uma conta para as compras do cartão refletirem no saldo corretamente.</p>
+                    <p className="font-semibold text-foreground">Conta de pagamento</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Vincule uma conta para as compras do cartão refletirem no saldo corretamente.</p>
                   </div>
                 </div>
                 <Select onValueChange={(v) => {
@@ -1314,7 +1239,7 @@ export default function CreditCardsPage() {
                   setDefaultAcctBump(b => b + 1);
                   toast.success('Conta padrão vinculada!');
                 }}>
-                  <SelectTrigger className="h-11 rounded-xl border-border/60 dark:border-white/10 bg-muted/30 dark:bg-slate-950/70"><SelectValue placeholder="Selecionar conta padrão..." /></SelectTrigger>
+                  <SelectTrigger className="h-11 rounded-xl border-border/60 bg-muted/30 bg-muted"><SelectValue placeholder="Selecionar conta padrão..." /></SelectTrigger>
                   <SelectContent>
                     {accounts.filter(a => !a.archived).map(a => (
                       <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
@@ -1326,17 +1251,17 @@ export default function CreditCardsPage() {
               const acctId = getCardDefaultAccount(currentCard.id);
               const acct = accounts.find(a => a.id === acctId);
               return (
-                <div className="rounded-[1.75rem] border border-emerald-300/20 bg-emerald-400/[0.045] p-5">
+                <div className="rounded-2xl border border-income/20 bg-income/10 p-5">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-600 dark:text-emerald-200"><Check className="h-5 w-5" /></span>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-income/10 text-income"><Check className="h-5 w-5" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-black text-foreground">Pagamento vinculado</p>
-                      <p className="mt-1 truncate text-sm font-semibold text-foreground/80 dark:text-slate-300">{acct?.icon} {acct?.name || 'Conta vinculada'}</p>
+                      <p className="font-semibold text-foreground">Pagamento vinculado</p>
+                      <p className="mt-1 truncate text-sm font-semibold text-foreground/80 text-muted-foreground">{acct?.icon} {acct?.name || 'Conta vinculada'}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <button onClick={() => applyDefaultAccountToHistory(currentCard.id)} className="rounded-lg bg-muted/50 dark:bg-white/[0.05] px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-200 hover:bg-muted/70 dark:bg-white/[0.08]">
+                        <button onClick={() => applyDefaultAccountToHistory(currentCard.id)} className="rounded-lg bg-muted/50 px-3 py-1.5 text-xs font-semibold text-income hover:bg-muted/70">
                           Sincronizar antigas
                         </button>
-                        <button onClick={() => { setCardDefaultAccount(currentCard.id, null); setDefaultAcctBump(b => b + 1); toast.success('Conta padrão removida'); }} className="rounded-lg bg-muted/50 dark:bg-white/[0.05] px-3 py-1.5 text-xs font-bold text-muted-foreground dark:text-slate-400 hover:bg-muted/70 dark:bg-white/[0.08]">
+                        <button onClick={() => { setCardDefaultAccount(currentCard.id, null); setDefaultAcctBump(b => b + 1); toast.success('Conta padrão removida'); }} className="rounded-lg bg-muted/50 px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted/70">
                           Remover
                         </button>
                       </div>
@@ -1348,9 +1273,9 @@ export default function CreditCardsPage() {
           </aside>
         </div>
       ) : (
-        <div className="rounded-[1.75rem] border border-border/60 dark:border-white/10 bg-muted/40 dark:bg-white/[0.025] px-6 py-12 text-center">
+        <div className="rounded-2xl border border-border/60 bg-muted/40 px-6 py-12 text-center">
           <Zap className="mx-auto mb-3 h-8 w-8 text-muted-foreground/70" />
-          <p className="text-sm font-bold text-muted-foreground dark:text-slate-400">Selecione um cartão para ver a fatura.</p>
+          <p className="text-sm font-semibold text-muted-foreground">Selecione um cartão para ver a fatura.</p>
         </div>
       )}
       {/* ── Análises do cartão (dashboard sob demanda) ──────────────── */}
@@ -1393,7 +1318,7 @@ export default function CreditCardsPage() {
                           <span className="text-xs">{preset.icon}</span>
                         )}
                       </span>
-                      <span className="truncate text-[11px] font-semibold">{CC_BRAND_LABELS[preset.name] || preset.name}</span>
+                      <span className="truncate text-xs font-semibold">{CC_BRAND_LABELS[preset.name] || preset.name}</span>
                     </button>
                   );
                 })}
@@ -1436,7 +1361,7 @@ export default function CreditCardsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Toda compra neste cartão vai automaticamente debitar desta conta. O saldo reflete a obrigação no momento da compra.
               </p>
             </div>
@@ -1455,8 +1380,8 @@ export default function CreditCardsPage() {
           <div className="space-y-4">
             {/* Compra vs Estorno toggle */}
             <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-muted/50 p-1">
-              <button type="button" onClick={() => { setRefundMode(false); setRefundTxId(''); setRefundPartial(false); }} className={cn('rounded-lg py-2 text-sm font-semibold transition-all', !refundMode ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>Compra</button>
-              <button type="button" onClick={() => { setRefundMode(true); setRefundTxId(''); setRefundPartial(false); setNewTx(p => ({ ...p, description: '', amount: '' })); }} className={cn('rounded-lg py-2 text-sm font-semibold transition-all', refundMode ? 'bg-card text-income shadow-sm' : 'text-muted-foreground hover:text-foreground')}>↩ Estorno</button>
+              <button type="button" onClick={() => { setRefundMode(false); setRefundTxId(''); setRefundPartial(false); }} className={cn('rounded-lg py-2 text-sm font-semibold transition-all', !refundMode ? 'bg-card text-foreground ' : 'text-muted-foreground hover:text-foreground')}>Compra</button>
+              <button type="button" onClick={() => { setRefundMode(true); setRefundTxId(''); setRefundPartial(false); setNewTx(p => ({ ...p, description: '', amount: '' })); }} className={cn('rounded-lg py-2 text-sm font-semibold transition-all', refundMode ? 'bg-card text-income ' : 'text-muted-foreground hover:text-foreground')}>↩ Estorno</button>
             </div>
             {refundMode ? (
               <>
@@ -1483,16 +1408,16 @@ export default function CreditCardsPage() {
                   </Select>
                 </div>
                 {refundTxId && (
-                  <div className="rounded-xl border border-income/20 bg-income/[0.06] p-3">
+                  <div className="rounded-xl border border-border bg-card p-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-muted-foreground">Valor a estornar</span>
-                      <span className="currency text-lg font-black text-income">− {fmt(Math.abs(parseFloat((newTx.amount || '0').replace(',', '.')) || 0))}</span>
+                      <span className="currency text-lg font-semibold text-income">− {fmt(Math.abs(parseFloat((newTx.amount || '0').replace(',', '.')) || 0))}</span>
                     </div>
                     {!refundPartial ? (
-                      <button type="button" onClick={() => setRefundPartial(true)} className="mt-1 text-[11px] font-semibold text-primary hover:underline">Reembolso parcial? ajustar valor</button>
+                      <button type="button" onClick={() => setRefundPartial(true)} className="mt-1 text-xs font-semibold text-primary hover:underline">Reembolso parcial? ajustar valor</button>
                     ) : (
                       <div className="mt-2">
-                        <Label className="text-[11px]">Valor reembolsado (R$)</Label>
+                        <Label className="text-xs">Valor reembolsado (R$)</Label>
                         <Input type="number" step="0.01" value={newTx.amount} onChange={(e) => setNewTx(p => ({ ...p, amount: e.target.value }))} />
                       </div>
                     )}
@@ -1522,7 +1447,7 @@ export default function CreditCardsPage() {
                   : parseInt(newTx.installments) > 1
                     ? `${newTx.installments}x · Primeira fatura: `
                     : 'Entrará na fatura de '}
-                <strong className="capitalize">{newTxBillLabel}</strong>
+                <strong className="first-letter:uppercase">{newTxBillLabel}</strong>
               </span>
             </div>
 
@@ -1589,14 +1514,14 @@ export default function CreditCardsPage() {
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {editTxBillOptions.map((m) => (
-                      <SelectItem key={m} value={m} className="capitalize">{monthLabel(m)}</SelectItem>
+                      <SelectItem key={m} value={m} className="first-letter:uppercase">{monthLabel(m)}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 {editTx.bill_month !== editTxBillSuggested && (
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     Pela data + fechamento (dia {currentCard.closing_day}), o padrão seria{' '}
-                    <span className="font-medium capitalize">{monthLabel(editTxBillSuggested)}</span>. Fatura definida manualmente.
+                    <span className="font-medium first-letter:uppercase">{monthLabel(editTxBillSuggested)}</span>. Fatura definida manualmente.
                   </p>
                 )}
               </div>
@@ -1628,9 +1553,9 @@ export default function CreditCardsPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="rounded-2xl p-5 text-center" style={{ background: `linear-gradient(135deg, ${currentCard?.color}20, ${currentCard?.color}08)`, border: `1px solid ${currentCard?.color}30` }}>
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Total em aberto</p>
-              <p className="text-2xl font-extrabold text-expense currency">{fmt(unpaidTotal)}</p>
-              <p className="text-xs text-muted-foreground mt-1.5 capitalize">{monthLabel(billMonth)} · {transactions.filter(t => !t.paid).length} item(ns)</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-2">Total em aberto</p>
+              <p className="text-2xl font-semibold text-expense currency">{fmt(unpaidTotal)}</p>
+              <p className="text-xs text-muted-foreground mt-1.5 first-letter:uppercase">{monthLabel(billMonth)} · {transactions.filter(t => !t.paid).length} item(ns)</p>
             </div>
             <div className="space-y-1.5">
               <Label>Debitar da conta *</Label>
@@ -1642,7 +1567,7 @@ export default function CreditCardsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Os {transactions.filter(t => !t.paid).length} item(ns) em aberto serão marcados como pagos e {fmt(unpaidTotal)} debitado(s) do saldo desta conta — uma única vez. Próximas faturas usarão esta conta por padrão.
               </p>
             </div>
@@ -1670,9 +1595,9 @@ export default function CreditCardsPage() {
           {payItem && (
             <div className="space-y-4">
               <div className="rounded-xl border border-border/50 bg-muted/30 px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Item</p>
+                <p className="text-xs font-semibold text-muted-foreground">Item</p>
                 <p className="text-sm font-semibold mt-0.5 truncate">{payItem.description}</p>
-                <p className="text-2xl font-extrabold text-expense currency mt-1">{fmt(payItem.amount)}</p>
+                <p className="text-2xl font-semibold text-expense currency mt-1">{fmt(payItem.amount)}</p>
               </div>
               <div className="space-y-1.5">
                 <Label>Debitar da conta *</Label>
@@ -1684,7 +1609,7 @@ export default function CreditCardsPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-muted-foreground">{fmt(payItem.amount)} será debitado do saldo desta conta — uma única vez.</p>
+                <p className="text-xs text-muted-foreground">{fmt(payItem.amount)} será debitado do saldo desta conta — uma única vez.</p>
               </div>
             </div>
           )}
@@ -1742,7 +1667,7 @@ export default function CreditCardsPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">Compras neste cartão debitam automaticamente desta conta.</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">Compras neste cartão debitam automaticamente desta conta.</p>
             </div>
           </div>
           <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">

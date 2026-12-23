@@ -36,8 +36,8 @@ function ClassCard({ item }: { item: InvestmentClass }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <p className="truncate text-sm font-bold">{item.name}</p>
-            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{item.category}</span>
+            <p className="truncate text-sm font-semibold">{item.name}</p>
+            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground">{item.category}</span>
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{item.tagline}</p>
         </div>
@@ -47,42 +47,42 @@ function ClassCard({ item }: { item: InvestmentClass }) {
       {/* métricas rápidas */}
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-lg bg-background/60 px-1 py-1.5">
-          <p className="text-[9px] uppercase tracking-wide text-muted-foreground">Risco</p>
+          <p className="text-[11px] text-muted-foreground">Risco</p>
           <div className="mt-1 flex justify-center"><RiskMeter level={item.risk} /></div>
-          <p className="mt-0.5 text-[10px] font-semibold" style={{ color: RISK_COLORS[item.risk] }}>{RISK_LABELS[item.risk]}</p>
+          <p className="mt-0.5 text-[11px] font-semibold" style={{ color: RISK_COLORS[item.risk] }}>{RISK_LABELS[item.risk]}</p>
         </div>
         <div className="rounded-lg bg-background/60 px-1 py-1.5">
-          <p className="text-[9px] uppercase tracking-wide text-muted-foreground">Liquidez</p>
-          <p className="mt-1 text-[11px] font-semibold leading-tight">{item.liquidity}</p>
+          <p className="text-[11px] text-muted-foreground">Liquidez</p>
+          <p className="mt-1 text-xs font-semibold leading-tight">{item.liquidity}</p>
         </div>
         <div className="rounded-lg bg-background/60 px-1 py-1.5">
-          <p className="text-[9px] uppercase tracking-wide text-muted-foreground">Potencial</p>
-          <p className="mt-1 text-[11px] font-semibold leading-tight">{item.potential}</p>
+          <p className="text-[11px] text-muted-foreground">Potencial</p>
+          <p className="mt-1 text-xs font-semibold leading-tight">{item.potential}</p>
         </div>
       </div>
 
       {open && (
         <div className="mt-3 space-y-2.5 border-t border-border/50 pt-3">
           <div>
-            <p className="text-[11px] font-bold text-foreground">👤 Pra quem é</p>
+            <p className="text-xs font-semibold text-foreground">👤 Pra quem é</p>
             <p className="mt-0.5 text-xs text-muted-foreground">{item.forWho}</p>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="rounded-xl border border-income/20 bg-income/[0.05] p-2.5">
-              <p className="mb-1 text-[11px] font-bold text-income">Vantagens</p>
+              <p className="mb-1 text-xs font-semibold text-income">Vantagens</p>
               <ul className="space-y-1">
                 {item.pros.map((p) => (
-                  <li key={p} className="flex items-start gap-1.5 text-[11px] text-foreground/90">
+                  <li key={p} className="flex items-start gap-1.5 text-xs text-foreground/90">
                     <Check className="mt-0.5 h-3 w-3 shrink-0 text-income" /> {p}
                   </li>
                 ))}
               </ul>
             </div>
             <div className="rounded-xl border border-expense/20 bg-expense/[0.05] p-2.5">
-              <p className="mb-1 text-[11px] font-bold text-expense">Atenção</p>
+              <p className="mb-1 text-xs font-semibold text-expense">Atenção</p>
               <ul className="space-y-1">
                 {item.cons.map((c) => (
-                  <li key={c} className="flex items-start gap-1.5 text-[11px] text-foreground/90">
+                  <li key={c} className="flex items-start gap-1.5 text-xs text-foreground/90">
                     <X className="mt-0.5 h-3 w-3 shrink-0 text-expense" /> {c}
                   </li>
                 ))}
@@ -118,20 +118,19 @@ export default function InvestmentExplorer() {
   return (
     <div className="space-y-4">
       {/* Banner motivacional */}
-      <div className="relative overflow-hidden rounded-2xl border border-info/20 bg-gradient-to-br from-info/10 via-card to-income/[0.06] p-4 sm:p-5">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-info/10 blur-3xl" />
+      <div className="relative overflow-hidden rounded-2xl border border-info/20 bg-info/10 p-4 sm:p-5">
         <div className="relative z-10">
-          <p className="flex items-center gap-1.5 text-sm font-extrabold">
+          <p className="flex items-center gap-1.5 text-sm font-semibold">
             <Sparkles className="h-4 w-4 text-info" /> Por que investir vale a pena
           </p>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            Guardando <span className="font-bold text-foreground">R$ 200/mês</span> por{' '}
-            <span className="font-bold text-foreground">10 anos</span> a 100% do CDI, você teria cerca de{' '}
-            <span className="font-bold text-income">{fmt(demo.net)}</span> — investindo só{' '}
+            Guardando <span className="font-semibold text-foreground">R$ 200/mês</span> por{' '}
+            <span className="font-semibold text-foreground">10 anos</span> a 100% do CDI, você teria cerca de{' '}
+            <span className="font-semibold text-income">{fmt(demo.net)}</span> — investindo só{' '}
             <span className="font-semibold text-foreground">{fmt(demo.totalInvested)}</span> do próprio bolso.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="flex items-center gap-1.5 rounded-full border border-income/25 bg-income/10 px-3 py-1 text-xs font-bold text-income">
+            <span className="flex items-center gap-1.5 rounded-full border border-income/25 bg-income/10 px-3 py-1 text-xs font-semibold text-income">
               <TrendingUp className="h-3.5 w-3.5" /> +{fmt(demo.vsPoupanca)} vs poupança
             </span>
             <span className="rounded-full border border-border/60 bg-background/60 px-3 py-1 text-xs font-semibold text-muted-foreground">
@@ -143,7 +142,7 @@ export default function InvestmentExplorer() {
 
       {/* Catálogo de tipos */}
       <div className="stat-card">
-        <h3 className="mb-1 text-sm font-bold">Tipos de investimento</h3>
+        <h3 className="mb-1 text-sm font-semibold">Tipos de investimento</h3>
         <p className="mb-3 text-xs text-muted-foreground">Conheça as opções, do mais seguro ao mais ousado. Toque para ver detalhes.</p>
 
         {/* filtros */}
