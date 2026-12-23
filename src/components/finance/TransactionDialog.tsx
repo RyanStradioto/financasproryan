@@ -3,13 +3,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from '@/components/ui/button';
 import { useCategories, useAccounts, useAddIncome, useAddExpense, useAddExpenseBatch, useRecentDescriptions } from '@/hooks/useFinanceData';
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
-import EntryForm, { entryDialogClass, localToday, type EntryType, type Payment } from '@/components/finance/EntryForm';
+import EntryForm, { EntryHeader, EntryTabs, entryDialogClass, localToday, type EntryType, type Payment } from '@/components/finance/EntryForm';
 import { cleanPersonName, withThirdParty } from '@/lib/thirdParty';
 import { useCategorizer } from '@/hooks/useCategorizer';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { calcBillMonth, getMonthLabel } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { Plus, Loader2, Calculator, ArrowLeft } from 'lucide-react';
 import PurchaseSimulator from '@/components/finance/PurchaseSimulator';
@@ -21,6 +20,13 @@ type Props = {
   defaultAccountId?: string;
   /** Abre direto no simulador de compra (só para despesas). */
   startInSimulation?: boolean;
+  /** Lançar direto num cartão, a partir da tela Cartões. */
+  defaultCardId?: string;
+  /** Na tela Cartões, o topo troca entre Compra e Estorno. */
+  onRefund?: () => void;
+  /** Controlado por quem usa (sem botão próprio). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 const parseMasked = (v: string) => parseFloat(v.replace(/\./g, '').replace(',', '.')) || 0;
@@ -32,11 +38,13 @@ const readLastPay = (t: EntryType): Payment | null => {
   try { return JSON.parse(localStorage.getItem(lastPayKey(t)) ?? 'null'); } catch { return null; }
 };
 
-export default function TransactionDialog({ type: initialType, children, defaultAccountId, startInSimulation = false }: Props) {
+export default function TransactionDialog({ type: initialType, children, defaultAccountId, startInSimulation = false, defaultCardId, onRefund, open: openProp, onOpenChange }: Props) {
   // Dá para trocar entre despesa e receita sem fechar a janela.
   const [type, setType] = useState<EntryType>(initialType);
   const [simulating, setSimulating] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (v: boolean) => { setOwnOpen(v); onOpenChange?.(v); };
   const [date, setDate] = useState(localToday());
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -176,8 +184,8 @@ export default function TransactionDialog({ type: initialType, children, default
     if (!open || payTouched.current) return;
     const last = readLastPay(type);
     const valid = last && (last.kind === 'account' ? accounts?.some(a => a.id === last.id && !a.archived) : type === 'expense' && cards?.some(c => c.id === last.id && !c.archived));
-    applyPayment(defaultAccountId ? { kind: 'account', id: defaultAccountId } : valid ? last : null);
-  }, [open, type, defaultAccountId, accounts, cards]);
+    applyPayment(defaultCardId ? { kind: 'card', id: defaultCardId } : defaultAccountId ? { kind: 'account', id: defaultAccountId } : valid ? last : null);
+  }, [open, type, defaultCardId, defaultAccountId, accounts, cards]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -326,14 +334,14 @@ export default function TransactionDialog({ type: initialType, children, default
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+      {openProp === undefined && <DialogTrigger asChild>
         {children || (
           <Button size="sm"  className="w-full min-[430px]:w-auto sm:min-w-[170px]" data-tutorial-target={initialType === 'income' ? 'new-income' : 'new-expense'}>
             <Plus className="w-4 h-4 mr-1" />
             {initialType === 'income' ? 'Nova Receita' : 'Nova Despesa'}
           </Button>
         )}
-      </DialogTrigger>
+      </DialogTrigger>}
       {simulating ? (
         <DialogContent className="max-h-[92dvh] overflow-y-auto">
           <DialogHeader className="mb-3">
@@ -361,15 +369,11 @@ export default function TransactionDialog({ type: initialType, children, default
       ) : (
         <DialogContent className={entryDialogClass}>
           <DialogTitle className="sr-only">{isIncome ? 'Nova receita' : 'Nova despesa'}</DialogTitle>
-          <div className="flex shrink-0 px-4 pb-2 sm:border-b sm:border-border/60 sm:px-6 sm:py-3.5">
-            <div className="grid w-[calc(100%-2.75rem)] grid-cols-2 rounded-full bg-muted/60 p-1 sm:w-64">
-              {(['expense', 'income'] as const).map((t) => (
-                <button key={t} type="button" aria-pressed={type === t} onClick={() => switchType(t)} className={cn('h-9 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', type === t ? 'bg-card text-foreground shadow-sm dark:bg-foreground/15' : 'text-muted-foreground hover:text-foreground')}>
-                  {t === 'expense' ? 'Despesa' : 'Receita'}
-                </button>
-              ))}
-            </div>
-          </div>
+          <EntryHeader>
+            {onRefund
+              ? <EntryTabs value="buy" onChange={(v) => { if (v === 'refund') onRefund(); }} options={[{ value: 'buy', label: 'Compra' }, { value: 'refund', label: 'Estorno' }]} />
+              : <EntryTabs value={type} onChange={switchType} options={[{ value: 'expense', label: 'Despesa' }, { value: 'income', label: 'Receita' }]} />}
+          </EntryHeader>
           <EntryForm
             type={type}
             idPrefix="new"
@@ -378,9 +382,9 @@ export default function TransactionDialog({ type: initialType, children, default
             amountLabel={isIncome ? 'Quanto entrou?' : splitCount > 1 ? (payWithCard ? 'Valor total da compra' : 'Valor de cada parcela') : 'Quanto foi?'}
             amount={amount}
             onAmount={handleAmountChange}
-            amountExtra={!isIncome && (
-              <button type="button" onClick={openSimulation} className="mt-2 flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-primary hover:bg-primary/10">
-                <Calculator className="h-3.5 w-3.5" /> Simular antes de comprar
+            amountAside={!isIncome && (
+              <button type="button" onClick={openSimulation} className="-mr-2 flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-primary hover:bg-primary/10">
+                <Calculator className="h-3.5 w-3.5" /> Simular
               </button>
             )}
             description={description}
@@ -392,6 +396,7 @@ export default function TransactionDialog({ type: initialType, children, default
             categoryLoading={aiSuggesting}
             payment={payWithCard ? (selectedCardId ? { kind: 'card', id: selectedCardId } : null) : accountId ? { kind: 'account', id: accountId } : null}
             onPayment={pickPayment}
+            cardsOnly={!!onRefund}
             paymentHint={card && <>Fatura de {getMonthLabel(calcBillMonth(date, Number(card.closing_day))).toLowerCase()}</>}
             date={date}
             onDate={setDate}
@@ -408,7 +413,7 @@ export default function TransactionDialog({ type: initialType, children, default
             onNotes={setNotes}
             attachment={attachmentUrl ? { url: attachmentUrl, name: attachmentName } : null}
             onRemoveAttachment={() => { setAttachmentUrl(null); setAttachmentName(null); }}
-            onFile={handleFileUpload}
+            onFile={payWithCard ? undefined : handleFileUpload /* a fatura não guarda comprovante */}
             uploading={uploading}
             footer={
               <Button type="submit" className="h-12 w-full text-[15px] font-semibold sm:h-11 sm:w-auto sm:min-w-[220px]" disabled={saving || uploading}>

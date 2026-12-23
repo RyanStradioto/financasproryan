@@ -9,7 +9,7 @@ import { detectCreditCardExpense, stripCreditCardMarkers, parseStructuredCardMar
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import EntryForm, { entryDialogClass } from '@/components/finance/EntryForm';
+import EntryForm, { EntryHeader, entryDialogClass } from '@/components/finance/EntryForm';
 import { cleanPersonName, parseThirdParty, stripThirdParty, withThirdParty } from '@/lib/thirdParty';
 import { Loader2, Trash2 } from 'lucide-react';
 
@@ -231,9 +231,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
         className={entryDialogClass}
         onOpenAutoFocus={(e) => { if (window.matchMedia('(pointer: coarse)').matches) e.preventDefault(); }}
       >
-        <div className="shrink-0 px-4 pb-1 pr-12 sm:border-b sm:border-border/60 sm:px-6 sm:py-4">
-          <DialogTitle className="text-base font-semibold">{isIncome ? 'Editar receita' : 'Editar despesa'}</DialogTitle>
-        </div>
+        <EntryHeader><DialogTitle className="text-base font-semibold">{isIncome ? 'Editar receita' : 'Editar despesa'}</DialogTitle></EntryHeader>
         <EntryForm
           type={type}
           idPrefix="edit"
@@ -241,7 +239,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
           amountLabel="Valor"
           amount={amount}
           onAmount={handleAmountChange}
-          amountExtra={note && <p className="mt-1.5 text-xs text-muted-foreground">{note}</p>}
+          amountAside={note && <span className="text-xs text-muted-foreground">{note}</span>}
           description={description}
           onDescription={setDescription}
           categoryId={categoryId}
