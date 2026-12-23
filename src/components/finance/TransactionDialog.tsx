@@ -353,6 +353,55 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
             </div>
           </div>
 
+          {/* Description */}
+          <div className="space-y-1 relative">
+            <Label className="text-xs font-medium text-muted-foreground">Descrição</Label>
+            <Input
+              placeholder="Ex.: mercado, aluguel, salário"
+              value={description}
+              onChange={(e) => { setDescription(e.target.value); setShowSuggestions(true); suggestFor(e.target.value); }}
+              onFocus={() => setShowSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+              autoComplete="off"
+              style={{ fontSize: '16px' }}
+              className="h-11"
+            />
+            {showSuggestions && filteredSuggestions.length > 0 && (
+              <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
+                {filteredSuggestions.map((s, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className="w-full text-left px-4 py-3 text-sm hover:bg-muted active:bg-muted transition-colors border-b border-border/40 last:border-0"
+                    onMouseDown={() => { setDescription(s); setShowSuggestions(false); suggestFor(s); }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {type === 'expense' && (
+              <div className="space-y-1">
+                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  Categoria
+                  {aiSuggesting && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
+                  {!aiSuggesting && categoryId && <Sparkles className="w-3 h-3 text-primary" />}
+                </Label>
+                <Select value={categoryId} onValueChange={pickCategory}>
+                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar categoria..." /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Sem categoria</SelectItem>
+                    {categories?.filter(c => !c.archived).map(c => (
+                      <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {suggestion && <p className="text-xs text-muted-foreground">Sugerida: {suggestion}</p>}
+              </div>
+          )}
+
           {type === 'expense' && (
             <button
               type="button"
@@ -362,7 +411,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
               <Calculator className="h-4 w-4 shrink-0 text-primary" />
               <span className="min-w-0">
                 <span className="block text-sm font-semibold">Simular antes de comprar</span>
-                <span className="block text-xs text-muted-foreground">Veja quantas horas de trabalho isso custa</span>
+                <span className="hidden text-xs text-muted-foreground sm:block">Veja quantas horas de trabalho isso custa</span>
               </span>
             </button>
           )}
@@ -427,7 +476,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
           )}
 
           {/* Date + Status */}
-          <div className={`gap-2 ${payWithCard ? '' : 'grid grid-cols-1 min-[430px]:grid-cols-2'}`}>
+          <div className={`gap-2 ${payWithCard ? '' : 'grid grid-cols-2'}`}>
             {payWithCard ? (
               <div className="space-y-1">
                 <Label className="text-xs font-medium text-muted-foreground">Data da compra</Label>
@@ -454,57 +503,9 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
             )}
           </div>
 
-          {/* Description */}
-          <div className="space-y-1 relative">
-            <Label className="text-xs font-medium text-muted-foreground">Descrição</Label>
-            <Input
-              placeholder="Descreva a transação..."
-              value={description}
-              onChange={(e) => { setDescription(e.target.value); setShowSuggestions(true); suggestFor(e.target.value); }}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-              autoComplete="off"
-              style={{ fontSize: '16px' }}
-              className="h-11"
-            />
-            {showSuggestions && filteredSuggestions.length > 0 && (
-              <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
-                {filteredSuggestions.map((s, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="w-full text-left px-4 py-3 text-sm hover:bg-muted active:bg-muted transition-colors border-b border-border/40 last:border-0"
-                    onMouseDown={() => { setDescription(s); setShowSuggestions(false); suggestFor(s); }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
           {type === 'expense' && (
             <>
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                  Categoria
-                  {aiSuggesting && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
-                  {!aiSuggesting && categoryId && <Sparkles className="w-3 h-3 text-primary" />}
-                </Label>
-                <Select value={categoryId} onValueChange={pickCategory}>
-                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar categoria..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Sem categoria</SelectItem>
-                    {categories?.filter(c => !c.archived).map(c => (
-                      <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {suggestion && <p className="text-xs text-muted-foreground">Sugerida: {suggestion}</p>}
-              </div>
-
-
-              <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
+              <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className="text-xs font-medium text-muted-foreground">Parcelas</Label>
                   <Select value={installments} onValueChange={setInstallments}>

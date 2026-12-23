@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react';
+import Fab from '@/components/finance/Fab';
 import { Plus, CreditCard, Trash2, Check, ChevronLeft, ChevronRight, Wallet, CalendarDays, Zap, Receipt, Sparkles, Search, ShieldCheck, Layers3, PieChart, Pencil, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -772,7 +773,7 @@ export default function CreditCardsPage() {
           title={isPaid ? 'Desmarcar como pago' : 'Marcar como pago'}
           aria-label={isPaid ? 'Desmarcar como pago' : 'Marcar como pago'}
           className={cn(
-            'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border',
+            'relative flex h-6 w-6 shrink-0 items-center justify-center rounded-full border after:absolute after:-inset-2.5',
             isPaid ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/60 hover:border-primary hover:bg-primary/15',
           )}
         >
@@ -781,7 +782,8 @@ export default function CreditCardsPage() {
 
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <p className={cn('truncate text-sm font-medium', isPaid && 'text-muted-foreground')}>{t.description}</p>
+            <p className={cn('hidden truncate text-sm font-medium sm:block', isPaid && 'text-muted-foreground')}>{t.description}</p>
+            <button type="button" onClick={() => openEditTx(t)} aria-label={`Editar ${t.description}`} className={cn('line-clamp-2 min-w-0 break-words text-left text-[15px] font-medium leading-snug sm:hidden', isPaid && 'text-muted-foreground')}>{t.description}</button>
             {t.is_installment && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">{t.installment_number}/{t.total_installments}</span>}
             {t.is_recurring && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">Recorrente</span>}
           </div>
@@ -803,7 +805,7 @@ export default function CreditCardsPage() {
         <span className={cn('shrink-0 text-sm font-semibold tabular-nums', isRefund ? 'text-income' : isPaid && 'text-muted-foreground')}>
           {isRefund ? `− ${fmt(Math.abs(Number(t.amount)))}` : fmt(Number(t.amount))}
         </span>
-        <div className="flex shrink-0 items-center">
+        <div className="hidden shrink-0 items-center sm:flex">
           <button onClick={() => openEditTx(t)} title="Editar compra" aria-label={`Editar ${t.description}`} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
             <Pencil className="h-4 w-4" />
           </button>
@@ -816,15 +818,15 @@ export default function CreditCardsPage() {
   };
 
   return (
-    <div className="space-y-5 animate-fade-in">
+    <div className="space-y-5 pb-16 animate-fade-in sm:pb-0">
       <div>
 
         <div className="relative z-10 flex flex-col gap-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex items-start justify-between gap-3 sm:flex-col sm:gap-4 lg:flex-row">
             <div className="flex min-w-0 items-start gap-4">
               <div className="min-w-0">
                 <h1 className="text-2xl font-semibold sm:text-[28px]">Cartões de Crédito</h1>
-                <p className="mt-1.5 text-sm font-medium text-muted-foreground">
+                <p className="mt-1.5 text-[13px] font-medium text-muted-foreground sm:text-sm">
                   {currentCard
                     ? <><span className="font-semibold text-primary dark:text-primary">{currentCard.name}</span> · fecha dia {currentCard.closing_day} · vence dia {currentCard.due_day}</>
                     : 'Cadastre um cartão para acompanhar faturas, limite e parcelas.'}
@@ -832,33 +834,35 @@ export default function CreditCardsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <div className="flex shrink-0 gap-2 sm:justify-end">
               <Button
                 variant="outline"
                 onClick={() => setShowAnalytics(true)}
-                className="h-10 rounded-full px-4 sm:col-span-1"
+                aria-label="Análises"
+                className="h-10 w-10 rounded-full px-0 sm:w-auto sm:px-4"
               >
-                <BarChart3 className="mr-2 h-4 w-4" /> Análises
+                <BarChart3 className="h-4 w-4 sm:mr-2" /> <span className="hidden sm:inline">Análises</span>
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setShowNewCard(true)}
-                className="h-10 rounded-full px-4"
+                className="hidden h-10 rounded-full px-4 sm:inline-flex"
               >
                 <Plus className="mr-2 h-4 w-4" /> Novo cartão
               </Button>
               <Button
                 onClick={() => setShowNewTx(true)}
                 disabled={!selectedCard}
-                className="col-span-2 h-10 rounded-full px-4 sm:col-span-1"
+                className="hidden h-10 rounded-full px-4 sm:inline-flex"
               >
                 <Plus className="mr-2 h-4 w-4" /> Nova compra
               </Button>
+              {selectedCard && <Fab label="Nova compra" onClick={() => setShowNewTx(true)} />}
             </div>
           </div>
 
           {cards.length > 0 && (
-            <div className="-mx-2 overflow-x-auto">
+            <div className="-mx-2 overflow-x-auto [scrollbar-width:none]">
               <div className="flex min-w-max gap-4 px-2 py-2">
                 {cards.map((card) => {
                   const isSelected = selectedCard === card.id;
@@ -936,7 +940,7 @@ export default function CreditCardsPage() {
                   <p className="text-sm font-semibold text-foreground/80 text-muted-foreground">Fatura atual</p>
                 </div>
                 <p className="currency text-lg sm:text-2xl font-semibold text-foreground tabular-nums truncate">{fmt(billTotal)}</p>
-                <p className="mt-1 text-sm font-semibold text-warning">{fmt(unpaidTotal)} em aberto</p>
+                <p className="mt-1 text-xs font-semibold text-warning sm:text-sm">{fmt(unpaidTotal)} em aberto</p>
               </div>
 
               <div className="rounded-2xl border border-border/60 bg-muted/50 p-4">
@@ -994,15 +998,15 @@ export default function CreditCardsPage() {
               <div className="mb-5 flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-[15px] font-semibold">Linha do tempo das faturas</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Total, pago e aberto por mês. Ao pagar, o aberto diminui aqui também.</p>
+                  <p className="mt-1 hidden text-sm text-muted-foreground sm:block">Total, pago e aberto por mês. Ao pagar, o aberto diminui aqui também.</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <button onClick={() => setBillMonth(prevMonth(billMonth))} className="rounded-xl border border-border/60 bg-muted/50 p-2 text-foreground/80 text-muted-foreground transition-colors hover:bg-muted/60"><ChevronLeft className="h-4 w-4" /></button>
-                  <button onClick={() => setBillMonth(nextMonth(billMonth))} className="rounded-xl border border-border/60 bg-muted/50 p-2 text-foreground/80 text-muted-foreground transition-colors hover:bg-muted/60"><ChevronRight className="h-4 w-4" /></button>
+                  <button aria-label="Fatura anterior" onClick={() => setBillMonth(prevMonth(billMonth))} className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/60 bg-muted/50 text-foreground/80 text-muted-foreground transition-colors hover:bg-muted/60"><ChevronLeft className="h-4 w-4" /></button>
+                  <button aria-label="Próxima fatura" onClick={() => setBillMonth(nextMonth(billMonth))} className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/60 bg-muted/50 text-foreground/80 text-muted-foreground transition-colors hover:bg-muted/60"><ChevronRight className="h-4 w-4" /></button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3">
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-3 sm:px-0 md:grid-cols-3">
                 {timelineBills.map((item) => {
                   const isSelected = item.month === billMonth;
                   const isCurrent = item.month === getMonthYear();
@@ -1012,7 +1016,7 @@ export default function CreditCardsPage() {
                       type="button"
                       onClick={() => setBillMonth(item.month)}
                       className={cn(
-                        'relative overflow-hidden rounded-2xl border p-4 text-left transition-all',
+                        'relative w-[156px] shrink-0 overflow-hidden rounded-2xl border p-4 text-left transition-all sm:w-auto',
                         isSelected
                           ? 'border-foreground/50 bg-muted'
                           : 'border-border/60 bg-muted/40 hover:border-primary/30 hover:bg-muted/50 ',
@@ -1047,7 +1051,7 @@ export default function CreditCardsPage() {
                     <span className="mx-2 text-muted-foreground/70">•</span>
                     <span className="text-warning">Em aberto {fmt(unpaidTotal)}</span>
                     <span className="mx-2 text-muted-foreground/70">•</span>
-                    <span>{transactions.length} compra{transactions.length === 1 ? '' : 's'}</span>
+                    <span className="whitespace-nowrap">{transactions.length} compra{transactions.length === 1 ? '' : 's'}</span>
                   </p>
                 </div>
                 <div className="lg:text-right">
@@ -1070,7 +1074,7 @@ export default function CreditCardsPage() {
               </div>
 
               <div className="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex gap-2 overflow-x-auto pb-1">
+                <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
                   {filterOptions.map((option) => (
                     <button
                       key={option.id}
@@ -1115,7 +1119,7 @@ export default function CreditCardsPage() {
                     <div>
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <h3 className="text-sm font-semibold text-warning">Em aberto</h3>
-                        <span className="text-xs font-semibold text-muted-foreground">{openTransactions.length} item{openTransactions.length === 1 ? '' : 's'}</span>
+                        <span className="text-xs font-semibold text-muted-foreground">{openTransactions.length} {openTransactions.length === 1 ? 'item' : 'itens'}</span>
                       </div>
                       <div className="divide-y divide-border">{openTransactions.map(renderTransactionRow)}</div>
                     </div>
@@ -1125,7 +1129,7 @@ export default function CreditCardsPage() {
                     <div>
                       <div className="mb-3 flex items-center justify-between gap-3">
                         <h3 className="text-sm font-semibold text-income">Pagas</h3>
-                        <span className="text-xs font-semibold text-muted-foreground">{paidTransactions.length} item{paidTransactions.length === 1 ? '' : 's'}</span>
+                        <span className="text-xs font-semibold text-muted-foreground">{paidTransactions.length} {paidTransactions.length === 1 ? 'item' : 'itens'}</span>
                       </div>
                       <div className="divide-y divide-border">{paidTransactions.map(renderTransactionRow)}</div>
                     </div>
@@ -1542,7 +1546,18 @@ export default function CreditCardsPage() {
               </Select>
             </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className="mt-4 gap-2 sm:gap-0">
+            <Button
+              variant="ghost"
+              className="text-expense hover:bg-expense/10 hover:text-expense sm:hidden"
+              onClick={() => {
+                if (!editingTx || !window.confirm(`Excluir "${editingTx.description}"?`)) return;
+                deleteTx.mutate(editingTx.id);
+                setEditingTx(null);
+              }}
+            >
+              <Trash2 className="h-4 w-4" /> Excluir compra
+            </Button>
             <Button variant="outline" onClick={() => setEditingTx(null)}>Cancelar</Button>
             <Button onClick={handleSaveEditTx} disabled={updateTx.isPending} style={{ backgroundColor: currentCard?.color }} className="text-white">
               Salvar alterações

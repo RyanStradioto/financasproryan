@@ -79,7 +79,7 @@ export default function CategorizeDialog() {
     <>
       <button onClick={() => setOpen(true)} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-left hover:bg-muted/60">
         <Sparkles className="h-[18px] w-[18px] shrink-0 text-primary" />
-        <span className="min-w-0 flex-1 text-sm"><b className="font-semibold">{total} {total === 1 ? 'lançamento' : 'lançamentos'} sem categoria.</b> <span className="text-muted-foreground">Veja as sugestões e aplique de uma vez.</span></span>
+        <span className="min-w-0 flex-1 text-sm"><b className="font-semibold">{total} {total === 1 ? 'lançamento' : 'lançamentos'} sem categoria.</b> <span className="hidden text-muted-foreground sm:inline">Veja as sugestões e aplique de uma vez.</span></span>
         <span className="shrink-0 text-sm font-medium text-primary">Revisar</span>
       </button>
       <Dialog open={open} onOpenChange={(o) => !busy && setOpen(o)}>

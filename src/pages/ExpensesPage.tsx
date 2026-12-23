@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { Fragment, useState, useMemo } from 'react';
 import { useExpenses, useDeleteExpense, useUpdateExpense, useCategories, useAccounts, type Expense } from '@/hooks/useFinanceData';
 import { useCCTransactionsForMonth, useCreditCards, type CreditCardTransaction } from '@/hooks/useCreditCards';
 import { getMonthYear, formatCurrency, formatDate, getStatusColor, getStatusLabel } from '@/lib/format';
@@ -14,11 +14,12 @@ import CloneTransactionsDialog from '@/components/finance/CloneTransactionsDialo
 import EditTransactionDialog from '@/components/finance/EditTransactionDialog';
 import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, TrendingDown, Receipt, SlidersHorizontal, Check, ArrowUp, ArrowDown, CreditCard, Landmark, List, LayoutGrid, GripVertical, Calculator } from 'lucide-react';
 import { toast } from 'sonner';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCategorizer } from '@/hooks/useCategorizer';
 import DetectedBanner from '@/components/finance/DetectedBanner';
 import CategorizeDialog from '@/components/finance/CategorizeDialog';
-import MobileTxRow from '@/components/finance/MobileTxRow';
+import MobileTxRow, { MobileDayHeader } from '@/components/finance/MobileTxRow';
+import Fab from '@/components/finance/Fab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useManualOrder } from '@/hooks/useManualOrder';
@@ -137,6 +138,7 @@ function CardTag({ color, name }: { color: string; name: string }) {
 
 export default function ExpensesPage() {
   const { maskCurrency } = useSensitiveData();
+  const navigate = useNavigate();
   const fmt = (v: number) => maskCurrency(formatCurrency(v));
   const [month, setMonth] = useState(getMonthYear());
   const { data: expensesRaw = [], isLoading } = useExpenses(month);
@@ -276,6 +278,15 @@ export default function ExpensesPage() {
 
   // Apply the user's manual drag order on top of the active sort.
   const displayed = useMemo(() => manualOrder.applyOrder(filtered, rowKey), [filtered, manualOrder]);
+  // No celular a lista vem separada por dia, a não ser em outra ordenação.
+  const byDay = sortBy === 'date' && !manualOrder.active;
+  const dayTotals = useMemo(() => {
+    const m = new Map<string, number>();
+    const count = new Map<string, number>();
+    displayed.forEach((i) => { m.set(i.date, (m.get(i.date) ?? 0) + Number(i.amount)); count.set(i.date, (count.get(i.date) ?? 0) + 1); });
+    count.forEach((n, d) => { if (n < 2) m.delete(d); }); // com um só lançamento, o total repetiria a linha
+    return m;
+  }, [displayed]);
 
   const totalExpenses = useMemo(() => scopedExpenses.reduce((s, e) => s + Number(e.amount), 0), [scopedExpenses]);
   const totalCC = useMemo(() => scopedCCTransactions.reduce((s, t) => s + Number(t.amount), 0), [scopedCCTransactions]);
@@ -456,14 +467,14 @@ export default function ExpensesPage() {
   );
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-4 pb-16 animate-fade-in sm:space-y-6 sm:pb-0">
       {/* â"€â"€â"€ Hero Header â"€â"€â"€ */}
       <div>
 
         <div className="relative z-10 flex flex-col gap-5">
           {/* Title row */}
           <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3.5 min-w-0">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:flex-none">
               <div className="min-w-0">
                 <h1 className="text-2xl font-semibold sm:text-[28px]">Despesas</h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
@@ -472,15 +483,15 @@ export default function ExpensesPage() {
                   </span>
                   {ccTransactions.length > 0 && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold text-[11px]">
-                      <CreditCard className="w-3 h-3" />{ccTransactions.length} cartão
+                      <CreditCard className="w-3 h-3" />{ccTransactions.length} no cartão
                     </span>
                   )}
                 </p>
               </div>
             </div>
-            <div className="grid w-full grid-cols-2 gap-2 [&>*:nth-child(-n+2)]:col-span-2 [&>*:last-child]:col-span-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <div className="contents sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
               <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-                <SelectTrigger className="h-9 sm:w-[180px]">
+                <SelectTrigger aria-label="Conta" className="h-9 w-[156px] shrink-0 sm:w-[180px]">
                   <SelectValue placeholder="Conta" />
                 </SelectTrigger>
                 <SelectContent>
@@ -502,14 +513,17 @@ export default function ExpensesPage() {
                   })}
                 </SelectContent>
               </Select>
-              <MonthSelector month={month} onChange={setMonth} />
+              <div className="min-w-0 flex-1 basis-3/4 sm:flex-none sm:basis-auto"><MonthSelector month={month} onChange={setMonth} /></div>
               <CloneTransactionsDialog type="expense" targetMonth={month} />
               <TransactionDialog type="expense" startInSimulation defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId}>
-                <Button size="sm" variant="outline" className="w-full min-[430px]:w-auto">
+                <Button size="sm" variant="outline" className="hidden sm:inline-flex">
                   <Calculator className="mr-1 h-4 w-4" /> Simular compra
                 </Button>
               </TransactionDialog>
-              <TransactionDialog type="expense" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId} />
+              <div className="hidden sm:block"><TransactionDialog type="expense" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId} /></div>
+              <TransactionDialog type="expense" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId}>
+                <Fab label="Nova despesa" data-tutorial-target="new-expense" />
+              </TransactionDialog>
             </div>
           </div>
 
@@ -521,27 +535,27 @@ export default function ExpensesPage() {
             </div>
 
             {/* Inline split chips: Débito | Crédito | Em aberto */}
-            <div className="grid grid-cols-2 gap-2 min-[430px]:grid-cols-3 md:gap-3 md:max-w-md w-full">
-              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+            <div className="grid w-full grid-cols-3 gap-2 md:max-w-md md:gap-3">
+              <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Landmark className="h-3 w-3" />
                   <p className="text-[11px] font-semibold">Débito/PIX</p>
                 </div>
-                <p className="text-sm sm:text-base font-semibold currency truncate">{fmt(accountTotal)}</p>
+                <p className="text-[13px] sm:text-base font-semibold currency truncate">{fmt(accountTotal)}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+              <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <CreditCard className="h-3 w-3" />
                   <p className="text-[11px] font-semibold">Cartão</p>
                 </div>
-                <p className="text-sm sm:text-base font-semibold currency text-info truncate">{fmt(creditTotal)}</p>
+                <p className="text-[13px] sm:text-base font-semibold currency text-info truncate">{fmt(creditTotal)}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+              <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Clock className="h-3 w-3" />
                   <p className="text-[11px] font-semibold">Em aberto</p>
                 </div>
-                <p className="text-sm sm:text-base font-semibold currency text-warning truncate">{fmt(scheduledTotal)}</p>
+                <p className="text-[13px] sm:text-base font-semibold currency text-warning truncate">{fmt(scheduledTotal)}</p>
               </div>
             </div>
           </div>
@@ -552,14 +566,15 @@ export default function ExpensesPage() {
       <CategorizeDialog />
 
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-border/60 bg-card/50 p-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="sm:rounded-2xl sm:border sm:border-border/60 sm:bg-card/50 sm:p-3">
+        <div className="flex items-center gap-2">
           {/* Search */}
-          <div className="relative w-full sm:max-w-md sm:flex-1">
+          <div className="relative min-w-0 flex-1 sm:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input
               type="text"
-              placeholder="Buscar por descrição..."
+              placeholder="Buscar"
+              aria-label="Buscar por descrição"
               value={filterSearch}
               onChange={e => setFilterSearch(e.target.value)}
               className="h-10 w-full rounded-xl border border-border/60 bg-card/50 pl-9 pr-3 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
@@ -571,25 +586,34 @@ export default function ExpensesPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 min-[430px]:grid-cols-3 sm:flex sm:items-center">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => setView(viewMode === 'list' ? 'block' : 'list')}
+              aria-label={viewMode === 'list' ? 'Ver em blocos' : 'Ver em lista'}
+              className="flex h-10 shrink-0 items-center rounded-xl border border-border/60 bg-card/50 px-3 sm:hidden"
+            >
+              {viewMode === 'list' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
+            </button>
           {/* CC toggle */}
           {ccTransactions.length > 0 && (
             <button
               onClick={() => setShowCCOnly(v => !v)}
-              className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${showCCOnly ? 'border-info/50 bg-info/10 text-info' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}
+              aria-label="Só cartão"
+              aria-pressed={showCCOnly}
+              className={`h-10 flex items-center gap-2 px-3 sm:px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${showCCOnly ? 'border-info/50 bg-info/10 text-info' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}
               title="Mostrar apenas cartão de crédito"
             >
               <CreditCard className="w-4 h-4" />
-              <span>Só Cartão</span>
+              <span className="hidden sm:inline">Só Cartão</span>
             </button>
           )}
 
           {/* Filter panel button */}
           <Popover open={filterOpen} onOpenChange={(o) => { setFilterOpen(o); if (!o) setCatSearch(''); }}>
             <PopoverTrigger asChild>
-              <button className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${activeFilterCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}>
+              <button aria-label="Filtros" className={`h-10 flex items-center justify-center gap-2 px-3 sm:px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${activeFilterCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}>
                 <SlidersHorizontal className="w-4 h-4" />
-                <span>Filtros</span>
+                <span className="hidden sm:inline">Filtros</span>
                 {activeFilterCount > 0 && (
                   <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] flex items-center justify-center font-semibold">
                     {activeFilterCount}
@@ -739,7 +763,8 @@ export default function ExpensesPage() {
           {hasActiveFilters && (
             <button
               onClick={clearFilters}
-              className="h-10 flex items-center gap-1.5 px-3 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-medium transition-colors bg-card/50 shrink-0"
+              aria-label="Limpar filtros"
+              className="h-10 hidden sm:flex items-center gap-1.5 px-3 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-medium transition-colors bg-card/50 shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Limpar</span>
@@ -806,7 +831,7 @@ export default function ExpensesPage() {
       </div>
 
       {/* View toggle: Lista (tabela) ou Blocos (arrastáveis para rankear) */}
-      <div className="flex items-center justify-end">
+      <div className="hidden items-center justify-end sm:flex">
         <div className="inline-flex rounded-xl border border-border/60 bg-muted/30 p-1">
           <button
             onClick={() => setView('list')}
@@ -826,7 +851,7 @@ export default function ExpensesPage() {
       {viewMode === 'block' ? blocksView : (
       <>
       {/* Mobile card list */}
-      <div className="sm:hidden stat-card p-0 overflow-hidden divide-y divide-border/40">
+      <div className="sm:hidden overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border/40">
         {totalItems === 0 && !isLoading && (
           <div className="flex flex-col items-center py-16 gap-4 bg-muted/5">
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center border border-border/50">
@@ -834,7 +859,7 @@ export default function ExpensesPage() {
             </div>
             <div className="text-center">
               <p className="text-base font-semibold text-foreground mb-1">Nenhuma despesa</p>
-              <p className="text-xs text-muted-foreground">Clique em "Nova Despesa" para começar</p>
+              <p className="text-xs text-muted-foreground">Toque no + para lançar a primeira</p>
             </div>
           </div>
         )}
@@ -845,39 +870,29 @@ export default function ExpensesPage() {
             <button onClick={clearFilters} className="text-xs text-primary font-semibold">Limpar filtros</button>
           </div>
         )}
-        {displayed.map((item) => {
+        {displayed.map((item, i) => {
           const cat = categories.find(c => c.id === item.category_id);
-          if (item._type === 'cc') {
-            const cc = item as CCRow;
-            return (
-              <MobileTxRow
-                key={`cc-${cc.id}`}
-                icon={cat?.icon || '💳'}
-                title={cc.description || 'Compra'}
-                badge={cc.is_installment && <span className="shrink-0 rounded-md bg-muted px-1.5 text-xs text-muted-foreground">{cc.installment_number}/{cc.total_installments}</span>}
-                meta={<span className="truncate pl-1.5">{formatDate(cc.date).slice(0, 5)} · {cat?.name || 'Sem categoria'}</span>}
-                amount={fmt(Number(cc.amount))}
-                status={<CardTag color={getCardColor(cc.credit_card_id)} name={getCardName(cc.credit_card_id)} />}
-              />
-            );
-          }
-          const exp = item as ExpenseRow;
+          const cc = item._type === 'cc' ? (item as CCRow) : null;
+          const exp = cc ? null : (item as ExpenseRow);
+          const where = cc ? getCardName(cc.credit_card_id) : exp?.account_id ? getAccountName(exp.account_id, true) : null;
           return (
-            <MobileTxRow
-              key={`exp-${exp.id}`}
-              icon={cat?.icon || '💸'}
-              title={exp.description || 'Despesa'}
-              badge={exp.attachment_url && <a href={exp.attachment_url} target="_blank" rel="noopener noreferrer" aria-label="Abrir comprovante" className="shrink-0 text-primary"><Paperclip className="h-3.5 w-3.5" /></a>}
-              meta={<>
-                <DatePicker date={exp.date} onChange={d => handleDateChange(exp.id, d)} />
-                <OptionPicker value={exp.category_id} options={categories} placeholder="Categoria" onChange={v => handleCategoryChange(exp.id, v)} hideIcon />
-              </>}
-              amount={fmt(Number(exp.amount))}
-              status={<StatusPicker status={exp.status} onChange={s => handleStatusChange(exp.id, s)} />}
-              note={[exp.account_id && getAccountName(exp.account_id, true), hourlyRate > 0 && `${formatWorkTime(calcWorkTime(Number(exp.amount)))} de trabalho`].filter(Boolean).join(' · ') || undefined}
-              onEdit={() => setEditing({ ...exp, type: 'expense' })}
-              onDelete={() => handleDelete(exp.id)}
-            />
+            <Fragment key={rowKey(item)}>
+              {byDay && item.date !== displayed[i - 1]?.date && <MobileDayHeader date={item.date} total={dayTotals.has(item.date) ? fmt(dayTotals.get(item.date)!) : undefined} />}
+              <MobileTxRow
+                icon={cat?.icon || (cc ? '💳' : '💸')}
+                title={item.description || (cc ? 'Compra' : 'Despesa')}
+                badge={<>
+                  {cc && <CreditCard className="h-3 w-3 shrink-0" aria-label="Cartão de crédito" />}
+                  {cc?.is_installment && <span className="shrink-0 rounded-md bg-muted px-1.5">{cc.installment_number}/{cc.total_installments}</span>}
+                  {exp?.attachment_url && <a href={exp.attachment_url} target="_blank" rel="noopener noreferrer" aria-label="Abrir comprovante" className="pointer-events-auto shrink-0 p-1 text-primary"><Paperclip className="h-3.5 w-3.5" /></a>}
+                </>}
+                meta={[!byDay && formatDate(item.date).slice(0, 5), cat?.name || 'Sem categoria', where].filter(Boolean).join(' · ')}
+                amount={fmt(Number(item.amount))}
+                status={exp && exp.status !== 'concluido' && <StatusPicker status={exp.status} onChange={s => handleStatusChange(exp.id, s)} />}
+                openLabel={cc ? 'Ver fatura de' : 'Editar'}
+                onOpen={() => (exp ? setEditing({ ...exp, type: 'expense' }) : navigate('/cartoes'))}
+              />
+            </Fragment>
           );
         })}
         {filtered.length > 0 && (
@@ -1060,6 +1075,8 @@ export default function ExpensesPage() {
           open={!!editing}
           onOpenChange={(open) => !open && setEditing(null)}
           transaction={editing}
+          note={hourlyRate > 0 ? `${formatWorkTime(calcWorkTime(Number(editing.amount)))} de trabalho` : undefined}
+          onDelete={() => { const id = editing.id; setEditing(null); handleDelete(id); }}
         />
       )}
     </div>

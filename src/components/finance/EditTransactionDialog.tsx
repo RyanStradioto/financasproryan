@@ -13,15 +13,18 @@ import { detectCreditCardExpense, stripCreditCardMarkers, parseStructuredCardMar
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Paperclip, X, FileText, ExternalLink } from 'lucide-react';
+import { Paperclip, X, FileText, ExternalLink, Trash2 } from 'lucide-react';
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   transaction: (Income | Expense) & { type: 'income' | 'expense' };
+  onDelete?: () => void;
+  /** Linha de contexto, como as horas de trabalho. */
+  note?: string;
 };
 
-export default function EditTransactionDialog({ open, onOpenChange, transaction }: Props) {
+export default function EditTransactionDialog({ open, onOpenChange, transaction, onDelete, note }: Props) {
   const [date, setDate] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -136,7 +139,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
       } else if (paymentMethod === 'credit_card') {
         const selectedCard = creditCards?.find(cc => cc.id === creditCardId);
         if (!selectedCard) {
-          toast.error('Selecione um cartao de credito');
+          toast.error('Selecione um cartão de crédito');
           return;
         }
 
@@ -200,7 +203,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
         }
       }
 
-      toast.success('Transacao atualizada!');
+      toast.success('Lançamento atualizado!');
       onOpenChange(false);
     } catch (err) {
       const error = err as Error;
@@ -210,7 +213,10 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+      <DialogContent
+        className="max-h-[92dvh] overflow-y-auto"
+        onOpenAutoFocus={(e) => { if (window.matchMedia('(pointer: coarse)').matches) e.preventDefault(); }}
+      >
         <DialogHeader className="mb-3">
           <DialogTitle className="text-base font-semibold flex items-center gap-2">
             <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-semibold ${
@@ -220,6 +226,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
             </span>
             Editar {transaction.type === 'income' ? 'Receita' : 'Despesa'}
           </DialogTitle>
+          {note && <p className="text-left text-xs text-muted-foreground">{note}</p>}
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3 pb-2">
           <div
@@ -252,7 +259,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <Label className="text-xs font-medium text-muted-foreground">Data</Label>
               <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required style={{ fontSize: '16px' }} className="h-11" />
@@ -262,7 +269,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="concluido">Concluido</SelectItem>
+                  <SelectItem value="concluido">Concluído</SelectItem>
                   <SelectItem value="pendente">Pendente</SelectItem>
                   <SelectItem value="agendado">Agendado</SelectItem>
                 </SelectContent>
@@ -271,9 +278,9 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Descricao</Label>
+            <Label className="text-xs font-medium text-muted-foreground">Descrição</Label>
             <Input
-              placeholder="Descreva a transacao..."
+              placeholder="Ex.: mercado, aluguel, salário"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               style={{ fontSize: '16px' }}
@@ -324,7 +331,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="grid grid-cols-1 gap-2 min-[430px]:grid-cols-2">
+                <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <Label className="text-xs font-medium text-muted-foreground">Cartão</Label>
                     <Select value={creditCardId} onValueChange={setCreditCardId}>
@@ -401,7 +408,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
           )}
 
           <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Observacoes</Label>
+            <Label className="text-xs font-medium text-muted-foreground">Observações</Label>
             <Textarea
               placeholder="Notas adicionais..."
               value={notes}
@@ -435,8 +442,13 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
           </div>
 
           <Button type="submit" className="w-full h-12 text-[15px] font-semibold" disabled={updateIncome.isPending || updateExpense.isPending || deleteExpense.isPending || addCreditCardTransaction.isPending}>
-            Salvar Alteracoes
+            Salvar alterações
           </Button>
+          {onDelete && (
+            <Button type="button" variant="ghost" onClick={onDelete} className="h-11 w-full text-expense hover:bg-expense/10 hover:text-expense">
+              <Trash2 className="h-4 w-4" /> Excluir
+            </Button>
+          )}
         </form>
       </DialogContent>
     </Dialog>

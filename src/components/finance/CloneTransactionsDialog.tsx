@@ -155,9 +155,9 @@ export default function CloneTransactionsDialog({ type, targetMonth }: Props) {
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) resetAndClose(); else { setOpen(true); setSourceMonth(prevMonthOf(targetMonth)); } }}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline" className="w-full min-[430px]:w-auto gap-1.5">
+        <Button size="sm" variant="outline" aria-label="Clonar de outro mês" className="w-9 gap-1.5 px-0 sm:w-auto sm:px-3">
           <Copy className="w-3.5 h-3.5" />
-          Clonar
+          <span className="hidden sm:inline">Clonar</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[92dvh] overflow-y-auto">

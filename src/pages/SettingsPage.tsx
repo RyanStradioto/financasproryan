@@ -444,7 +444,7 @@ export default function SettingsPage() {
         {/* Paleta de cores */}
         <div>
           <label className="text-xs text-muted-foreground mb-2 block">Paleta de cores</label>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2">
             {PALETTES.map((p) => {
               const active = palette === p.id;
               return (
@@ -453,7 +453,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => setPalette(p.id)}
                   className={cn(
-                    'group relative flex items-center gap-3 rounded-xl border-2 p-2.5 text-left transition-all',
+                    'group relative flex flex-col items-start gap-2 rounded-xl border-2 p-2.5 text-left transition-all sm:flex-row sm:items-center sm:gap-3',
                     active ? 'border-primary bg-primary/[0.06]' : 'border-border bg-muted/20 hover:border-primary/40',
                   )}
                 >
@@ -469,10 +469,10 @@ export default function SettingsPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold leading-tight">{p.name}</p>
-                    <p className="text-xs text-muted-foreground leading-tight mt-0.5 truncate">{p.description}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5 hidden truncate leading-tight sm:block">{p.description}</p>
                   </div>
                   {active && (
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                    <span className="absolute right-2.5 top-2.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground sm:static">
                       <Check className="h-3 w-3" />
                     </span>
                   )}

@@ -1,3 +1,4 @@
+import { formatNumber } from '@/lib/format';
 import { ArrowUpRight, ArrowDownRight, Radio } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMarketQuotes } from '@/hooks/useMarketQuotes';
@@ -43,7 +44,7 @@ export default function MarketQuotes() {
                 <p className="mt-1.5 text-base font-semibold leading-tight tabular-nums">{brl(q.price)}</p>
                 <p className={cn('mt-0.5 flex items-center gap-0.5 text-xs font-semibold tabular-nums', up ? 'text-income' : 'text-expense')}>
                   {up ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
-                  {up ? '+' : ''}{q.pctChange.toFixed(2)}%
+                  {up ? '+' : ''}{formatNumber(q.pctChange, 2)}%
                   <span className="font-normal text-muted-foreground">hoje</span>
                 </p>
               </div>

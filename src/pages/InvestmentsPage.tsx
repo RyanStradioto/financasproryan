@@ -21,7 +21,7 @@ import {
   effectiveAnnualRate, simulate,
   type InvestmentRates, type IndexType,
 } from '@/lib/investmentReturns';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { formatCurrency, formatDate, formatNumber } from '@/lib/format';
 import { chartAnimates } from '@/components/ui/chart-kit';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -272,7 +272,7 @@ export default function InvestmentsPage() {
                 aportado {maskCurrency(formatCurrency(portfolio.totalInvested))}
                 {portfolio.totalInvested > 0 && (
                   <span className={cn('ml-1.5 font-semibold', portfolio.totalYield >= 0 ? 'text-income' : 'text-expense')}>
-                    · rendeu {portfolio.totalYield >= 0 ? '+' : ''}{maskCurrency(formatCurrency(portfolio.totalYield))}{isVisible ? ` (${portfolio.totalYieldPct >= 0 ? '+' : ''}${portfolio.totalYieldPct.toFixed(2)}%)` : ''} no total
+                    · rendeu {portfolio.totalYield >= 0 ? '+' : ''}{maskCurrency(formatCurrency(portfolio.totalYield))}{isVisible ? ` (${portfolio.totalYieldPct >= 0 ? '+' : ''}${formatNumber(portfolio.totalYieldPct, 2)}%)` : ''} no total
                   </span>
                 )}
               </p>
@@ -303,9 +303,9 @@ export default function InvestmentsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={openRates} className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-background"><Settings2 className="h-3 w-3 text-primary" /><span className="text-muted-foreground">CDI:</span><span className="text-foreground">{(rates.cdiAnnual * 100).toFixed(2)}% a.a.</span></button>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold"><span className="text-muted-foreground">Selic:</span><span className="text-foreground">{(rates.selicAnnual * 100).toFixed(2)}%</span></span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold"><span className="text-muted-foreground">IPCA:</span><span className="text-foreground">{(rates.ipcaAnnual * 100).toFixed(2)}%</span></span>
+            <button onClick={openRates} className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold transition-colors hover:bg-background"><Settings2 className="h-3 w-3 text-primary" /><span className="text-muted-foreground">CDI:</span><span className="text-foreground">{formatNumber(rates.cdiAnnual * 100, 2)}% a.a.</span></button>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold"><span className="text-muted-foreground">Selic:</span><span className="text-foreground">{formatNumber(rates.selicAnnual * 100, 2)}%</span></span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/70 px-3 py-1.5 text-xs font-semibold"><span className="text-muted-foreground">IPCA:</span><span className="text-foreground">{formatNumber(rates.ipcaAnnual * 100, 2)}%</span></span>
           </div>
         </div>
       </div>
@@ -336,7 +336,7 @@ export default function InvestmentsPage() {
                 <button key={item.id} onClick={() => setDetailId(item.id)} className="w-full space-y-1 text-left transition-opacity hover:opacity-80">
                   <div className="flex items-center justify-between text-xs">
                     <span className="flex min-w-0 items-center gap-2"><span className="text-sm">{item.icon}</span><span className="truncate font-medium">{item.name}</span></span>
-                    <span className="ml-2 flex shrink-0 items-center gap-3"><span className="text-muted-foreground">{isVisible ? `${item.pct.toFixed(1)}%` : maskText('00%')}</span><span className="font-semibold tabular-nums">{maskCurrency(formatCurrency(item.value))}</span></span>
+                    <span className="ml-2 flex shrink-0 items-center gap-3"><span className="text-muted-foreground">{isVisible ? `${formatNumber(item.pct, 1)}%` : maskText('00%')}</span><span className="font-semibold tabular-nums">{maskCurrency(formatCurrency(item.value))}</span></span>
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full transition-all duration-500" style={{ width: `${item.pct}%`, backgroundColor: item.color }} /></div>
                 </button>
@@ -394,7 +394,7 @@ export default function InvestmentsPage() {
                       <span className={cn('mt-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold', inv.yieldAbs >= 0 ? 'bg-income/10 text-income' : 'bg-expense/10 text-expense')}>
                         {inv.yieldAbs >= 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
                         {inv.yieldAbs >= 0 ? '+' : ''}{maskCurrency(formatCurrency(inv.yieldAbs))}
-                        {isVisible && inv.invested > 0 && <span className="opacity-80"> ({inv.yieldPct >= 0 ? '+' : ''}{inv.yieldPct.toFixed(1)}%)</span>}
+                        {isVisible && inv.invested > 0 && <span className="opacity-80"> ({inv.yieldPct >= 0 ? '+' : ''}{formatNumber(inv.yieldPct, 1)}%)</span>}
                       </span>
                     </div>
                     {prog !== null && (
@@ -520,7 +520,7 @@ export default function InvestmentsPage() {
                   {/* Projection */}
                   {proj.length > 0 && (
                     <div className="rounded-xl border border-primary/15 bg-primary/[0.04] p-3">
-                      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 text-primary" /> Vai render (saldo de hoje · {(detail.annualRate * 100).toFixed(1)}% a.a.)</p>
+                      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 text-primary" /> Vai render (saldo de hoje · {formatNumber(detail.annualRate * 100, 1)}% a.a.)</p>
                       {series.length > 1 && (
                         <div style={{ width: '100%', height: 140 }}>
                           <ResponsiveContainer>
@@ -741,7 +741,7 @@ export default function InvestmentsPage() {
               {sim.index_type === 'cdi' && (<div><Label className="text-xs text-muted-foreground">% do CDI</Label><div className="flex items-center gap-2"><Input type="number" step="1" value={sim.cdi_percent} onChange={e => setSim(p => ({ ...p, cdi_percent: e.target.value }))} className="flex-1" />{['100', '115', '120'].map(v => <button key={v} type="button" onClick={() => setSim(p => ({ ...p, cdi_percent: v }))} className={cn('rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors', sim.cdi_percent === v ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 text-muted-foreground hover:bg-muted')}>{v}%</button>)}</div></div>)}
               {sim.index_type === 'prefixado' && (<div><Label className="text-xs text-muted-foreground">Taxa (% ao ano)</Label><Input type="number" step="0.1" value={sim.annual_rate} onChange={e => setSim(p => ({ ...p, annual_rate: e.target.value }))} placeholder="12.5" /></div>)}
               {sim.index_type === 'ipca' && (<div><Label className="text-xs text-muted-foreground">IPCA + (% ao ano)</Label><Input type="number" step="0.1" value={sim.annual_rate} onChange={e => setSim(p => ({ ...p, annual_rate: e.target.value }))} placeholder="6.5" /></div>)}
-              <p className="text-xs text-muted-foreground">Taxa estimada: <strong>{simAnnualPct.toFixed(2)}% a.a.</strong></p>
+              <p className="text-xs text-muted-foreground">Taxa estimada: <strong>{formatNumber(simAnnualPct, 2)}% a.a.</strong></p>
             </section>
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-2xl border border-border/50 bg-background/50 p-3"><p className="text-xs text-muted-foreground">Você terá (bruto)</p><p className="mt-1 currency text-lg font-semibold leading-tight sm:text-2xl">{formatCurrency(simResult.gross)}</p></div>

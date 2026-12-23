@@ -5,6 +5,11 @@ export function formatCurrency(value: number): string {
   }).format(value);
 }
 
+/** 14.4 -> "14,40" */
+export function formatNumber(value: number, digits = 2): string {
+  return value.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
 export function formatDate(date: string): string {
   return new Intl.DateTimeFormat('pt-BR', {
     day: '2-digit',

@@ -663,13 +663,15 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden;
+    @apply bg-background text-foreground font-sans antialiased;
+    /* clip, e não hidden: hidden aqui impede o topo de ficar fixo */
+    overflow-x: clip;
     font-family: var(--font-sans);
     max-width: 100vw;
   }
 
   #root {
-    @apply overflow-x-hidden w-full max-w-[100vw];
+    @apply overflow-x-clip w-full max-w-[100vw];
   }
 
   input,
@@ -1039,12 +1041,13 @@
    MOBILE UX ENHANCEMENTS
    ══════════════════════════════════════════════════════ */
 
-/* Mobile card tap feedback */
-@media (hover: none) {
-  .stat-card:active {
-    transform: scale(0.985);
-    transition: transform 0.1s ease;
-  }
+/* Ícones de data e listas nativas seguem o tema */
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
 }
 
 /* No iOS zoom on inputs */

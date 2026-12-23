@@ -162,7 +162,8 @@ function applyHighlight(target: string | undefined) {
   clearHighlight();
   if (!target) return;
   const tryApply = (n = 0) => {
-    const el = document.querySelector(`[data-tutorial-target="${target}"]`);
+    // No celular o botão da página fica escondido e quem aparece é o flutuante.
+    const el = [...document.querySelectorAll(`[data-tutorial-target="${target}"]`)].find((e) => e.getClientRects().length > 0);
     if (el) {
       el.classList.add('tutorial-highlight');
       el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

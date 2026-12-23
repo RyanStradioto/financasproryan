@@ -55,9 +55,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </button>
           )}
 
-          <div className="flex flex-col min-w-0 overflow-x-hidden">
+          <div className="flex flex-col min-w-0 overflow-x-clip">
             <MobileHeader />
-            <main className="flex-1 w-full mx-auto overflow-x-hidden px-3 py-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-8 lg:py-8 lg:pb-12 max-w-[1360px]">
+            <main className="flex-1 w-full mx-auto overflow-x-clip px-3 py-5 pb-[calc(5.75rem+env(safe-area-inset-bottom))] sm:px-5 lg:px-8 lg:py-8 lg:pb-12 max-w-[1360px]">
               {children}
             </main>
           </div>

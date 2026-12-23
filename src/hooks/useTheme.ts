@@ -19,6 +19,7 @@ export function useTheme() {
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
     localStorage.setItem('theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#09090b' : '#ffffff');
   }, [theme]);
 
   // Adopt the server-saved theme on session load (cross-device sync)

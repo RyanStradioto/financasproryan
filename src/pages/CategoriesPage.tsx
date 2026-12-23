@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import MonthSelector from '@/components/finance/MonthSelector';
 import { buildDescriptionAmountKey, buildExpenseMatchKey, detectCreditCardExpense, parseStructuredCardMarker } from '@/lib/paymentMethod';
 import { cn } from '@/lib/utils';
+import Fab from '@/components/finance/Fab';
 import { accountBrandFromRow, resolveAccountBrand } from '@/lib/accountBrand';
 
 const ICONS = ['🏠', '🛒', '🚗', '💰', '🎮', '🍔', '📚', '🏋️', '⚕️', '👕', '🎬', '🏷️', '💳', '📱', '✈️', '🐶', '⛽', '🎓', '🍕', '☕', '🎁', '💄', '🪥'];
@@ -505,7 +506,7 @@ export default function CategoriesPage() {
   }, []);
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-4 pb-16 animate-fade-in sm:space-y-6 sm:pb-0">
       {/* ─── Hero Header ─── */}
       <div>
 
@@ -519,7 +520,7 @@ export default function CategoriesPage() {
                     {activeCategories.length} {activeCategories.length === 1 ? 'categoria' : 'categorias'}
                   </span>
                   {totalBudget > 0 && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold text-[11px]">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold text-[11px] max-sm:hidden">
                       Orçamento total {fmt(totalBudget)}
                     </span>
                   )}
@@ -538,7 +539,8 @@ export default function CategoriesPage() {
                   <span className="hidden sm:inline">Sugerir</span>
                 </Button>
               )}
-              <Button onClick={() => setOpen(true)} className="h-10 gap-1.5" data-tutorial-target="new-category">
+              <Fab label="Nova categoria" onClick={() => setOpen(true)} data-tutorial-target="new-category" />
+              <Button onClick={() => setOpen(true)} className="hidden h-10 gap-1.5 sm:inline-flex" data-tutorial-target="new-category">
                 <Plus className="w-4 h-4" />
                 <span>Nova</span>
               </Button>
@@ -548,7 +550,7 @@ export default function CategoriesPage() {
           {/* Stats chips */}
           {activeCategories.length > 0 && (
             <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3">
-              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+              <div className="hidden rounded-xl border border-border bg-card px-3 py-2.5 md:block">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Grid3X3 className="h-3 w-3" />
                   <p className="text-[11px] font-semibold">Categorias</p>
@@ -563,7 +565,7 @@ export default function CategoriesPage() {
                 <p className="text-sm sm:text-base font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(totalBudget)}</p>
               </div>
               <div className={cn(
-                'col-span-2 md:col-span-1 rounded-xl border px-3 py-2.5',
+                'rounded-xl border px-3 py-2.5',
                 totalBudget > 0 && totalSpent > totalBudget ? 'border-expense/40 bg-card' : 'border-border bg-card',
               )}>
                 <div className={cn(
@@ -614,7 +616,8 @@ export default function CategoriesPage() {
       <div className="grid grid-cols-1 gap-3 min-[430px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {categoriesWithStats.map(cat => {
           const expanded = expandedBreakdowns.has(cat.id);
-          const hasBreakdown = cat.accountBreakdown.length > 0;
+          // Uma conta só e sem limite próprio repetiria o total da categoria.
+          const hasBreakdown = cat.accountBreakdown.length > 1 || cat.accountBreakdown.some((r) => r.budget > 0);
           const visibleBreakdown = expanded ? cat.accountBreakdown : cat.accountBreakdown.slice(0, 3);
 
           return (
@@ -641,7 +644,8 @@ export default function CategoriesPage() {
                 <button
                   type="button"
                   onClick={() => openEdit(cat)}
-                  className="rounded-lg p-1 text-muted-foreground/40 transition-colors hover:bg-primary/10 hover:text-primary group-hover:text-primary"
+                  aria-label={`Editar ${cat.name}`}
+                  className="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary group-hover:text-primary"
                   title="Editar categoria"
                 >
                   <Pencil className="w-3.5 h-3.5" />
@@ -719,7 +723,7 @@ export default function CategoriesPage() {
                       <div key={row.key} className="rounded-lg bg-card/55 px-2 py-1.5">
                         <div className="flex items-center justify-between gap-2">
                             <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted/60 text-[11px]">
+                              <span className={cn('flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-md text-[11px]', row.logoUrl ? 'bg-white' : 'bg-muted/60')}>
                                 {row.logoUrl ? (
                                   <img src={row.logoUrl} alt="" className="h-full w-full object-contain p-0.5" />
                                 ) : row.icon === 'Wallet' ? (
@@ -729,7 +733,7 @@ export default function CategoriesPage() {
                             <span className="truncate">{row.name}</span>
                           </span>
                           <span className={cn('shrink-0 text-xs font-semibold tabular-nums', row.overBudget ? 'text-expense' : row.remaining >= 0 ? 'text-income' : 'text-foreground')}>
-                            {row.budget > 0 ? fmt(Math.max(0, row.remaining)) : fmt(row.spent)}
+                            {row.budget <= 0 ? fmt(row.spent) : row.spent > row.budget ? `passou ${fmt(row.spent - row.budget)}` : `resta ${fmt(Math.max(0, row.remaining))}`}
                           </span>
                         </div>
                         <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">

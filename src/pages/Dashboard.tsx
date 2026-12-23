@@ -1074,22 +1074,22 @@ export default function Dashboard() {
         <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold sm:text-[28px]">{greeting.text}{profile?.first_name ? `, ${profile.first_name}` : ''}</h1>
-            <p className="mt-0.5 text-sm text-muted-foreground">{monthTitleCapitalized}{!isGlobalView && ` · ${focusLabel}`}</p>
+            <p className={cn('mt-0.5 text-sm text-muted-foreground', isGlobalView && 'hidden sm:block')}>{monthTitleCapitalized}{!isGlobalView && ` · ${focusLabel}`}</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <MonthSelector month={month} onChange={setMonth} />
-            <div className="grid grid-cols-2 gap-2 sm:flex">
+            <div className="grid grid-cols-4 gap-2 sm:flex">
               <TransactionDialog type="expense" defaultAccountId={focusAccount}>
-                <Button className="h-10 rounded-full px-4"><Plus /> Despesa</Button>
+                <Button className="h-auto flex-col gap-1.5 rounded-2xl px-1 py-2.5 text-xs sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-2 sm:text-sm"><Plus /> Despesa</Button>
               </TransactionDialog>
               <TransactionDialog type="income" defaultAccountId={focusAccount}>
-                <Button variant="secondary" className="h-10 rounded-full px-4"><Plus /> Receita</Button>
+                <Button variant="secondary" className="h-auto flex-col gap-1.5 rounded-2xl px-1 py-2.5 text-xs sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-2 sm:text-sm"><Plus /> Receita</Button>
               </TransactionDialog>
               <TransferDialog defaultFromId={focusAccount}>
-                <Button variant="secondary" className="h-10 rounded-full px-4"><ArrowLeftRight /> Transferir</Button>
+                <Button variant="secondary" className="h-auto flex-col gap-1.5 rounded-2xl px-1 py-2.5 text-xs sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-2 sm:text-sm"><ArrowLeftRight /> Transferir</Button>
               </TransferDialog>
               <TransactionDialog type="expense" startInSimulation defaultAccountId={focusAccount}>
-                <Button variant="secondary" className="h-10 rounded-full px-4"><Calculator /> Simular</Button>
+                <Button variant="secondary" className="h-auto flex-col gap-1.5 rounded-2xl px-1 py-2.5 text-xs sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-2 sm:text-sm"><Calculator /> Simular</Button>
               </TransactionDialog>
             </div>
           </div>

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { Fragment, useState, useMemo } from 'react';
 import { useIncome, useDeleteIncome, useUpdateIncome, useAccounts, type Income } from '@/hooks/useFinanceData';
 import { getMonthYear, formatCurrency, formatDate, getStatusColor, getStatusLabel } from '@/lib/format';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
@@ -10,7 +10,8 @@ import CloneTransactionsDialog from '@/components/finance/CloneTransactionsDialo
 import EditTransactionDialog from '@/components/finance/EditTransactionDialog';
 import { Trash2, Pencil, Paperclip, Clock, TrendingUp, ChevronDown, Search, X, Filter, PiggyBank, SlidersHorizontal, Check, ArrowUp, ArrowDown, ArrowUpRight, ArrowDownRight, Landmark, Receipt, List, LayoutGrid, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
-import MobileTxRow from '@/components/finance/MobileTxRow';
+import MobileTxRow, { MobileDayHeader } from '@/components/finance/MobileTxRow';
+import Fab from '@/components/finance/Fab';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -209,6 +210,15 @@ export default function IncomePage() {
   });
 
   const displayed = useMemo(() => manualOrder.applyOrder(filtered, (i) => i.id), [filtered, manualOrder]);
+  // No celular a lista vem separada por dia, a não ser em outra ordenação.
+  const byDay = sortBy === 'date' && !manualOrder.active;
+  const dayTotals = useMemo(() => {
+    const m = new Map<string, number>();
+    const count = new Map<string, number>();
+    displayed.forEach((i) => { m.set(i.date, (m.get(i.date) ?? 0) + Number(i.amount)); count.set(i.date, (count.get(i.date) ?? 0) + 1); });
+    count.forEach((n, d) => { if (n < 2) m.delete(d); }); // com um só lançamento, o total repetiria a linha
+    return m;
+  }, [displayed]);
 
   const total = filtered.reduce((s, i) => s + Number(i.amount), 0);
 
@@ -339,14 +349,14 @@ export default function IncomePage() {
   );
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-4 pb-16 animate-fade-in sm:space-y-6 sm:pb-0">
       {/* â"€â"€â"€ Hero Header â"€â"€â"€ */}
       <div>
 
         <div className="relative z-10 flex flex-col gap-5">
           {/* Title row */}
           <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3.5 min-w-0">
+            <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:flex-none">
               <div className="min-w-0">
                 <h1 className="text-2xl font-semibold sm:text-[28px]">Receitas</h1>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
@@ -365,9 +375,9 @@ export default function IncomePage() {
                 </p>
               </div>
             </div>
-            <div className="grid w-full grid-cols-2 gap-2 [&>*:nth-child(-n+2)]:col-span-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <div className="contents sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2">
               <Select value={selectedAccountId} onValueChange={setSelectedAccountId}>
-                <SelectTrigger className="h-9 sm:w-[180px]">
+                <SelectTrigger aria-label="Conta" className="h-9 w-[156px] shrink-0 sm:w-[180px]">
                   <SelectValue placeholder="Conta" />
                 </SelectTrigger>
                 <SelectContent>
@@ -389,9 +399,12 @@ export default function IncomePage() {
                   })}
                 </SelectContent>
               </Select>
-              <MonthSelector month={month} onChange={setMonth} />
+              <div className="min-w-0 flex-1 basis-3/4 sm:flex-none sm:basis-auto"><MonthSelector month={month} onChange={setMonth} /></div>
               <CloneTransactionsDialog type="income" targetMonth={month} />
-              <TransactionDialog type="income" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId} />
+              <div className="hidden sm:block"><TransactionDialog type="income" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId} /></div>
+              <TransactionDialog type="income" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId}>
+                <Fab label="Nova receita" data-tutorial-target="new-income" />
+              </TransactionDialog>
             </div>
           </div>
 
@@ -403,36 +416,36 @@ export default function IncomePage() {
             </div>
 
             {/* Stats chips: Recebido | Pendente | Trabalho equivalente */}
-            <div className="grid grid-cols-2 gap-2 min-[430px]:grid-cols-3 md:gap-3 md:max-w-md w-full">
-              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+            <div className="grid w-full grid-cols-3 gap-2 md:max-w-md md:gap-3">
+              <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Check className="h-3 w-3" />
                   <p className="text-[11px] font-semibold">Recebido</p>
                 </div>
-                <p className="text-sm sm:text-base font-semibold currency text-income tabular-nums whitespace-nowrap truncate">{fmt(totalReceived)}</p>
+                <p className="text-[13px] sm:text-base font-semibold currency text-income tabular-nums whitespace-nowrap truncate">{fmt(totalReceived)}</p>
               </div>
-              <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+              <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                 <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                   <Clock className="h-3 w-3" />
                   <p className="text-[11px] font-semibold">A receber</p>
                 </div>
-                <p className="text-sm sm:text-base font-semibold currency text-warning tabular-nums whitespace-nowrap truncate">{fmt(totalPending)}</p>
+                <p className="text-[13px] sm:text-base font-semibold currency text-warning tabular-nums whitespace-nowrap truncate">{fmt(totalPending)}</p>
               </div>
               {hourlyRate > 0 ? (
-                <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+                <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                   <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                     <Clock className="h-3 w-3" />
                     <p className="text-[11px] font-semibold">Trabalho</p>
                   </div>
-                  <p className="text-sm sm:text-base font-semibold tabular-nums whitespace-nowrap truncate">{formatWorkTime(calcWorkTime(totalReceived))}</p>
+                  <p className="text-[13px] sm:text-base font-semibold tabular-nums whitespace-nowrap truncate">{formatWorkTime(calcWorkTime(totalReceived))}</p>
                 </div>
               ) : (
-                <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+                <div className="min-w-0 rounded-xl border border-border bg-card px-2.5 py-2.5 sm:px-3">
                   <div className="flex items-center gap-1.5 text-muted-foreground mb-0.5">
                     <Landmark className="h-3 w-3" />
                     <p className="text-[11px] font-semibold">Contas</p>
                   </div>
-                  <p className="text-sm sm:text-base font-semibold tabular-nums whitespace-nowrap truncate">{accounts.length}</p>
+                  <p className="text-[13px] sm:text-base font-semibold tabular-nums whitespace-nowrap truncate">{accounts.length}</p>
                 </div>
               )}
             </div>
@@ -441,14 +454,15 @@ export default function IncomePage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="space-y-2 p-1">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="space-y-2 sm:p-1">
+        <div className="flex items-center gap-2">
           {/* Search */}
-          <div className="relative w-full sm:max-w-md sm:flex-1">
+          <div className="relative min-w-0 flex-1 sm:max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <input
               type="text"
-              placeholder="Buscar por descrição..."
+              placeholder="Buscar"
+              aria-label="Buscar por descrição"
               value={filterSearch}
               onChange={e => setFilterSearch(e.target.value)}
               className="h-10 w-full rounded-xl border border-border/60 bg-card/50 pl-9 pr-3 text-base md:text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
@@ -461,12 +475,19 @@ export default function IncomePage() {
           </div>
 
           {/* Filter panel button */}
-          <div className="grid grid-cols-[1fr_auto] gap-2 sm:flex sm:items-center">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => setView(viewMode === 'list' ? 'block' : 'list')}
+              aria-label={viewMode === 'list' ? 'Ver em blocos' : 'Ver em lista'}
+              className="flex h-10 shrink-0 items-center rounded-xl border border-border/60 bg-card/50 px-3 sm:hidden"
+            >
+              {viewMode === 'list' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}
+            </button>
           <Popover open={filterOpen} onOpenChange={setFilterOpen}>
             <PopoverTrigger asChild>
-              <button className={`h-10 flex items-center gap-2 px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${activeFilterCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}>
+              <button aria-label="Filtros" className={`h-10 flex items-center justify-center gap-2 px-3 sm:px-3.5 rounded-xl border text-sm font-medium transition-colors shrink-0 ${activeFilterCount > 0 ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/60 bg-card/50 text-foreground hover:bg-muted/50'}`}>
                 <SlidersHorizontal className="w-4 h-4" />
-                <span>Filtros</span>
+                <span className="hidden sm:inline">Filtros</span>
                 {activeFilterCount > 0 && (
                   <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[11px] flex items-center justify-center font-semibold">
                     {activeFilterCount}
@@ -581,7 +602,8 @@ export default function IncomePage() {
           {hasActiveFilters && (
             <button
               onClick={clearFilters}
-              className="h-10 flex items-center gap-1.5 px-3 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-medium transition-colors bg-card/50 shrink-0"
+              aria-label="Limpar filtros"
+              className="h-10 hidden sm:flex items-center gap-1.5 px-3 rounded-xl border border-destructive/30 text-destructive hover:bg-destructive/10 text-xs font-medium transition-colors bg-card/50 shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Limpar</span>
@@ -629,7 +651,7 @@ export default function IncomePage() {
       </div>
 
       {/* View toggle: Lista (tabela) ou Blocos (arrastáveis para rankear) */}
-      <div className="flex items-center justify-end">
+      <div className="hidden items-center justify-end sm:flex">
         <div className="inline-flex rounded-xl border border-border/60 bg-muted/30 p-1">
           <button
             onClick={() => setView('list')}
@@ -649,7 +671,7 @@ export default function IncomePage() {
       {viewMode === 'block' ? blocksView : (
       <>
       {/* Mobile card list */}
-      <div className="sm:hidden stat-card p-0 overflow-hidden divide-y divide-border/40">
+      <div className="sm:hidden overflow-hidden rounded-2xl border border-border bg-card divide-y divide-border/40">
         {scopedIncome.length === 0 && !isLoading && (
           <div className="flex flex-col items-center py-16 gap-4 bg-muted/5">
             <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center border border-border/50">
@@ -657,7 +679,7 @@ export default function IncomePage() {
             </div>
             <div className="text-center">
               <p className="text-base font-semibold text-foreground mb-1">Nenhuma receita</p>
-              <p className="text-xs text-muted-foreground">Clique em "Nova Receita" para começar</p>
+              <p className="text-xs text-muted-foreground">Toque no + para lançar a primeira</p>
             </div>
           </div>
         )}
@@ -668,23 +690,21 @@ export default function IncomePage() {
             <button onClick={clearFilters} className="text-xs text-primary font-semibold">Limpar filtros</button>
           </div>
         )}
-        {displayed.map((item) => (
-          <MobileTxRow
-            key={item.id}
-            icon={<TrendingUp className="h-[18px] w-[18px] text-income" />}
-            title={item.description || 'Receita'}
-            badge={item.attachment_url && <a href={item.attachment_url} target="_blank" rel="noopener noreferrer" aria-label="Abrir comprovante" className="shrink-0 text-primary"><Paperclip className="h-3.5 w-3.5" /></a>}
-            meta={<>
-              <DatePicker date={item.date} onChange={d => handleDateChange(item.id, d)} />
-              {item.account_id && <span className="truncate">{getAccountName(item.account_id, true)}</span>}
-            </>}
-            amount={`+${fmt(Number(item.amount))}`}
-            income
-            status={<StatusPicker status={item.status} onChange={s => handleStatusChange(item.id, s)} />}
-            note={hourlyRate > 0 ? `${formatWorkTime(calcWorkTime(Number(item.amount)))} de trabalho` : undefined}
-            onEdit={() => setEditing({ ...item, type: 'income' })}
-            onDelete={() => handleDelete(item.id)}
-          />
+        {displayed.map((item, i) => (
+          <Fragment key={item.id}>
+            {byDay && item.date !== displayed[i - 1]?.date && <MobileDayHeader date={item.date} total={dayTotals.has(item.date) ? `+${fmt(dayTotals.get(item.date)!)}` : undefined} />}
+            <MobileTxRow
+              icon={<TrendingUp className="h-[18px] w-[18px] text-income" />}
+              title={item.description || 'Receita'}
+              badge={item.attachment_url && <a href={item.attachment_url} target="_blank" rel="noopener noreferrer" aria-label="Abrir comprovante" className="pointer-events-auto shrink-0 p-1 text-primary"><Paperclip className="h-3.5 w-3.5" /></a>}
+              meta={[!byDay && formatDate(item.date).slice(0, 5), item.account_id ? getAccountName(item.account_id, true) : 'Sem conta'].filter(Boolean).join(' · ')}
+              amount={`+${fmt(Number(item.amount))}`}
+              income
+              status={item.status !== 'concluido' && <StatusPicker status={item.status} onChange={s => handleStatusChange(item.id, s)} />}
+              openLabel="Editar"
+              onOpen={() => setEditing({ ...item, type: 'income' })}
+            />
+          </Fragment>
         ))}
         {filtered.length > 0 && (
           <div className="flex items-center justify-between px-4 py-3 border-t border-border">
@@ -811,6 +831,8 @@ export default function IncomePage() {
           open={!!editing}
           onOpenChange={(open) => !open && setEditing(null)}
           transaction={editing}
+          note={hourlyRate > 0 ? `${formatWorkTime(calcWorkTime(Number(editing.amount)))} de trabalho` : undefined}
+          onDelete={() => { const id = editing.id; setEditing(null); handleDelete(id); }}
         />
       )}
     </div>

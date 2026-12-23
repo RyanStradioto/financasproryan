@@ -70,7 +70,7 @@ export default function DetectedPage() {
             : isLoading ? <div className="h-40 animate-pulse rounded-2xl bg-muted/50" />
             : items.length === 0 ? (
               <Panel>
-                <div className="flex flex-col items-center py-12 text-center">
+                <div className="flex flex-col items-center py-6 text-center sm:py-12">
                   <CheckCircle2 className="h-9 w-9 text-income" />
                   <p className="mt-4 font-semibold">Nada para confirmar</p>
                   <p className="mt-1 max-w-sm text-sm text-muted-foreground">Quando o banco avisar uma compra no seu celular, ela aparece aqui.</p>

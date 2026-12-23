@@ -263,23 +263,23 @@ export default function AccountsPage() {
             <Info className="w-3 h-3" /> Todas as transações (com e sem conta vinculada)
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-income mb-1">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="flex items-center justify-between sm:block sm:text-center">
+            <div className="flex items-center gap-1.5 sm:justify-center text-income sm:mb-1">
               <TrendingUp className="w-4 h-4" />
               <span className="text-xs font-medium">Receitas pagas</span>
             </div>
             <p className="currency font-semibold text-lg">{fmt(totalIncomeAll)}</p>
           </div>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-expense mb-1">
+          <div className="flex items-center justify-between sm:block sm:text-center">
+            <div className="flex items-center gap-1.5 sm:justify-center text-expense sm:mb-1">
               <TrendingDown className="w-4 h-4" />
               <span className="text-xs font-medium">Despesas pagas</span>
             </div>
             <p className="currency font-semibold text-lg">{fmt(totalExpensesAll)}</p>
           </div>
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-foreground mb-1">
+          <div className="flex items-center justify-between sm:block sm:text-center">
+            <div className="flex items-center gap-1.5 sm:justify-center text-foreground sm:mb-1">
               <Wallet className="w-4 h-4" />
               <span className="text-xs font-medium">Saldo atual</span>
             </div>
@@ -300,7 +300,7 @@ export default function AccountsPage() {
         <>
           <div className="flex items-center gap-2">
             <h2 className="font-semibold text-sm">Contas Cadastradas</h2>
-            <span className="text-xs text-muted-foreground ml-1">— transações vinculadas a cada conta</span>
+            <span className="ml-1 hidden text-xs text-muted-foreground sm:inline">— transações vinculadas a cada conta</span>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {activeAccounts.map(acc => {
