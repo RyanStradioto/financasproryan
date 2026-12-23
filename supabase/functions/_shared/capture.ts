@@ -18,7 +18,7 @@ export function bankOf(app: string): string {
   const a = plain(app);
   if (/nubank|com\.nu\.|\bnu\b/.test(a)) return "Nubank";
   if (/alelo/.test(a)) return "Alelo";
-  if (/(^|[^a-z])vr([^a-z]|$)|vrbeneficios|vr\.?beneficios/.test(a)) return "VR";
+  if (/(^|[^a-z])vr([^a-z]|$)|hanzo\.vrrh|vrbeneficios|vr\.?beneficios/.test(a)) return "VR";
   return app.trim().slice(0, 40) || "Outro";
 }
 

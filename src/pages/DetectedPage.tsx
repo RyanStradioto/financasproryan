@@ -166,7 +166,7 @@ function SetupPanel() {
             <CopyRow label="Valor (sua chave)" value={token} />
           </li>
           <li className={step}>Em <b>Corpo do conteúdo</b>, tipo <b>text/plain</b>, cole estas 3 linhas:
-            <CopyRow label="Texto" multiline value={'{not_app_package}\n{not_title}\n{notification}'} />
+            <CopyRow label="Texto" multiline value={'{not_app_name}\n{not_title}\n{notification}'} />
           </li>
           <li className={step}>Salve com o nome “FinançasPro”. Nas configurações do Android, deixe o MacroDroid <b>sem restrição de bateria</b>, senão o celular desliga ele.</li>
         </ol>

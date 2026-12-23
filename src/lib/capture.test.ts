@@ -42,6 +42,9 @@ describe('notificações de compra', () => {
 
   it('reconhece o banco sem confundir', () => {
     expect(bankOf('br.com.vr.app')).toBe('VR');
+    expect(bankOf('ws.hanzo.Vrrh')).toBe('VR');
+    expect(bankOf('SuperApp VR')).toBe('VR');
+    expect(bankOf('Meu Alelo')).toBe('Alelo');
     expect(bankOf('com.avrora.tv')).toBe('com.avrora.tv');
   });
 });
