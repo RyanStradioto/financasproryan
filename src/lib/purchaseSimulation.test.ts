@@ -39,6 +39,15 @@ describe('simulatePurchase', () => {
     expect(simulatePurchase({ ...base, total: 1600 }).verdict).toBe('danger');
   });
 
+  it('olha o saldo da conta escolhida antes do mês', () => {
+    expect(simulatePurchase({ ...base, balance: 599.99 })).toMatchObject({ noBalance: true, verdict: 'danger' });
+    expect(simulatePurchase({ ...base, balance: 600 })).toMatchObject({ noBalance: false, verdict: 'ok', balanceAfter: 0 });
+    // Parcelado na conta: hoje sai só a primeira parcela.
+    expect(simulatePurchase({ ...base, installments: 6, balance: 100 }).noBalance).toBe(false);
+    expect(simulatePurchase({ ...base, balance: null }).balanceAfter).toBeNull();
+    expect(simulatePurchase({ ...base, income: 0, balance: 10 }).verdict).toBe('danger');
+  });
+
   it('não inventa números sem renda ou sem jornada', () => {
     const noIncome = simulatePurchase({ ...base, income: 0 });
     expect(noIncome.verdict).toBe('unknown');

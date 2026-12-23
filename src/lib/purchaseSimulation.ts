@@ -32,6 +32,8 @@ export type PurchaseInput = {
   daysInMonth: number;
   /** Dias até o fim do mês, contando hoje. */
   daysLeft: number;
+  /** Saldo da conta que paga agora; null no cartão ou sem conta. */
+  balance?: number | null;
 };
 
 export type PurchaseVerdict = 'ok' | 'warn' | 'danger' | 'unknown';
@@ -54,8 +56,13 @@ export function simulatePurchase(p: PurchaseInput) {
   const leftAfter = leftBefore - perMonth;
   const daysLeft = Math.max(1, p.daysLeft);
 
+  const balanceAfter = p.balance == null ? null : p.balance - perMonth;
+  // Sem saldo hoje não adianta caber no mês.
+  const noBalance = balanceAfter !== null && Math.round(balanceAfter * 100) < 0;
+
   let verdict: PurchaseVerdict = 'unknown';
-  if (hasIncome) {
+  if (noBalance) verdict = 'danger';
+  else if (hasIncome) {
     if (leftAfter < 0) verdict = 'danger';
     else if (perMonth > p.income * 0.3 || leftAfter < p.income * 0.1) verdict = 'warn';
     else verdict = 'ok';
@@ -75,6 +82,8 @@ export function simulatePurchase(p: PurchaseInput) {
     daysBefore: committedDays(p.monthSpent, p.income, p.daysInMonth),
     daysAfter: committedDays(p.monthSpent + perMonth, p.income, p.daysInMonth),
     invested: p.total * Math.pow(1 + REFERENCE_YEARLY_RATE, REFERENCE_YEARS),
+    balanceAfter,
+    noBalance,
     verdict,
   };
 }

@@ -135,6 +135,41 @@ function PersonRow({ value, onChange }: { value: string | null; onChange: (v: st
   );
 }
 
+/** Escolha única de conta ou cartão. */
+export function PaymentPicker({ label, aside, value, onChange, cardsOnly, noCards }: { label: string; aside?: ReactNode; value: Payment | null; onChange: (p: Payment) => void; cardsOnly?: boolean; noCards?: boolean }) {
+  const { data: allAccounts = [] } = useAccounts();
+  const { data: allCards = [] } = useCreditCards();
+  const onCard = value?.kind === 'card';
+  const accounts = cardsOnly ? [] : allAccounts.filter((a) => !a.archived || (!onCard && value?.id === a.id));
+  const cards = noCards ? [] : allCards.filter((c) => !c.archived);
+  return (
+    <Field label={label} aside={aside}>
+      <div className="flex flex-wrap gap-2">
+        {accounts.map((a) => {
+          const on = !onCard && value?.id === a.id;
+          const b = accountBrandFromRow(a);
+          return (
+            <button key={a.id} type="button" aria-pressed={on} onClick={() => onChange({ kind: 'account', id: a.id })} className={cn(chip, 'pl-1', on ? chipOn : chipOff)}>
+              <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full" style={{ background: b.logoUrl ? '#fff' : undefined }}>{b.logoUrl ? <img src={b.logoUrl} alt="" className="h-4 w-[18px] object-contain" /> : <span aria-hidden>{b.icon || a.icon}</span>}</span>
+              {a.name}
+            </button>
+          );
+        })}
+        {cards.map((c) => {
+          const on = onCard && value?.id === c.id;
+          return (
+            <button key={c.id} type="button" aria-pressed={on} onClick={() => onChange({ kind: 'card', id: c.id })} className={cn(chip, 'pl-1', on ? chipOn : chipOff)}>
+              <span className="flex h-7 w-7 items-center justify-center rounded-full text-white" style={{ background: resolveAccountBrand(c.name, c.color).color }}><CreditCard className="h-3.5 w-3.5" /></span>
+              {c.name} {!cardsOnly && <span className="font-normal opacity-70">crédito</span>}
+            </button>
+          );
+        })}
+        {accounts.length + cards.length === 0 && <p className="text-sm text-muted-foreground">Cadastre uma conta para o saldo acompanhar.</p>}
+      </div>
+    </Field>
+  );
+}
+
 type Props = {
   type: EntryType;
   idPrefix: string;
@@ -187,11 +222,7 @@ type Props = {
 export default function EntryForm(p: Props) {
   const income = p.type === 'income';
   const { data: allCategories = [] } = useCategories();
-  const { data: allAccounts = [] } = useAccounts();
-  const { data: allCards = [] } = useCreditCards();
   const { data: expenses = [] } = useExpenses();
-  const accounts = p.cardsOnly ? [] : allAccounts.filter((a) => !a.archived || (p.payment?.kind === 'account' && p.payment.id === a.id));
-  const cards = income ? [] : allCards.filter((c) => !c.archived);
   const [typing, setTyping] = useState(false);
   const [more, setMore] = useState(false);
   const showMore = more || !!p.notes || !!p.attachment;
@@ -256,32 +287,7 @@ export default function EntryForm(p: Props) {
         </div>
 
         <div className="space-y-3 px-4 pb-2.5 sm:space-y-5 sm:border-l sm:border-border/60 sm:px-6 sm:py-5">
-          {p.onPayment && (
-            <Field label={income ? 'Entrou em' : p.cardsOnly ? 'Cartão' : 'Pago com'} aside={p.paymentHint}>
-              <div className="flex flex-wrap gap-2">
-                {accounts.map((a) => {
-                  const on = !onCard && p.payment?.id === a.id;
-                  const b = accountBrandFromRow(a);
-                  return (
-                    <button key={a.id} type="button" aria-pressed={on} onClick={() => p.onPayment?.({ kind: 'account', id: a.id })} className={cn(chip, 'pl-1', on ? chipOn : chipOff)}>
-                      <span className="flex h-7 w-7 items-center justify-center overflow-hidden rounded-full" style={{ background: b.logoUrl ? '#fff' : undefined }}>{b.logoUrl ? <img src={b.logoUrl} alt="" className="h-4 w-[18px] object-contain" /> : <span aria-hidden>{b.icon || a.icon}</span>}</span>
-                      {a.name}
-                    </button>
-                  );
-                })}
-                {cards.map((c) => {
-                  const on = onCard && p.payment?.id === c.id;
-                  return (
-                    <button key={c.id} type="button" aria-pressed={on} onClick={() => p.onPayment?.({ kind: 'card', id: c.id })} className={cn(chip, 'pl-1', on ? chipOn : chipOff)}>
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full text-white" style={{ background: resolveAccountBrand(c.name, c.color).color }}><CreditCard className="h-3.5 w-3.5" /></span>
-                      {c.name} {!p.cardsOnly && <span className="font-normal opacity-70">crédito</span>}
-                    </button>
-                  );
-                })}
-                {accounts.length + cards.length === 0 && <p className="text-sm text-muted-foreground">Cadastre uma conta para o saldo acompanhar.</p>}
-              </div>
-            </Field>
-          )}
+          {p.onPayment && <PaymentPicker label={income ? 'Entrou em' : p.cardsOnly ? 'Cartão' : 'Pago com'} aside={p.paymentHint} value={p.payment} onChange={p.onPayment} cardsOnly={p.cardsOnly} noCards={income} />}
 
           <div>
             <Rows>

@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useCategories, useAccounts, useAddIncome, useAddExpense, useAddExpenseBatch, useRecentDescriptions } from '@/hooks/useFinanceData';
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
@@ -325,6 +325,7 @@ export default function TransactionDialog({ type: initialType, children, default
   const saving = addIncome.isPending || addExpense.isPending || addExpenseBatch.isPending || addCCTx.isPending;
   const card = payWithCard ? cards?.find(c => c.id === selectedCardId) : undefined;
   const typed = parseMasked(amount);
+  const payment = useMemo<Payment | null>(() => (payWithCard ? (selectedCardId ? { kind: 'card', id: selectedCardId } : null) : accountId ? { kind: 'account', id: accountId } : null), [payWithCard, selectedCardId, accountId]);
 
   // Resumo do que vai ser criado quando há parcelas.
   const start = parseInt(startInstallment) || 1;
@@ -343,25 +344,22 @@ export default function TransactionDialog({ type: initialType, children, default
         )}
       </DialogTrigger>}
       {simulating ? (
-        <DialogContent className="max-h-[92dvh] overflow-y-auto">
-          <DialogHeader className="mb-3">
-            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-              <button type="button" onClick={closeSimulation} aria-label="Ir para o lançamento" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted">
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-              Simular compra
-            </DialogTitle>
-          </DialogHeader>
+        <DialogContent className={entryDialogClass}>
+          <EntryHeader>
+            <button type="button" onClick={closeSimulation} aria-label="Ir para o lançamento" className="-ml-2.5 flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <DialogTitle className="ml-1 text-base font-semibold">Simular compra</DialogTitle>
+          </EntryHeader>
           <PurchaseSimulator
             amount={amount}
             onAmountChange={handleAmountChange}
             total={typed}
-            description={description}
-            onDescriptionChange={(v) => { setDescription(v); suggestFor(v); }}
             installments={installments}
             onInstallmentsChange={setInstallments}
-            payWithCard={payWithCard}
-            onPayWithCardChange={(v) => { payTouched.current = true; setPayWithCard(v); setSelectedCardId(''); }}
+            payment={payment}
+            onPayment={pickPayment}
+            cardsOnly={!!onRefund}
             onBuy={closeSimulation}
             onSkip={skipPurchase}
           />
@@ -394,7 +392,7 @@ export default function TransactionDialog({ type: initialType, children, default
             onCategory={(v) => pickCategory(v || (suggestion ? categoryId : '__none__')) /* tocar na sugerida confirma, não desmarca */}
             categoryHint={suggestion && `Sugerida: ${suggestion}`}
             categoryLoading={aiSuggesting}
-            payment={payWithCard ? (selectedCardId ? { kind: 'card', id: selectedCardId } : null) : accountId ? { kind: 'account', id: accountId } : null}
+            payment={payment}
             onPayment={pickPayment}
             cardsOnly={!!onRefund}
             paymentHint={card && <>Fatura de {getMonthLabel(calcBillMonth(date, Number(card.closing_day))).toLowerCase()}</>}
