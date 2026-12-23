@@ -18,6 +18,7 @@ import {
   MessageSquarePlus,
   Inbox,
   Bell,
+  ScanLine,
   Target,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -42,6 +43,7 @@ const moreLinks = [
   { to: '/investimentos', icon: PiggyBank, label: 'Investimentos' },
   { to: '/insights', icon: Lightbulb, label: 'Insights' },
   { to: '/relatorio', icon: FileText, label: 'Relatório' },
+  { to: '/detectadas', icon: ScanLine, label: 'Detectadas' },
   { to: '/importar', icon: Upload, label: 'Importar' },
   { to: '/feedback', icon: MessageSquarePlus, label: 'Feedback' },
   { to: '/lixeira', icon: Trash2, label: 'Lixeira' },

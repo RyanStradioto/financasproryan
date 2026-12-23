@@ -16,6 +16,7 @@ import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, Trend
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { useCategorizer } from '@/hooks/useCategorizer';
+import DetectedBanner from '@/components/finance/DetectedBanner';
 import CategorizeDialog from '@/components/finance/CategorizeDialog';
 import MobileTxRow from '@/components/finance/MobileTxRow';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -547,6 +548,7 @@ export default function ExpensesPage() {
         </div>
       </div>
 
+      <DetectedBanner />
       <CategorizeDialog />
 
       {/* Filter Bar */}

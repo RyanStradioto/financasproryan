@@ -161,6 +161,75 @@ export type Database = {
         }
         Relationships: []
       }
+      capture_tokens: {
+        Row: {
+          created_at: string
+          last_used_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          last_used_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_used_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      detected_transactions: {
+        Row: {
+          amount: number | null
+          bank: string
+          card_final: string | null
+          created_at: string
+          dedupe_key: string
+          id: string
+          installments: number
+          kind: string
+          merchant: string | null
+          occurred_at: string
+          raw_text: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          bank: string
+          card_final?: string | null
+          created_at?: string
+          dedupe_key: string
+          id?: string
+          installments?: number
+          kind: string
+          merchant?: string | null
+          occurred_at?: string
+          raw_text?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          bank?: string
+          card_final?: string | null
+          created_at?: string
+          dedupe_key?: string
+          id?: string
+          installments?: number
+          kind?: string
+          merchant?: string | null
+          occurred_at?: string
+          raw_text?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       category_account_budgets: {
         Row: {
           account_id: string

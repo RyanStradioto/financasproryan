@@ -7,6 +7,7 @@ import { useInvestments, useAddInvestmentTransaction } from '@/hooks/useInvestme
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
 import { useClassificationRules } from '@/hooks/useClassification';
 import { useCategorizer } from '@/hooks/useCategorizer';
+import { localDate, useApprovedDetected } from '@/hooks/useDetected';
 import {
   parseFile, bradescoStatementToRows,
   type ParsedRow, type RowType,
@@ -98,11 +99,20 @@ export default function ImportPage() {
     return keys;
   }, [existingExpenses, existingIncome]);
 
+  // Compras confirmadas pela notificação: no extrato o nome muda, então
+  // comparamos valor e data (com um dia de folga).
+  const { data: approvedDetected = [] } = useApprovedDetected();
+  const capturedKeys = useMemo(() => new Set(approvedDetected.flatMap((d) => {
+    const base = Date.parse(localDate(d.occurred_at));
+    return [-1, 0, 1].map((n) => `${new Date(base + n * 86_400_000).toISOString().slice(0, 10)}|${Number(d.amount).toFixed(2)}`);
+  })), [approvedDetected]);
+
   // Mark duplicates
   const markRows = useCallback((parsed: ParsedRow[]): ParsedRow[] => {
     return parsed.map(row => {
       const key = dedupeKey(row.date, row.description, row.amount);
-      const isDuplicate = existingKeys.has(key);
+      const captured = row.type === 'expense' && capturedKeys.has(`${row.date}|${Math.abs(row.amount).toFixed(2)}`);
+      const isDuplicate = existingKeys.has(key) || captured;
       // Seu histórico vale mais que a lista genérica de palavras-chave.
       const mine = row.type === 'expense' ? suggest(row.description) : null;
       return {
@@ -110,11 +120,11 @@ export default function ImportPage() {
         categoryId: mine && (mine.source !== 'keyword' || !row.categoryId) ? mine.categoryId : row.categoryId,
         isDuplicate,
         selected: !isDuplicate,
-        classificationReason: isDuplicate ? '⚠️ Já importado no mesmo período' : row.classificationReason,
+        classificationReason: captured ? 'Já lançada pela notificação do banco' : isDuplicate ? '⚠️ Já importado no mesmo período' : row.classificationReason,
         confidence: isDuplicate ? 'low' : row.confidence,
       };
     });
-  }, [existingKeys, suggest]);
+  }, [existingKeys, capturedKeys, suggest]);
 
   const handleForceImport = useCallback(() => {
     setForceImport(true);

@@ -26,6 +26,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 7,
+    version: 'Compras detectadas',
+    date: '2026-12-23',
+    items: [
+      { icon: '📲', title: 'Compras pela notificação do banco', desc: 'No Android, o app detecta a compra e você só confirma. Configure em Detectadas.' },
+    ],
+  },
+  {
     id: 6,
     version: 'Metas e avisos',
     date: '2026-12-23',

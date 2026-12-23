@@ -5,7 +5,8 @@ import {
   FileText, Trash2, Eye, EyeOff, MessageSquarePlus, Inbox,
   PanelLeftClose, PanelLeftOpen, ChevronsLeft,
 } from 'lucide-react';
-import { Bell, Target } from 'lucide-react';
+import { Bell, ScanLine, Target } from 'lucide-react';
+import { useDetected } from '@/hooks/useDetected';
 import { useAlerts } from '@/hooks/useAlerts';
 import type { SidebarMode } from './AppLayout';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,6 +39,7 @@ const toolLinks: LinkItem[] = [
   { to: '/calendario', icon: CalendarDays, label: 'Calendário' },
   { to: '/relatorio', icon: FileText, label: 'Relatório' },
   { to: '/insights', icon: Brain, label: 'Insights IA' },
+  { to: '/detectadas', icon: ScanLine, label: 'Detectadas' },
   { to: '/importar', icon: Upload, label: 'Importar' },
   { to: '/feedback', icon: MessageSquarePlus, label: 'Feedback' },
   { to: '/lixeira', icon: Trash2, label: 'Lixeira' },
@@ -64,10 +66,11 @@ export default function AppSidebar({ mode, onCollapse, onExpand, onHide }: AppSi
   const trashCount = useTrashCount();
   const feedbackUnread = useFeedbackUnreadCount();
   const alertCount = useAlerts().length;
+  const detectedCount = useDetected().data?.length ?? 0;
 
   const renderLink = ({ to, icon: Icon, label }: LinkItem) => {
     const active = isLinkActive(location.pathname, to);
-    const badge = to === '/lixeira' ? trashCount : to === '/feedback' ? feedbackUnread : to === '/avisos' ? alertCount : 0;
+    const badge = to === '/lixeira' ? trashCount : to === '/feedback' ? feedbackUnread : to === '/avisos' ? alertCount : to === '/detectadas' ? detectedCount : 0;
     return (
       <NavLink
         key={to}
