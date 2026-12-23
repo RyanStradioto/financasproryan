@@ -710,14 +710,19 @@
   /* ── Valores em dinheiro ─────────────────────────── */
   .currency {
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.015em;
+    font-kerning: none;
   }
 
-  /* Número de destaque: figuras proporcionais e espaçamento fechado */
+  .tabular-nums {
+    font-kerning: none;
+  }
+
+  /* Número de destaque: figuras proporcionais, sem apertar os dígitos */
   .display-number {
     font-weight: 500;
     font-variant-numeric: normal;
-    letter-spacing: -0.03em;
+    letter-spacing: 0;
+    font-kerning: none; /* a Geist encosta o 7 no ponto e na vírgula */
     line-height: 1;
   }
 
