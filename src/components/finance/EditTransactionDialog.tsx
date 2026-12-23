@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from 'react';
+﻿import { useCategorizer } from '@/hooks/useCategorizer';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -43,6 +44,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
   const updateIncome = useUpdateIncome();
   const updateExpense = useUpdateExpense();
   const deleteExpense = useDeleteExpense();
+  const { learn } = useCategorizer();
   const addCreditCardTransaction = useAddCreditCardTransaction();
   const deleteCCTransaction = useDeleteCCTransaction();
   const { upload, uploading } = useFileUpload();
@@ -113,6 +115,8 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction 
       toast.error('Valor invalido');
       return;
     }
+
+    if (transaction.type === 'expense' && categoryId !== ((transaction as Expense).category_id || '')) learn(description, categoryId);
 
     try {
       const baseData = {

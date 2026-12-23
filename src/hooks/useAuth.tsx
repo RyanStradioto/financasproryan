@@ -1,5 +1,6 @@
 import { useState, useEffect, createContext, useContext } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { disablePush } from './usePush';
 import type { User, Session } from '@supabase/supabase-js';
 
 type AuthContext = {
@@ -80,6 +81,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const signOut = async () => {
+    // Senão este aparelho continuaria recebendo os avisos da conta que saiu.
+    await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
     await supabase.auth.signOut();
     sessionStorage.removeItem(RECOVERY_KEY);
     setIsRecoveryMode(false);

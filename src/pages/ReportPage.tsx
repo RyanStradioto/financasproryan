@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from 'react';
 import { useIncome, useExpenses, useCategories, useAccounts } from '@/hooks/useFinanceData';
 import { useCreditCardTransactions, useCreditCards } from '@/hooks/useCreditCards';
-import { formatCurrency, formatDate, getMonthLabel } from '@/lib/format';
+import { formatCurrency, formatDate, getMonthLabel, getStatusLabel } from '@/lib/format';
 import { resolveAccountBrand } from '@/lib/accountBrand';
 import { isNeutralTransfer } from '@/lib/investmentMarker';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
@@ -15,6 +15,10 @@ import {
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { chartAnimates } from '@/components/ui/chart-kit';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
+import { FileSpreadsheet } from 'lucide-react';
+import { downloadExcel } from '@/lib/exportExcel';
+import { buildTransferFlows, flowKey, netTransfer } from '@/lib/accountFlow';
 import CashflowBars from '@/components/dashboard/CashflowBars';
 import type jsPDFType from 'jspdf';
 
@@ -245,6 +249,8 @@ export default function ReportPage() {
     })),
   ].sort((a, b) => b.amount - a.amount).slice(0, 10);
 
+  // Transferência não é ganho nem gasto, mas muda o que ficou em cada conta.
+  const transferFlows = buildTransferFlows(allIncome, allExpenses);
   const accountBreakdown = accounts
     .map(acc => {
       const accIncome = incomeInRange.filter(i => i.account_id === acc.id && i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
@@ -252,16 +258,18 @@ export default function ReportPage() {
       const accCardExpense = ccTransactionsInRange
         .filter((tx) => cardAccountId.get(tx.credit_card_id) === acc.id)
         .reduce((s, tx) => s + Number(tx.amount), 0);
+      const transfer = monthsInRange.reduce((s, m) => s + netTransfer(transferFlows.get(flowKey(acc.id, m))), 0);
       return {
         id: acc.id,
         icon: acc.icon,
         name: acc.name,
         income: accIncome,
         expense: accExpense + accCardExpense,
-        balance: accIncome - accExpense - accCardExpense,
+        transfer,
+        balance: accIncome - accExpense - accCardExpense + transfer,
       };
     })
-    .filter(a => a.income > 0 || a.expense > 0)
+    .filter(a => a.income > 0 || a.expense > 0 || a.transfer !== 0)
     .sort((a, b) => (b.income + b.expense) - (a.income + a.expense));
 
   // Best & worst month
@@ -273,6 +281,31 @@ export default function ReportPage() {
   const periodLabel = startMonth === endMonth
     ? getMonthLabel(startMonth)
     : `${getMonthLabel(startMonth)} — ${getMonthLabel(endMonth)}`;
+
+  const [exporting, setExporting] = useState(false);
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const nameOf = <T extends { id: string; name: string }>(list: T[], id?: string | null) => list.find((x) => x.id === id)?.name ?? '';
+      await downloadExcel({
+        period: periodLabel,
+        accountName: selectedAccount ? selectedAccount.name : 'Todas as contas',
+        summary: { income: totalIncome, expenses: totalExpenses, balance, savingsRate },
+        rows: [
+          ...incomeInRange.map((i) => ({ date: i.date, type: 'Receita' as const, description: i.description || 'Receita', category: '', account: nameOf(accounts, i.account_id), payment: 'Conta', status: getStatusLabel(i.status), amount: Number(i.amount) })),
+          ...expensesInRange.map((e) => ({ date: e.date, type: 'Despesa' as const, description: e.description || 'Despesa', category: nameOf(categories, e.category_id), account: nameOf(accounts, e.account_id), payment: 'Conta', status: getStatusLabel(e.status), amount: Number(e.amount) })),
+          ...ccTransactionsInRange.map((t) => ({ date: t.date, type: 'Despesa' as const, description: t.description || 'Compra', category: nameOf(categories, t.category_id), account: '', payment: `Cartão ${nameOf(creditCards, t.credit_card_id)}`.trim(), status: t.paid ? 'Paga' : 'Em aberto', amount: Number(t.amount) })),
+        ],
+        categories: catBreakdown.map((c) => ({ name: c.name, value: c.value, budget: Number(categories.find((x) => x.name === c.name)?.monthly_budget) || 0 })),
+        accounts: accountBreakdown,
+        months: monthlyTrend.map((m) => ({ month: m.month, income: m.receitas, expenses: m.despesas })),
+      }, `relatorio_${startMonth}${startMonth !== endMonth ? `_a_${endMonth}` : ''}.xlsx`);
+      toast.success('Planilha pronta');
+    } catch (e) {
+      console.error('Exportar Excel:', e);
+      toast.error('Não consegui gerar a planilha. Tente de novo.');
+    } finally { setExporting(false); }
+  };
 
   const handleExportPDF = async () => {
     // Carrega jsPDF sob demanda — tira ~180KB do bundle de quem nunca exporta.
@@ -419,7 +452,7 @@ export default function ReportPage() {
             <div className="min-w-0">
               <h1 className="text-2xl font-semibold sm:text-[28px]">Relatório Financeiro</h1>
               <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
-                Resumo detalhado e exportável em PDF
+                Resumo detalhado e exportável em Excel e PDF
               </p>
             </div>
           </div>
@@ -503,11 +536,10 @@ export default function ReportPage() {
             Gerar Relatório
           </Button>
           {generated && (
-            <Button onClick={handleExportPDF} variant="outline" className="h-10 rounded-xl gap-2 border-info/30 text-info hover:bg-info/10">
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Exportar PDF</span>
-              <span className="sm:hidden">PDF</span>
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={handleExportExcel} disabled={exporting} variant="outline" className="h-10 rounded-xl"><FileSpreadsheet /> Excel</Button>
+              <Button onClick={handleExportPDF} variant="outline" className="h-10 rounded-xl"><Download /> PDF</Button>
+            </div>
           )}
         </div>
       </div>
@@ -865,6 +897,12 @@ export default function ReportPage() {
                         </span>
                         <span className="text-xs font-semibold text-expense currency tabular-nums whitespace-nowrap">{fmt(acc.expense)}</span>
                       </div>
+                      {acc.transfer !== 0 && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-muted-foreground">Transferências</span>
+                          <span className="text-xs font-semibold tabular-nums whitespace-nowrap">{acc.transfer > 0 ? '+ ' : '− '}{fmt(Math.abs(acc.transfer))}</span>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
                         <span className="text-xs font-semibold text-muted-foreground">Saldo</span>
                         <span className={cn('text-sm font-semibold currency tabular-nums whitespace-nowrap', acc.balance >= 0 ? 'text-income' : 'text-expense')}>{fmt(acc.balance)}</span>

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useCategories, useAccounts, useAddIncome, useAddExpense, useAddExpenseBatch, useRecentDescriptions } from '@/hooks/useFinanceData';
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
+import { useCategorizer } from '@/hooks/useCategorizer';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { calcBillMonth } from '@/lib/format';
@@ -45,6 +46,9 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
   const [aiSuggesting, setAiSuggesting] = useState(false);
   const [payWithCard, setPayWithCard] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState('');
+  const [suggestion, setSuggestion] = useState('');
+  const pickedByUser = useRef(false);
+  const categorizer = useCategorizer();
   const aiDebounce = useRef<ReturnType<typeof setTimeout>>();
 
   const { data: categories } = useCategories();
@@ -70,35 +74,45 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     setAmount(num.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   };
 
-  const suggestCategory = useCallback((desc: string) => {
-    if (!desc || desc.length < 3 || type !== 'expense') return;
+  // Sugere pela sua própria história; a IA do servidor só entra se nada bater.
+  const suggestFor = (desc: string) => {
+    if (type !== 'expense') return;
     if (aiDebounce.current) clearTimeout(aiDebounce.current);
+    if (pickedByUser.current) return;
+    const local = desc.trim().length >= 3 ? categorizer.suggest(desc) : null;
+    setCategoryId(local?.categoryId ?? '');
+    setSuggestion(local?.reason ?? '');
+    if (local || desc.trim().length < 3) return;
     aiDebounce.current = setTimeout(async () => {
       const cats = categories?.filter(c => !c.archived);
-      if (!cats || cats.length === 0) return;
+      if (!cats?.length) return;
       setAiSuggesting(true);
       try {
         const { data } = await supabase.functions.invoke('suggest-category', {
-          body: {
-            description: desc,
-            categories: cats.map(c => ({ id: c.id, name: c.name, icon: c.icon })),
-          },
+          body: { description: desc, categories: cats.map(c => ({ id: c.id, name: c.name, icon: c.icon })) },
         });
-        if (data?.category_id && !categoryId) {
+        if (data?.category_id && !pickedByUser.current) {
           setCategoryId(data.category_id);
-          const cat = cats.find(c => c.id === data.category_id);
-          if (cat) toast.info(`IA sugeriu: ${cat.icon} ${cat.name}`, { duration: 2000 });
+          setSuggestion('sugerida pela IA');
         }
-      } catch { /* silent */ }
+      } catch { /* sem IA: a pessoa escolhe */ }
       finally { setAiSuggesting(false); }
     }, 800);
-  }, [categories, categoryId, type]);
+  };
+
+  const pickCategory = (v: string) => {
+    pickedByUser.current = true;
+    setCategoryId(v === '__none__' ? '' : v);
+    setSuggestion('');
+  };
 
   const reset = () => {
     setDate(new Date().toISOString().split('T')[0]);
     setDescription('');
     setAmount('');
     setCategoryId('');
+    setSuggestion('');
+    pickedByUser.current = false;
     setAccountId('');
     setStatus('concluido');
     setNotes('');
@@ -167,6 +181,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     const numInstallments = parseInt(installments) || 1;
 
     try {
+      const learn = () => { if (type === 'expense' && pickedByUser.current) categorizer.learn(description, categoryId); };
       // ── Pagar com cartão de crédito ──────────────────────────────────
       if (payWithCard && type === 'expense') {
         if (!selectedCardId) { toast.error('Selecione um cartão'); return; }
@@ -187,6 +202,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
         toast.success(numInstallments > 1
           ? `${numInstallments} parcelas lançadas na fatura! 💳`
           : 'Compra lançada na fatura! 💳');
+        learn();
         reset();
         setOpen(false);
         return;
@@ -226,6 +242,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
         });
         await addExpenseBatch.mutateAsync(items);
         toast.success(`${remaining} parcelas criadas! (${start}/${numInstallments} a ${numInstallments}/${numInstallments})`);
+        learn();
         reset();
         setOpen(false);
         return;
@@ -243,6 +260,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
         });
       }
       toast.success(type === 'income' ? 'Receita adicionada!' : 'Despesa adicionada!');
+      learn();
       reset();
       setOpen(false);
     } catch (err) {
@@ -293,7 +311,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
             onAmountChange={handleAmountChange}
             total={parseMasked(amount)}
             description={description}
-            onDescriptionChange={setDescription}
+            onDescriptionChange={(v) => { setDescription(v); suggestFor(v); }}
             installments={installments}
             onInstallmentsChange={setInstallments}
             payWithCard={payWithCard}
@@ -442,7 +460,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
             <Input
               placeholder="Descreva a transação..."
               value={description}
-              onChange={(e) => { setDescription(e.target.value); setShowSuggestions(true); suggestCategory(e.target.value); }}
+              onChange={(e) => { setDescription(e.target.value); setShowSuggestions(true); suggestFor(e.target.value); }}
               onFocus={() => setShowSuggestions(true)}
               onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
               autoComplete="off"
@@ -456,7 +474,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
                     key={i}
                     type="button"
                     className="w-full text-left px-4 py-3 text-sm hover:bg-muted active:bg-muted transition-colors border-b border-border/40 last:border-0"
-                    onMouseDown={() => { setDescription(s); setShowSuggestions(false); }}
+                    onMouseDown={() => { setDescription(s); setShowSuggestions(false); suggestFor(s); }}
                   >
                     {s}
                   </button>
@@ -473,7 +491,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
                   {aiSuggesting && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
                   {!aiSuggesting && categoryId && <Sparkles className="w-3 h-3 text-primary" />}
                 </Label>
-                <Select value={categoryId} onValueChange={(v) => setCategoryId(v === '__none__' ? '' : v)}>
+                <Select value={categoryId} onValueChange={pickCategory}>
                   <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar categoria..." /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">Sem categoria</SelectItem>
@@ -482,6 +500,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
                     ))}
                   </SelectContent>
                 </Select>
+                {suggestion && <p className="text-xs text-muted-foreground">Sugerida: {suggestion}</p>}
               </div>
 
 

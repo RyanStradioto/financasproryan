@@ -15,6 +15,8 @@ import EditTransactionDialog from '@/components/finance/EditTransactionDialog';
 import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, TrendingDown, Receipt, SlidersHorizontal, Check, ArrowUp, ArrowDown, CreditCard, Landmark, List, LayoutGrid, GripVertical, Calculator } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
+import { useCategorizer } from '@/hooks/useCategorizer';
+import CategorizeDialog from '@/components/finance/CategorizeDialog';
 import MobileTxRow from '@/components/finance/MobileTxRow';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -161,8 +163,12 @@ export default function ExpensesPage() {
     catch { toast.error('Erro ao atualizar data'); }
   };
 
+  const { learn } = useCategorizer();
   const handleCategoryChange = async (id: string, category_id: string | null) => {
-    try { await updateExpense.mutateAsync({ id, category_id: category_id ?? undefined }); }
+    try {
+      await updateExpense.mutateAsync({ id, category_id });
+      learn(expenses.find(e => e.id === id)?.description, category_id);
+    }
     catch { toast.error('Erro ao atualizar categoria'); }
   };
 
@@ -540,6 +546,8 @@ export default function ExpensesPage() {
           </div>
         </div>
       </div>
+
+      <CategorizeDialog />
 
       {/* Filter Bar */}
       <div className="rounded-2xl border border-border/60 bg-card/50 p-3">

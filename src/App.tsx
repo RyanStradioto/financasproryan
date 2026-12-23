@@ -24,6 +24,8 @@ const InvestmentsPage = lazy(() => import("./pages/InvestmentsPage"));
 const CreditCardsPage = lazy(() => import("./pages/CreditCardsPage"));
 const ReportPage      = lazy(() => import("./pages/ReportPage"));
 const TrashPage       = lazy(() => import("./pages/TrashPage"));
+const GoalsPage       = lazy(() => import("./pages/GoalsPage"));
+const AlertsPage      = lazy(() => import("./pages/AlertsPage"));
 const FeedbackPage    = lazy(() => import("./pages/FeedbackPage"));
 const AdminFeedbackPage = lazy(() => import("./pages/AdminFeedbackPage"));
 const NotFound        = lazy(() => import("./pages/NotFound"));
@@ -106,6 +108,8 @@ function ProtectedRoutes() {
             <Route path="/investimentos" element={<InvestmentsPage />} />
             <Route path="/cartoes"      element={<CreditCardsPage />} />
             <Route path="/relatorio"    element={<ReportPage />} />
+            <Route path="/metas"        element={<GoalsPage />} />
+            <Route path="/avisos"       element={<AlertsPage />} />
             <Route path="/feedback"     element={<FeedbackPage />} />
             <Route path="/admin/feedback" element={<AdminFeedbackPage />} />
             <Route path="/lixeira"      element={<TrashPage />} />

@@ -5,6 +5,8 @@ import {
   FileText, Trash2, Eye, EyeOff, MessageSquarePlus, Inbox,
   PanelLeftClose, PanelLeftOpen, ChevronsLeft,
 } from 'lucide-react';
+import { Bell, Target } from 'lucide-react';
+import { useAlerts } from '@/hooks/useAlerts';
 import type { SidebarMode } from './AppLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { useTheme } from '@/hooks/useTheme';
@@ -26,6 +28,8 @@ const mainLinks: LinkItem[] = [
   { to: '/despesas', icon: TrendingDown, label: 'Despesas' },
   { to: '/investimentos', icon: BarChart3, label: 'Investimentos' },
   { to: '/cartoes', icon: CreditCard, label: 'Cartões' },
+  { to: '/metas', icon: Target, label: 'Metas' },
+  { to: '/avisos', icon: Bell, label: 'Avisos' },
 ];
 
 const toolLinks: LinkItem[] = [
@@ -59,10 +63,11 @@ export default function AppSidebar({ mode, onCollapse, onExpand, onHide }: AppSi
   const location = useLocation();
   const trashCount = useTrashCount();
   const feedbackUnread = useFeedbackUnreadCount();
+  const alertCount = useAlerts().length;
 
   const renderLink = ({ to, icon: Icon, label }: LinkItem) => {
     const active = isLinkActive(location.pathname, to);
-    const badge = to === '/lixeira' ? trashCount : to === '/feedback' ? feedbackUnread : 0;
+    const badge = to === '/lixeira' ? trashCount : to === '/feedback' ? feedbackUnread : to === '/avisos' ? alertCount : 0;
     return (
       <NavLink
         key={to}

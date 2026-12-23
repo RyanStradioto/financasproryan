@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.monthly-summary]
 verify_jwt = false
+
+[functions.push-alerts]
+verify_jwt = false

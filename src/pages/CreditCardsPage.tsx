@@ -27,6 +27,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
+import { useCategorizer } from '@/hooks/useCategorizer';
 import { TiltCard } from '@/components/ui/tilt-card';
 import CreditCardVisual, { cardSurface } from '@/components/finance/CreditCardVisual';
 import { useCategories, useAccounts } from '@/hooks/useFinanceData';
@@ -106,6 +107,7 @@ type TxFilter = 'all' | 'pending' | 'paid' | 'installments' | 'uncategorized';
 
 export default function CreditCardsPage() {
   const { data: profile } = useProfile();
+  const categorizer = useCategorizer();
   const { maskCurrency } = useSensitiveData();
   const fmt = (v: number) => maskCurrency(formatCurrency(v));
   const [billMonth, setBillMonth] = useState(getMonthYear());
@@ -173,6 +175,7 @@ export default function CreditCardsPage() {
   const [defaultAcctBump, setDefaultAcctBump] = useState(0);
   const queryClientCC = useQueryClient();
 
+  const [cardCatPicked, setCardCatPicked] = useState(false);
   const [newTx, setNewTx] = useState({
     description: '',
     amount: '',
@@ -621,6 +624,8 @@ export default function CreditCardsPage() {
           installments: parseInt(newTx.installments) || 1,
           notes: newTx.notes || undefined,
         });
+        if (cardCatPicked) categorizer.learn(newTx.description, newTx.category_id);
+        setCardCatPicked(false);
         const n = parseInt(newTx.installments);
         toast.success(n > 1 ? `${n}x lançado! Primeira fatura: ${newTxBillLabel}` : `Lançado na fatura de ${newTxBillLabel}!`);
       }
@@ -785,7 +790,7 @@ export default function CreditCardsPage() {
             <span aria-hidden>·</span>
             <select
               value={t.category_id ?? ''}
-              onChange={(e) => updateTx.mutate({ id: t.id, category_id: e.target.value || null })}
+              onChange={(e) => { const c = e.target.value || null; updateTx.mutate({ id: t.id, category_id: c }, { onSuccess: () => categorizer.learn(t.description, c) }); }}
               aria-label={`Categoria de ${t.description}`}
               className="!text-xs min-w-0 max-w-[180px] cursor-pointer truncate rounded-md bg-transparent py-0.5 outline-none hover:text-foreground"
             >
@@ -1426,7 +1431,7 @@ export default function CreditCardsPage() {
               </>
             ) : (
               <>
-                <div><Label>Descrição</Label><Input placeholder="Ex: iFood, Academia..." value={newTx.description} onChange={(e) => setNewTx((p) => ({ ...p, description: e.target.value }))} /></div>
+                <div><Label>Descrição</Label><Input placeholder="Ex: iFood, Academia..." value={newTx.description} onChange={(e) => { const description = e.target.value; setNewTx((p) => ({ ...p, description, category_id: cardCatPicked ? p.category_id : categorizer.suggest(description)?.categoryId ?? '' })); }} /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div><Label>Valor total (R$)</Label><Input type="number" placeholder="0,00" value={newTx.amount} onChange={(e) => setNewTx((p) => ({ ...p, amount: e.target.value }))} /></div>
                   <div>
@@ -1460,10 +1465,10 @@ export default function CreditCardsPage() {
 
             <div>
               <Label>Categoria</Label>
-              <Select value={newTx.category_id || '__auto__'} onValueChange={(v) => setNewTx((p) => ({ ...p, category_id: v === '__auto__' ? '' : v }))}>
+              <Select value={newTx.category_id || '__auto__'} onValueChange={(v) => { setCardCatPicked(v !== '__auto__'); setNewTx((p) => ({ ...p, category_id: v === '__auto__' ? '' : v })); }}>
                 <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__auto__">Auto (recomendado)</SelectItem>
+                  <SelectItem value="__auto__">Sem categoria</SelectItem>
                   {activeCategories.map((c) => <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>)}
                 </SelectContent>
               </Select>

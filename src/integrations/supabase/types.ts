@@ -89,6 +89,78 @@ export type Database = {
         }
         Relationships: []
       }
+      alert_prefs: {
+        Row: {
+          bill_days: number
+          bills: boolean
+          budget: boolean
+          budget_pct: number
+          pending: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bill_days?: number
+          bills?: boolean
+          budget?: boolean
+          budget_pct?: number
+          pending?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bill_days?: number
+          bills?: boolean
+          budget?: boolean
+          budget_pct?: number
+          pending?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      goals: {
+        Row: {
+          archived: boolean
+          created_at: string
+          icon: string
+          id: string
+          investment_id: string | null
+          name: string
+          saved_amount: number
+          target_amount: number
+          target_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          icon?: string
+          id?: string
+          investment_id?: string | null
+          name: string
+          saved_amount?: number
+          target_amount: number
+          target_date?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          icon?: string
+          id?: string
+          investment_id?: string | null
+          name?: string
+          saved_amount?: number
+          target_amount?: number
+          target_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       category_account_budgets: {
         Row: {
           account_id: string

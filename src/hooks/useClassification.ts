@@ -75,6 +75,8 @@ export function classifyDescription(
 
   // 1. User-defined rules (highest priority)
   for (const rule of userRules) {
+    // Regra de gasto só ensina a CATEGORIA: dinheiro entrando continua sendo receita.
+    if (rule.type === 'expense' && amount > 0) continue;
     const kw = rule.keyword.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (lower.includes(kw)) {
       return {

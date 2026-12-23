@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, ArrowDownRight, ArrowLeftRight, Calculator, ChevronRight, CreditCard, Flame, AlertTriangle, Landmark, Plus, ShieldCheck } from 'lucide-react';
 import { useIncome, useExpenses, useAccounts, useCategoryAccountBudgets, type Income, type Expense } from '@/hooks/useFinanceData';
 import { useNetWorth } from '@/hooks/useInvestments';
+import { useGoals } from '@/hooks/useGoals';
 import { useCCTransactionsForMonth, useCreditCards, useCreditCardTransactions } from '@/hooks/useCreditCards';
 import { getMonthYear, formatCurrency, formatDate, getStatusColor, getStatusLabel } from '@/lib/format';
 import MonthSelector from '@/components/finance/MonthSelector';
@@ -99,6 +100,7 @@ export default function Dashboard() {
   const setTab = (t: string) => setParams(t === 'resumo' ? {} : { aba: t }, { replace: true });
   const [analyticsAccountId, setAnalyticsAccountId] = useState<string | null>(null);
   const { data: profile } = useProfile();
+  const { goals } = useGoals();
   
   // Previous month string (for MoM comparisons)
   const prevMonth = useMemo(() => {
@@ -1306,6 +1308,23 @@ export default function Dashboard() {
                   })}
                 </ul>
               </Panel>
+
+              {goals.length > 0 && (
+                <Panel title="Metas" action={more('Ver todas', '/metas')}>
+                  <ul className="space-y-4">
+                    {goals.slice(0, 3).map((g) => (
+                      <li key={g.id}>
+                        <div className="mb-1.5 flex justify-between gap-3 text-sm">
+                          <span className="truncate">{g.icon} {g.name}</span>
+                          <span className="shrink-0 font-medium tabular-nums">{g.plan.pct.toFixed(0)}%</span>
+                        </div>
+                        <div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${g.plan.pct}%` }} /></div>
+                        <p className="mt-1.5 text-xs text-muted-foreground">{g.plan.done ? 'Meta alcançada' : g.plan.perMonth !== null ? `Guarde ${fmt(g.plan.perMonth)} por mês` : `Faltam ${fmt(g.plan.remaining)}`}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
 
               <Panel title="Investimentos" action={more('Gerenciar', '/investimentos')}>
                 {investCount === 0 ? (

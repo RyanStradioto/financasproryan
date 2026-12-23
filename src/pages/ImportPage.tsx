@@ -6,6 +6,7 @@ import { useCategories, useAddExpenseBatch, useAddIncome, useExpenses, useIncome
 import { useInvestments, useAddInvestmentTransaction } from '@/hooks/useInvestments';
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
 import { useClassificationRules } from '@/hooks/useClassification';
+import { useCategorizer } from '@/hooks/useCategorizer';
 import {
   parseFile, bradescoStatementToRows,
   type ParsedRow, type RowType,
@@ -79,6 +80,7 @@ export default function ImportPage() {
   const { data: investments = [] } = useInvestments();
   const { data: creditCards = [] } = useCreditCards();
   const { data: classificationRules = [] } = useClassificationRules();
+  const { suggest } = useCategorizer();
   const { data: existingExpenses = [] } = useExpenses();
   const { data: existingIncome = [] } = useIncomeData();
   const addExpenseBatch = useAddExpenseBatch();
@@ -101,15 +103,18 @@ export default function ImportPage() {
     return parsed.map(row => {
       const key = dedupeKey(row.date, row.description, row.amount);
       const isDuplicate = existingKeys.has(key);
+      // Seu histórico vale mais que a lista genérica de palavras-chave.
+      const mine = row.type === 'expense' ? suggest(row.description) : null;
       return {
         ...row,
+        categoryId: mine && (mine.source !== 'keyword' || !row.categoryId) ? mine.categoryId : row.categoryId,
         isDuplicate,
         selected: !isDuplicate,
         classificationReason: isDuplicate ? '⚠️ Já importado no mesmo período' : row.classificationReason,
         confidence: isDuplicate ? 'low' : row.confidence,
       };
     });
-  }, [existingKeys]);
+  }, [existingKeys, suggest]);
 
   const handleForceImport = useCallback(() => {
     setForceImport(true);

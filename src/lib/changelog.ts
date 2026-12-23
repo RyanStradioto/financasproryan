@@ -26,6 +26,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 6,
+    version: 'Metas e avisos',
+    date: '2026-12-23',
+    items: [
+      { icon: '🎯', title: 'Metas', desc: 'Diga quanto quer juntar e até quando. O app mostra quanto guardar por mês.' },
+      { icon: '🔔', title: 'Avisos no celular', desc: 'Fatura vencendo, conta pendente e categoria perto do limite. Ative em Avisos.' },
+      { icon: '🧠', title: 'Categorias que aprendem', desc: 'O app sugere pela sua história e lembra quando você corrige.' },
+      { icon: '📗', title: 'Relatório em Excel', desc: 'Baixe tudo em planilha, com lançamentos, categorias, contas e mês a mês.' },
+    ],
+  },
+  {
     id: 5,
     version: 'Novo visual',
     date: '2026-12-23',

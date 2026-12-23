@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAccounts, useAddIncome, useAddExpense } from '@/hooks/useFinanceData';
+import { useCategorizer } from '@/hooks/useCategorizer';
 import { useInvestments, useAddInvestmentTransaction } from '@/hooks/useInvestments';
 import { formatCurrency } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -38,6 +39,7 @@ export default function NubankImporter() {
   const { data: investments = [] } = useInvestments();
   const addIncome = useAddIncome();
   const addExpense = useAddExpense();
+  const { suggest } = useCategorizer();
   const addInvestmentTx = useAddInvestmentTransaction();
 
   const [parsedFiles, setParsedFiles] = useState<ParsedFile[]>([]);
@@ -204,7 +206,6 @@ export default function NubankImporter() {
           account_id: effectiveAccountId,
           status: 'concluido',
           notes: noteTag,
-          is_recurring: false,
         });
         break;
 
@@ -218,6 +219,7 @@ export default function NubankImporter() {
           description: desc.slice(0, 80) || t.rawType,
           amount: t.amount,
           account_id: effectiveAccountId,
+          category_id: suggest(desc)?.categoryId ?? null,
           status: 'concluido',
           notes: noteTag,
           is_recurring: false,

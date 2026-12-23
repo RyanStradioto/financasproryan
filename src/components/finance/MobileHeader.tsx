@@ -1,4 +1,6 @@
-import { Wallet, Moon, Sun, Download, Share, PlusSquare, Smartphone, Eye, EyeOff } from 'lucide-react';
+import { Bell, Wallet, Moon, Sun, Download, Share, PlusSquare, Smartphone, Eye, EyeOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useAlerts } from '@/hooks/useAlerts';
 import { useTheme } from '@/hooks/useTheme';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -14,6 +16,7 @@ type BeforeInstallPromptEvent = Event & {
 export default function MobileHeader() {
   const { theme, toggleTheme } = useTheme();
   const { isVisible, toggleVisibility } = useSensitiveData();
+  const alertCount = useAlerts().length;
   const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
   const [canInstall, setCanInstall] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
@@ -88,6 +91,10 @@ export default function MobileHeader() {
           <span className="font-semibold text-sm tracking-tight truncate">FinançasPro</span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Link to="/avisos" aria-label={alertCount ? `Avisos, ${alertCount} agora` : 'Avisos'} className="relative w-10 h-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted">
+            <Bell className="w-5 h-5" />
+            {alertCount > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none text-primary-foreground">{alertCount > 9 ? '9+' : alertCount}</span>}
+          </Link>
           <button
             onClick={toggleVisibility}
             className="w-10 h-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
