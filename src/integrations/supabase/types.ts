@@ -119,6 +119,87 @@ export type Database = {
         }
         Relationships: []
       }
+      recurring_rules: {
+        Row: {
+          account_id: string | null
+          active: boolean
+          amount: number
+          auto_pay: boolean
+          category_id: string | null
+          created_at: string
+          credit_card_id: string | null
+          day: number
+          description: string
+          id: string
+          start_month: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          active?: boolean
+          amount: number
+          auto_pay?: boolean
+          category_id?: string | null
+          created_at?: string
+          credit_card_id?: string | null
+          day: number
+          description: string
+          id?: string
+          start_month: string
+          type: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          account_id?: string | null
+          active?: boolean
+          amount?: number
+          auto_pay?: boolean
+          category_id?: string | null
+          created_at?: string
+          credit_card_id?: string | null
+          day?: number
+          description?: string
+          id?: string
+          start_month?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      recurring_runs: {
+        Row: {
+          card_tx_id: string | null
+          created_at: string
+          expense_id: string | null
+          income_id: string | null
+          month: string
+          rule_id: string
+          user_id: string
+        }
+        Insert: {
+          card_tx_id?: string | null
+          created_at?: string
+          expense_id?: string | null
+          income_id?: string | null
+          month: string
+          rule_id: string
+          user_id: string
+        }
+        Update: {
+          card_tx_id?: string | null
+          created_at?: string
+          expense_id?: string | null
+          income_id?: string | null
+          month?: string
+          rule_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       goals: {
         Row: {
           archived: boolean
@@ -837,7 +918,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      recurring_sync: { Args: never; Returns: number }
     }
     Enums: {
       [_ in never]: never

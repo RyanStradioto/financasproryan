@@ -9,6 +9,8 @@ import { useCategorizer } from '@/hooks/useCategorizer';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { calcBillMonth, getMonthLabel } from '@/lib/format';
+import { shiftMonth } from '@/lib/cardAnalysis';
+import { useSaveRule } from '@/hooks/useRecurring';
 import { toast } from 'sonner';
 import { Plus, Loader2, Calculator, ArrowLeft } from 'lucide-react';
 import PurchaseSimulator from '@/components/finance/PurchaseSimulator';
@@ -53,6 +55,8 @@ export default function TransactionDialog({ type: initialType, children, default
   const [status, setStatus] = useState('concluido');
   const [notes, setNotes] = useState('');
   const [owner, setOwner] = useState<string | null>(null);
+  const [monthly, setMonthly] = useState(false);
+  const saveRule = useSaveRule();
   const [attachmentUrl, setAttachmentUrl] = useState<string | null>(null);
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
   const [installments, setInstallments] = useState('1');
@@ -126,6 +130,7 @@ export default function TransactionDialog({ type: initialType, children, default
     setStatus('concluido');
     setNotes('');
     setOwner(null);
+    setMonthly(false);
     setAttachmentUrl(null);
     setAttachmentName(null);
     setInstallments('1');
@@ -224,6 +229,18 @@ export default function TransactionDialog({ type: initialType, children, default
       try { if (pay) localStorage.setItem(lastPayKey(type), JSON.stringify(pay)); } catch { /* sem armazenamento */ }
     };
 
+    // Este mês já entra agora; a repetição começa no próximo.
+    const repeat = async () => {
+      if (!monthly || numInstallments > 1 || owner !== null) return;
+      try {
+        await saveRule.mutateAsync({ form: {
+          type, description: (description.trim() || (type === 'income' ? 'Receita' : 'Despesa')).slice(0, 80), amount: numAmount, day: Number(date.slice(8, 10)),
+          category_id: type === 'expense' ? categoryId || null : null, account_id: payWithCard ? null : accountId || null, credit_card_id: payWithCard ? selectedCardId : null,
+          auto_pay: false, start_month: `${shiftMonth(date.slice(0, 7), 1)}-01`,
+        } });
+      } catch { toast.error('Foi lançado, mas não consegui repetir todo mês', { description: 'Cadastre em Contas fixas.' }); }
+    };
+
     try {
       const learn = () => { if (type === 'expense' && pickedByUser.current) categorizer.learn(description, categoryId); };
       // ── Pagar com cartão de crédito ──────────────────────────────────
@@ -248,6 +265,7 @@ export default function TransactionDialog({ type: initialType, children, default
           : 'Compra lançada na fatura! 💳');
         learn();
         remember();
+        await repeat();
         reset();
         setOpen(false);
         return;
@@ -308,6 +326,7 @@ export default function TransactionDialog({ type: initialType, children, default
       toast.success(type === 'income' ? 'Receita adicionada!' : 'Despesa adicionada!');
       learn();
       remember();
+      await repeat();
       reset();
       setOpen(false);
     } catch (err) {
@@ -403,8 +422,11 @@ export default function TransactionDialog({ type: initialType, children, default
             installments={isIncome ? null : installments}
             onInstallments={(v) => { setInstallments(v); if (start > (parseInt(v) || 1)) setStartInstallment('1'); }}
             startInstallment={payWithCard ? null : startInstallment}
+            allowMonthly={owner === null}
+            monthly={monthly && owner === null}
+            onMonthly={setMonthly}
             onStartInstallment={setStartInstallment}
-            installmentInfo={installmentInfo}
+            installmentInfo={monthly && owner === null ? `Vai se repetir todo dia ${Number(date.slice(8, 10)) || 1}, a partir do mês que vem.` : installmentInfo}
             owner={isIncome ? undefined : owner}
             onOwner={setOwner}
             notes={notes}

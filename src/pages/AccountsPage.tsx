@@ -7,8 +7,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogT
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Plus, Landmark, TrendingUp, TrendingDown, Wallet, Info, Pencil, Trash2, ChevronDown, ChevronUp, AlertTriangle, Search } from 'lucide-react';
+import { Plus, Landmark, Scale, Pencil, Trash2, ChevronDown, ChevronUp, AlertTriangle, Search } from 'lucide-react';
 import { toast } from 'sonner';
+import ReconcileDialog from '@/components/finance/ReconcileDialog';
 import { accountBrandFromRow, getAccountBrandPresets, resolveAccountBrand } from '@/lib/accountBrand';
 
 export default function AccountsPage() {
@@ -104,6 +105,7 @@ export default function AccountsPage() {
     }
   };
 
+  const [reconciling, setReconciling] = useState<typeof accounts[0] | null>(null);
   const activeAccounts = accounts.filter(a => !a.archived);
 
   const totalIncomeAll = income.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
@@ -150,7 +152,7 @@ export default function AccountsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold sm:text-[28px]">Contas</h1>
-          <p className="text-sm text-muted-foreground">Gerencie suas contas e visualize o fluxo geral</p>
+          <p className="text-sm text-muted-foreground">Quanto tem em cada uma, e se bate com o banco</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -224,7 +226,7 @@ export default function AccountsPage() {
               <Label>Saldo Inicial (R$)</Label>
               <Input value={editInitialBalance} onChange={e => setEditInitialBalance(e.target.value)} placeholder="0,00" className="font-mono" />
               <p className="text-xs text-muted-foreground mt-1">
-                💡 Ajuste este valor para corrigir o saldo acumulado exibido na Dashboard. Se o saldo está mais alto do que deveria, diminua este número.
+                Quanto havia na conta antes do primeiro lançamento. Para corrigir o saldo de hoje, use “Conferir com o banco”.
               </p>
             </div>
             <Button type="submit" className="w-full" disabled={updateAccount.isPending}>Salvar Alterações</Button>
@@ -254,115 +256,37 @@ export default function AccountsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* ── Card de Saldo Global ── */}
-      <div className="rounded-2xl bg-card border border-border p-5">
-        <div className="flex flex-wrap items-center gap-2 mb-4">
-          <Wallet className="w-5 h-5 text-primary" />
-          <h2 className="font-semibold text-sm">Fluxo Geral de Caixa</h2>
-          <span className="w-full text-xs text-muted-foreground flex items-center gap-1 sm:ml-auto sm:w-auto">
-            <Info className="w-3 h-3" /> Todas as transações (com e sem conta vinculada)
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-          <div className="flex items-center justify-between sm:block sm:text-center">
-            <div className="flex items-center gap-1.5 sm:justify-center text-income sm:mb-1">
-              <TrendingUp className="w-4 h-4" />
-              <span className="text-xs font-medium">Receitas pagas</span>
-            </div>
-            <p className="currency font-semibold text-lg">{fmt(totalIncomeAll)}</p>
-          </div>
-          <div className="flex items-center justify-between sm:block sm:text-center">
-            <div className="flex items-center gap-1.5 sm:justify-center text-expense sm:mb-1">
-              <TrendingDown className="w-4 h-4" />
-              <span className="text-xs font-medium">Despesas pagas</span>
-            </div>
-            <p className="currency font-semibold text-lg">{fmt(totalExpensesAll)}</p>
-          </div>
-          <div className="flex items-center justify-between sm:block sm:text-center">
-            <div className="flex items-center gap-1.5 sm:justify-center text-foreground sm:mb-1">
-              <Wallet className="w-4 h-4" />
-              <span className="text-xs font-medium">Saldo atual</span>
-            </div>
-            <p className={`currency font-semibold text-lg ${globalBalance >= 0 ? '' : 'text-expense'}`}>
-              {fmt(globalBalance)}
-            </p>
-          </div>
-        </div>
-        {activeAccounts.length > 0 && (
-          <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
-            Inclui saldo inicial total de {fmt(totalInitialBalance)} das {activeAccounts.length} conta(s) cadastrada(s)
-          </p>
-        )}
-      </div>
-
-      {/* ── Contas individuais ── */}
       {activeAccounts.length > 0 && (
         <>
-          <div className="flex items-center gap-2">
-            <h2 className="font-semibold text-sm">Contas Cadastradas</h2>
-            <span className="ml-1 hidden text-xs text-muted-foreground sm:inline">— transações vinculadas a cada conta</span>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <p className="text-sm text-muted-foreground">Saldo em todas as contas</p>
+            <p className={`display-number mt-1.5 text-[38px] font-medium sm:text-[44px] ${globalBalance >= 0 ? '' : 'text-expense'}`}>{fmt(globalBalance)}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Desde o começo: {fmt(totalIncomeAll)} entraram e {fmt(totalExpensesAll)} saíram{totalInitialBalance !== 0 && `, com saldo inicial de ${fmt(totalInitialBalance)}`}.</p>
+          </section>
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {activeAccounts.map(acc => {
               const brand = accountBrandFromRow(acc);
               const accIncome = income.filter(i => i.account_id === acc.id && i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
               const accExpenses = allExpenses.filter(e => e.account_id === acc.id && e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
               const currentBalance = diagData?.byAccount?.[acc.id] ?? Number(acc.initial_balance) + accIncome - accExpenses;
-
               return (
-                <div key={acc.id} className="stat-card relative group">
-                  <div className="absolute top-3 right-3 flex gap-1.5">
-                    <button
-                      onClick={() => openEdit(acc)}
-                      className="p-2 rounded-lg bg-muted/50 text-muted-foreground transition-all hover:bg-muted hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100"
-                      title="Editar conta"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setConfirmDeleteAcc(acc)}
-                      className="p-2 rounded-lg bg-muted/50 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100"
-                      title="Excluir conta"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                <section key={acc.id} className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full" style={{ background: brand.logoUrl ? '#fff' : undefined }}>{brand.logoUrl ? <img src={brand.logoUrl} alt="" className="h-5 w-6 object-contain" /> : <span className="text-xl" aria-hidden>{brand.icon}</span>}</span>
+                    <h2 className="min-w-0 flex-1 truncate font-semibold">{acc.name}</h2>
+                    <button type="button" onClick={() => openEdit(acc)} aria-label={`Editar ${acc.name}`} title="Editar conta" className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><Pencil className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => setConfirmDeleteAcc(acc)} aria-label={`Excluir ${acc.name}`} title="Excluir conta" className="-mr-2 flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground hover:bg-expense/10 hover:text-expense"><Trash2 className="h-4 w-4" /></button>
                   </div>
-                  <div className="flex items-center gap-2 mb-4 pr-16">
-                    {brand.logoUrl ? (
-                      <img src={brand.logoUrl} alt={acc.name} className="h-8 w-8 rounded-full bg-white object-contain p-1.5" />
-                    ) : (
-                      <span className="text-xl">{brand.icon}</span>
-                    )}
-                    <h3 className="font-semibold truncate">{acc.name}</h3>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Receitas vinculadas</span>
-                      <span className="currency font-medium">{fmt(accIncome)}</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Despesas vinculadas</span>
-                      <span className="currency font-medium">{fmt(accExpenses)}</span>
-                    </div>
-                    <div className="border-t border-border pt-3">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Saldo inicial</span>
-                        <span className="currency">{fmt(Number(acc.initial_balance))}</span>
-                      </div>
-                      <div className="flex justify-between mt-1">
-                        <span className="font-semibold">Saldo</span>
-                        <span className={`currency font-semibold ${currentBalance >= 0 ? '' : 'text-expense'}`}>
-                          {fmt(currentBalance)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                  <p className={`mt-3 text-2xl font-semibold tabular-nums ${currentBalance >= 0 ? '' : 'text-expense'}`}>{fmt(currentBalance)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{fmt(accIncome)} entraram · {fmt(accExpenses)} saíram</p>
+                  <Button variant="secondary" className="mt-4 h-10 w-full rounded-full" onClick={() => setReconciling(acc)}><Scale className="h-4 w-4" /> Conferir com o banco</Button>
+                </section>
               );
             })}
           </div>
         </>
       )}
+      {reconciling && <ReconcileDialog key={reconciling.id} account={reconciling} onClose={() => setReconciling(null)} />}
 
       {activeAccounts.length === 0 && (
         <div className="text-center py-12 text-muted-foreground">
@@ -372,17 +296,17 @@ export default function AccountsPage() {
       )}
 
       {/* ── Diagnóstico de Saldo ─────────────────────────────────────────── */}
-      <div className="rounded-2xl border border-warning/20 bg-warning/10 overflow-hidden">
+      <div className="rounded-2xl border border-border bg-card overflow-hidden">
         <button
-          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-warning/10 transition-colors"
+          className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-muted/50 transition-colors"
           onClick={() => setShowDiag(v => !v)}
         >
           <div className="flex items-center gap-2.5">
-            <Search className="w-4 h-4 text-warning shrink-0" />
+            <Search className="w-4 h-4 text-muted-foreground shrink-0" />
             <div>
               <p className="text-sm font-semibold text-foreground">Diagnóstico de Saldo</p>
               <p className="text-xs text-muted-foreground">
-                Veja exatamente quais lançamentos estão sendo somados no saldo · útil para encontrar duplicatas
+                Todos os lançamentos somados no saldo, para procurar repetidos
               </p>
             </div>
           </div>
@@ -390,7 +314,7 @@ export default function AccountsPage() {
         </button>
 
         {showDiag && (
-          <div className="px-4 pb-4 space-y-4 border-t border-warning/20">
+          <div className="px-4 pb-4 space-y-4 border-t border-border/60">
             {/* Resumo */}
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               {[

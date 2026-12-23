@@ -170,6 +170,38 @@ export function PaymentPicker({ label, aside, value, onChange, cardsOnly, noCard
   );
 }
 
+/** Categorias em fileira no celular e em bloco no computador. */
+export function CategoryPicker({ value, onChange, aside }: { value: string; onChange: (id: string) => void; aside?: ReactNode }) {
+  const { data: allCategories = [] } = useCategories();
+  const { data: expenses = [] } = useExpenses();
+  // As mais usadas vêm primeiro, para quase nunca precisar procurar.
+  const categories = useMemo(() => {
+    const uses = new Map<string, number>();
+    expenses.forEach((e) => { if (e.category_id) uses.set(e.category_id, (uses.get(e.category_id) ?? 0) + 1); });
+    return allCategories.filter((c) => !c.archived || c.id === value).sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0) || a.name.localeCompare(b.name));
+  }, [allCategories, expenses, value]);
+
+  // Categoria sugerida pode estar fora da vista na fileira do celular.
+  const catRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = catRow.current;
+    const el = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (row && el) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
+  }, [value]);
+
+  return (
+    <Field label="Categoria" aside={aside}>
+      <div ref={catRow} className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-40px),transparent)] [scrollbar-width:none] sm:mx-0 sm:max-h-[180px] sm:flex-wrap sm:overflow-y-auto sm:px-0 sm:[mask-image:none]">
+        {categories.map((c) => {
+          const on = value === c.id;
+          return <button key={c.id} type="button" aria-pressed={on} onClick={() => onChange(on ? '' : c.id)} className={cn(chip, on ? chipOn : chipOff)}><span aria-hidden>{c.icon}</span>{c.name}</button>;
+        })}
+        {categories.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não tem categorias.</p>}
+      </div>
+    </Field>
+  );
+}
+
 type Props = {
   type: EntryType;
   idPrefix: string;
@@ -202,6 +234,10 @@ type Props = {
   /** null = não mostra parcelas. */
   installments: string | null;
   onInstallments: (v: string) => void;
+  /** Oferece "Todo mês" (vira conta fixa). */
+  allowMonthly?: boolean;
+  monthly?: boolean;
+  onMonthly?: (v: boolean) => void;
   startInstallment?: string | null;
   onStartInstallment?: (v: string) => void;
   installmentInfo?: ReactNode;
@@ -221,26 +257,9 @@ type Props = {
 /** Formulário de lançamento, usado para criar e para editar. Só desenha: as regras ficam em quem chama. */
 export default function EntryForm(p: Props) {
   const income = p.type === 'income';
-  const { data: allCategories = [] } = useCategories();
-  const { data: expenses = [] } = useExpenses();
   const [typing, setTyping] = useState(false);
   const [more, setMore] = useState(false);
   const showMore = more || !!p.notes || !!p.attachment;
-
-  // As mais usadas vêm primeiro, para quase nunca precisar procurar.
-  const categories = useMemo(() => {
-    const uses = new Map<string, number>();
-    expenses.forEach((e) => { if (e.category_id) uses.set(e.category_id, (uses.get(e.category_id) ?? 0) + 1); });
-    return allCategories.filter((c) => !c.archived || c.id === p.categoryId).sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0) || a.name.localeCompare(b.name));
-  }, [allCategories, expenses, p.categoryId]);
-
-  // Categoria sugerida pode estar fora da vista na fileira do celular.
-  const catRow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const row = catRow.current;
-    const el = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row && el) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
-  }, [p.categoryId]);
 
   const text = p.description.trim().toLowerCase();
   const matches = typing && text.length >= 2 ? (p.descriptionOptions ?? []).filter((d) => d.toLowerCase().includes(text) && d.trim().toLowerCase() !== text).slice(0, 3) : [];
@@ -273,17 +292,7 @@ export default function EntryForm(p: Props) {
             )}
           </div>
 
-          {!income && (
-            <Field label="Categoria" aside={p.categoryLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Procurando sugestão" /> : p.categoryHint}>
-              <div ref={catRow} className="relative -mx-4 flex gap-2 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,#000_16px,#000_calc(100%-40px),transparent)] [scrollbar-width:none] sm:mx-0 sm:max-h-[180px] sm:flex-wrap sm:overflow-y-auto sm:px-0 sm:[mask-image:none]">
-                {categories.map((c) => {
-                  const on = p.categoryId === c.id;
-                  return <button key={c.id} type="button" aria-pressed={on} onClick={() => p.onCategory(on ? '' : c.id)} className={cn(chip, on ? chipOn : chipOff)}><span aria-hidden>{c.icon}</span>{c.name}</button>;
-                })}
-                {categories.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não tem categorias.</p>}
-              </div>
-            </Field>
-          )}
+          {!income && <CategoryPicker value={p.categoryId} onChange={p.onCategory} aside={p.categoryLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Procurando sugestão" /> : p.categoryHint} />}
         </div>
 
         <div className="space-y-3 px-4 pb-2.5 sm:space-y-5 sm:border-l sm:border-border/60 sm:px-6 sm:py-5">
@@ -297,13 +306,15 @@ export default function EntryForm(p: Props) {
                 <PickRow label="Situação" value={p.status} onChange={p.onStatus} options={[{ value: 'concluido', label: income ? 'Recebido' : 'Pago' }, { value: 'pendente', label: 'Pendente' }, { value: 'agendado', label: 'Agendado' }]} />
               )}
               {p.installments !== null && (
-                <PickRow label="Parcelas" value={p.installments} onChange={p.onInstallments}
-                  options={[...new Set([...INSTALLMENT_OPTIONS, total])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: n === 1 ? 'À vista' : `${n}x` }))} />
+                <PickRow label={p.allowMonthly ? 'Parcelas ou repetir' : 'Parcelas'} value={p.monthly ? 'monthly' : p.installments}
+                  onChange={(v) => { p.onMonthly?.(v === 'monthly'); p.onInstallments(v === 'monthly' ? '1' : v); }}
+                  options={[{ value: '1', label: 'À vista' }, ...(p.allowMonthly ? [{ value: 'monthly', label: 'Todo mês' }] : []), ...[...new Set([...INSTALLMENT_OPTIONS, total])].filter((n) => n > 1).sort((a, b) => a - b).map((n) => ({ value: String(n), label: `${n}x` }))]} />
               )}
               {p.installments !== null && p.startInstallment != null && total > 1 && (
                 <PickRow label="Começa na" value={p.startInstallment} onChange={(v) => p.onStartInstallment?.(v)}
                   options={Array.from({ length: total }, (_, i) => ({ value: String(i + 1), label: `${i + 1}ª parcela` }))} />
               )}
+              {p.installments === null && p.allowMonthly && <PickRow label="Repetir" value={p.monthly ? 'monthly' : '1'} onChange={(v) => p.onMonthly?.(v === 'monthly')} options={[{ value: '1', label: 'Só desta vez' }, { value: 'monthly', label: 'Todo mês' }]} />}
               {p.owner !== undefined && p.onOwner && <PersonRow value={p.owner} onChange={p.onOwner} />}
               {p.onNotes && !showMore && (
                 <button type="button" onClick={() => setMore(true)} className={cn('flex h-11 w-full items-center justify-between rounded-b-2xl pl-4 pr-3 text-sm hover:bg-muted/40', focusRing)}>

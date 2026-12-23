@@ -49,11 +49,9 @@ describe('analyzeBill', () => {
 
 describe('analyzeTrend', () => {
   it('deixa a fatura atual fora da média e separa o futuro', () => {
-    const r = analyzeTrend([tx('2026-10', '2026-10-02', 100), tx('2026-11', '2026-11-02', 300), tx('2026-12', '2026-12-02', 900), tx('2027-02', '2026-12-02', 80), tx('2026-12', '2026-12-05', 20, { is_recurring: true, description: 'Netflix' }), tx('2026-11', '2026-11-05', 18, { is_recurring: true, description: 'NETFLIX' })], '2026-12', 6);
+    const r = analyzeTrend([tx('2026-10', '2026-10-02', 100), tx('2026-11', '2026-11-02', 300), tx('2026-12', '2026-12-02', 900), tx('2027-02', '2026-12-02', 80)], '2026-12', 6);
     expect(r.months.map((m) => m.month)).toEqual(['2026-10', '2026-11', '2026-12']);
-    expect(r.average).toBe(209);
+    expect(r.average).toBe(200);
     expect(r.committed).toEqual([{ month: '2027-01', total: 0 }, { month: '2027-02', total: 80 }]);
-    expect(r.subscriptions).toHaveLength(1);
-    expect(r.subscriptions[0].amount).toBe(20);
   });
 });

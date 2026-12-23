@@ -44,7 +44,7 @@ export function billDueDate(billMonth: string, closingDay: Num, dueDay: Num): st
 }
 
 const isCardMirror = (n?: string | null) => /\[(Cartao de credito|Backfill cartao)/i.test(n ?? "");
-const isNeutral = (n?: string | null) => /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO)/.test(n ?? "");
+const isNeutral = (n?: string | null) => /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO|AJUSTE)/.test(n ?? "");
 
 function when(days: number): string {
   if (days === 0) return "vence hoje";

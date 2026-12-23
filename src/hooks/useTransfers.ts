@@ -77,7 +77,7 @@ export function useRecentTransfers(limit = 20) {
           .limit(limit);
         if (soft) q = q.is('deleted_at', null);
         return q;
-      });
+      }, { paginate: false });
       return (rows || []).map((r) => {
         const meta = parseTransfer(r.notes);
         return {

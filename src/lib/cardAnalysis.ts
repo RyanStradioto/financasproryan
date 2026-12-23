@@ -111,14 +111,6 @@ export function analyzeTrend(rows: CardTx[], nowMonth: string, range: number, ah
   });
   const categories = [...cat].map(([id, values]) => ({ id, values, total: values.reduce((s, v) => s + v, 0) })).filter((c) => c.total > 0).sort((x, y) => y.total - x.total);
 
-  const subs = new Map<string, { name: string; category: string | null; amount: number; month: string }>();
-  rows.filter((t) => t.is_recurring && Number(t.amount) > 0 && t.bill_month <= nowMonth).forEach((t) => {
-    const name = (t.description || 'Assinatura').trim();
-    const old = subs.get(name.toLowerCase());
-    if (!old || t.bill_month > old.month) subs.set(name.toLowerCase(), { name, category: t.category_id ?? null, amount: Number(t.amount), month: t.bill_month });
-  });
-  const subscriptions = [...subs.values()].filter((s) => s.month >= shiftMonth(nowMonth, -1)).sort((x, y) => y.amount - x.amount);
-
   const all = rows.filter((t) => t.bill_month > nowMonth);
-  return { months, committed, average, categories, subscriptions, committedTotal: sum(all) };
+  return { months, committed, average, categories, committedTotal: sum(all) };
 }

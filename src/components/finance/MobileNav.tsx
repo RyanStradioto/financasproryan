@@ -20,6 +20,7 @@ import {
   Bell,
   ScanLine,
   Target,
+  CalendarSync,
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -36,6 +37,7 @@ const links = [
 ];
 
 const moreLinks = [
+  { to: '/contas-fixas', icon: CalendarSync, label: 'Contas fixas' },
   { to: '/metas', icon: Target, label: 'Metas' },
   { to: '/a-receber', icon: Users, label: 'A receber' },
   { to: '/avisos', icon: Bell, label: 'Avisos' },

@@ -42,16 +42,46 @@ export function isMissingRelationError(error: PostgrestError | null | undefined,
   );
 }
 
+const PAGE = 500;
+type Pageable<T> = QueryResult<T> & { order?: (column: string) => Pageable<T>; range?: (from: number, to: number) => QueryResult<T> };
+
+/**
+ * Lê em páginas. O Supabase corta a resposta (1.000 linhas por padrão) SEM dar
+ * erro, e aí o saldo sairia errado calado. O `id` desempata a ordem entre páginas.
+ */
+async function readAll<T>(build: () => QueryResult<T>): ReturnType<() => Promise<{ data: T[] | null; error: PostgrestError | null }>> {
+  const first = build() as Pageable<T>;
+  if (typeof first.range !== 'function' || typeof first.order !== 'function') return first;
+  const rows: T[] = [];
+  const seen = new Set<unknown>();
+  for (let from = 0; ; from += PAGE) {
+    const query = from === 0 ? first : (build() as Pageable<T>);
+    const { data, error } = await query.order!('id').range!(from, from + PAGE - 1);
+    if (error) return { data: null, error };
+    for (const row of data ?? []) {
+      // Se algo for lançado durante a leitura, uma linha pode cair em duas páginas.
+      const id = (row as { id?: unknown }).id;
+      if (id !== undefined && seen.has(id)) continue;
+      if (id !== undefined) seen.add(id);
+      rows.push(row);
+    }
+    if ((data?.length ?? 0) < PAGE) return { data: rows, error: null };
+  }
+}
+
+/** `paginate: false` para consultas que já têm o próprio limite. */
 export async function queryWithSoftDeleteFallback<T>(
   runQuery: (supportsSoftDelete: boolean) => QueryResult<T>,
+  { paginate = true }: { paginate?: boolean } = {},
 ) {
-  const primary = await runQuery(true);
+  const read = (soft: boolean) => (paginate ? readAll(() => runQuery(soft)) : runQuery(soft));
+  const primary = await read(true);
   if (!primary.error) return primary.data ?? [];
   if (!isMissingDeletedAtError(primary.error)) throw primary.error;
 
   console.warn('[soft-delete] coluna deleted_at ausente; usando consulta legada');
 
-  const fallback = await runQuery(false);
+  const fallback = await read(false);
   if (fallback.error) throw fallback.error;
   return fallback.data ?? [];
 }

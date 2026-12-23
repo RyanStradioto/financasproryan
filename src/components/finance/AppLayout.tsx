@@ -8,12 +8,14 @@ import WhatsNewDialog from './WhatsNewDialog';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { TutorialProvider } from './AppTutorial';
 import { SensitiveDataProvider } from './SensitiveData';
+import { useRecurringSync } from '@/hooks/useRecurring';
 import { cn } from '@/lib/utils';
 
 export type SidebarMode = 'expanded' | 'rail' | 'hidden';
 const SIDEBAR_MODE_KEY = 'sidebar-mode';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
+  useRecurringSync();
   // Estado da sidebar (só afeta lg+; no mobile o menu é o MobileNav). Persistido
   // para a escolha valer entre telas e reloads.
   const [mode, setMode] = useState<SidebarMode>(() => {

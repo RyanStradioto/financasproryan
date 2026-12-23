@@ -7,6 +7,7 @@ import { CHART, ChartLegend, ChartTip, Panel, axisProps, barCursor, barRadius, c
 import { useSensitiveData } from '@/components/finance/SensitiveData';
 import { useCreditCards, useCreditCardTransactions } from '@/hooks/useCreditCards';
 import { useCategories, useIncome } from '@/hooks/useFinanceData';
+import { useRecurring, type RuleView } from '@/hooks/useRecurring';
 import { analyzeBill, analyzeTrend, shiftMonth } from '@/lib/cardAnalysis';
 import { notNeutralTransfer } from '@/lib/investmentMarker';
 import { formatCurrency, formatDate, getMonthLabel, getMonthYear } from '@/lib/format';
@@ -36,6 +37,7 @@ function Content({ cardId }: { cardId?: string | null }) {
   const { data: allRows = [], isLoading } = useCreditCardTransactions();
   const { data: categories = [] } = useCategories();
   const { data: income = [] } = useIncome();
+  const { rules } = useRecurring();
   const nowMonth = getMonthYear();
 
   const [view, setView] = useState<View>('bill');
@@ -88,7 +90,7 @@ function Content({ cardId }: { cardId?: string | null }) {
           : inCard.length === 0 ? <p className="py-20 text-center text-sm text-muted-foreground">Lance compras neste cartão para ver as análises.</p>
           : view === 'bill'
             ? <BillView key={`${card}-${month}`} rows={mine} everything={inCard} month={month} cards={card === 'all' ? cards : cards.filter((c) => c.id === card)} income={income} cat={cat} fmt={fmt} nowMonth={nowMonth} onMonth={setPicked} />
-            : <TrendView rows={mine} range={range} nowMonth={nowMonth} cat={cat} fmt={fmt} onMonth={(m) => { setPicked(m); setView('bill'); }} />}
+            : <TrendView rules={rules.filter((r) => r.active && r.credit_card_id && (card === 'all' || r.credit_card_id === card))} rows={mine} range={range} nowMonth={nowMonth} cat={cat} fmt={fmt} onMonth={(m) => { setPicked(m); setView('bill'); }} />}
       </div>
     </>
   );
@@ -259,14 +261,15 @@ function BillView({ rows, everything, month, cards, income, cat, fmt, nowMonth, 
 }
 
 // ───────────────────────── Evolução ─────────────────────────
-function TrendView({ rows, range, nowMonth, cat, fmt, onMonth }: { rows: Tx[]; range: number; nowMonth: string; cat: Cat; fmt: Fmt; onMonth: (m: string) => void }) {
+function TrendView({ rules, rows, range, nowMonth, cat, fmt, onMonth }: { rules: RuleView[]; rows: Tx[]; range: number; nowMonth: string; cat: Cat; fmt: Fmt; onMonth: (m: string) => void }) {
   const t = useMemo(() => analyzeTrend(rows, nowMonth, range), [rows, nowMonth, range]);
   const closed = t.months.filter((m) => m.month < nowMonth);
   const max = closed.reduce((a, b) => (b.total > a.total ? b : a), closed[0]);
   const min = closed.reduce((a, b) => (b.total < a.total ? b : a), closed[0]);
   const chart = [...t.months.map((m) => ({ ...m, kind: m.month === nowMonth ? 'now' : 'past' })), ...t.committed.map((m) => ({ ...m, kind: 'next' }))];
   const color = (kind: string) => (kind === 'past' ? CHART.neutral : CHART.primary);
-  const subsTotal = t.subscriptions.reduce((s, x) => s + x.amount, 0);
+  const subs = rules.map((r) => ({ name: r.description, category: r.category_id, amount: r.amount })).sort((a, b) => b.amount - a.amount);
+  const subsTotal = subs.reduce((s, x) => s + x.amount, 0);
 
   return (
     <div className="space-y-3 sm:space-y-4">
@@ -298,7 +301,7 @@ function TrendView({ rows, range, nowMonth, cat, fmt, onMonth }: { rows: Tx[]; r
         </dl>
       </Panel>
 
-      <div className={cn('grid items-start gap-3 sm:gap-4', t.subscriptions.length > 0 && 'lg:grid-cols-[7fr_5fr]')}>
+      <div className={cn('grid items-start gap-3 sm:gap-4', subs.length > 0 && 'lg:grid-cols-[7fr_5fr]')}>
         <Panel title="Categorias mês a mês" subtitle={`De ${monthName(t.months[0]?.month ?? nowMonth)} a ${monthName(nowMonth)}. Cada barra é uma fatura; a colorida é a atual`}>
           <ul className="divide-y divide-border/60">
             {t.categories.slice(0, 8).map((c) => {
@@ -316,10 +319,10 @@ function TrendView({ rows, range, nowMonth, cat, fmt, onMonth }: { rows: Tx[]; r
             })}
           </ul>
         </Panel>
-        {t.subscriptions.length > 0 && (
-          <Panel title="Assinaturas" subtitle={`${fmt(subsTotal)} por mês`}>
+        {subs.length > 0 && (
+          <Panel title="Contas fixas no cartão" subtitle={`${fmt(subsTotal)} por mês`}>
             <ul className="divide-y divide-border/60">
-              {t.subscriptions.map((s) => (
+              {subs.map((s) => (
                 <li key={s.name} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-base" aria-hidden>{cat(s.category ?? '').icon}</span>
                   <span className="min-w-0 flex-1 truncate text-sm font-medium">{s.name}</span>

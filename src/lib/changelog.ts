@@ -26,6 +26,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 9,
+    version: 'Contas fixas e conferência de saldo',
+    date: '2026-12-23',
+    items: [
+      { icon: '🔁', title: 'Contas fixas', desc: 'Cadastre uma vez e o app lança todo mês. Ele já sugere as que achou no seu histórico.' },
+      { icon: '⚖️', title: 'Conferir com o banco', desc: 'Em Contas, digite o saldo do banco e acerte a diferença sem contar como gasto.' },
+    ],
+  },
+  {
     id: 8,
     version: 'Compras de outras pessoas',
     date: '2026-12-23',

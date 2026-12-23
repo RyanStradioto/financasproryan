@@ -89,7 +89,7 @@ function isBillPaymentExpense(notes: unknown): boolean {
 
 /** Investimento, transferência entre contas e compra de outra pessoa: não é gasto nem receita. */
 function isNeutral(row: Record<string, unknown>): boolean {
-  return typeof row.notes === "string" && /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO)/.test(row.notes);
+  return typeof row.notes === "string" && /\[(INVESTIMENTO|TRANSFERENCIA|TERCEIRO|AJUSTE)/.test(row.notes);
 }
 
 function isNormalCashExpense(row: Record<string, unknown>): boolean {
