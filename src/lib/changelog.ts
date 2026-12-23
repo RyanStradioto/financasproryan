@@ -26,6 +26,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 10,
+    version: 'Previsão de saldo',
+    date: '2026-12-23',
+    items: [
+      { icon: '🔮', title: 'Previsão de saldo', desc: 'Veja quanto você deve ter nos próximos três meses e em que dia o saldo fica mais baixo.' },
+    ],
+  },
+  {
     id: 9,
     version: 'Contas fixas e conferência de saldo',
     date: '2026-12-23',

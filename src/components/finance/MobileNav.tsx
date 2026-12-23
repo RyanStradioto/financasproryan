@@ -21,6 +21,7 @@ import {
   ScanLine,
   Target,
   CalendarSync,
+  TrendingUpDown,
   Users,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,7 @@ const links = [
 ];
 
 const moreLinks = [
+  { to: '/previsao', icon: TrendingUpDown, label: 'Previsão' },
   { to: '/contas-fixas', icon: CalendarSync, label: 'Contas fixas' },
   { to: '/metas', icon: Target, label: 'Metas' },
   { to: '/a-receber', icon: Users, label: 'A receber' },

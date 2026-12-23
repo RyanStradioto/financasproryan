@@ -45,6 +45,7 @@ import SpendingPace from '@/components/dashboard/SpendingPace';
 import CashflowBars from '@/components/dashboard/CashflowBars';
 import { CHART, Panel } from '@/components/ui/chart-kit';
 import DetectedBanner from '@/components/finance/DetectedBanner';
+import ForecastBanner from '@/components/finance/ForecastBanner';
 import ReceivableBanner from '@/components/finance/ReceivableBanner';
 import CommittedDaysCard from '@/components/dashboard/CommittedDaysCard';
 import ErrorBoundary from '@/components/ErrorBoundary';
@@ -1134,6 +1135,7 @@ export default function Dashboard() {
 
       <DetectedBanner />
       <ReceivableBanner />
+      {isGlobalView && <ForecastBanner />}
 
       {/* ─── Destaque ─── */}
       <section className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

@@ -5,7 +5,7 @@ import {
   FileText, Trash2, Eye, EyeOff, MessageSquarePlus, Inbox,
   PanelLeftClose, PanelLeftOpen, ChevronsLeft,
 } from 'lucide-react';
-import { Bell, ScanLine, Target, Users, CalendarSync } from 'lucide-react';
+import { Bell, ScanLine, Target, Users, CalendarSync, TrendingUpDown } from 'lucide-react';
 import { useDetected } from '@/hooks/useDetected';
 import { useAlerts } from '@/hooks/useAlerts';
 import type { SidebarMode } from './AppLayout';
@@ -29,6 +29,7 @@ const mainLinks: LinkItem[] = [
   { to: '/despesas', icon: TrendingDown, label: 'Despesas' },
   { to: '/investimentos', icon: BarChart3, label: 'Investimentos' },
   { to: '/cartoes', icon: CreditCard, label: 'Cartões' },
+  { to: '/previsao', icon: TrendingUpDown, label: 'Previsão' },
   { to: '/contas-fixas', icon: CalendarSync, label: 'Contas fixas' },
   { to: '/metas', icon: Target, label: 'Metas' },
   { to: '/a-receber', icon: Users, label: 'A receber' },
