@@ -1,11 +1,7 @@
 ﻿import { useCategorizer } from '@/hooks/useCategorizer';
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useCategories, useAccounts, useUpdateIncome, useUpdateExpense, useDeleteExpense, type Income, type Expense } from '@/hooks/useFinanceData';
 import { useAddCreditCardTransaction, useDeleteCCTransaction, useCreditCards } from '@/hooks/useCreditCards';
 import { useFileUpload } from '@/hooks/useFileUpload';
@@ -13,9 +9,9 @@ import { detectCreditCardExpense, stripCreditCardMarkers, parseStructuredCardMar
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import ThirdPartyField from '@/components/finance/ThirdPartyField';
+import EntryForm, { entryDialogClass } from '@/components/finance/EntryForm';
 import { cleanPersonName, parseThirdParty, stripThirdParty, withThirdParty } from '@/lib/thirdParty';
-import { Paperclip, X, FileText, ExternalLink, Trash2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 
 type Props = {
   open: boolean;
@@ -30,7 +26,6 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
   const [date, setDate] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [amountFocused, setAmountFocused] = useState(false);
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
   const [status, setStatus] = useState('');
@@ -119,7 +114,7 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
     e.preventDefault();
     const numAmount = parseFloat(amount.replace(/\./g, '').replace(',', '.'));
     if (isNaN(numAmount) || numAmount <= 0) {
-      toast.error('Valor invalido');
+      toast.error('Digite o valor');
       return;
     }
 
@@ -221,251 +216,71 @@ export default function EditTransactionDialog({ open, onOpenChange, transaction,
     }
   };
 
+  const type = transaction.type;
+  const isIncome = type === 'income';
+  const isMirror = !isIncome && !!parseStructuredCardMarker(transaction.notes);
+  const onCard = !isIncome && paymentMethod === 'credit_card';
+  const saving = updateIncome.isPending || updateExpense.isPending || deleteExpense.isPending || addCreditCardTransaction.isPending || deleteCCTransaction.isPending;
+  const totalInst = parseInt(installments) || 1;
+  const startInst = parseInt(startInstallment) || 1;
+  const remaining = totalInst - startInst + 1;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-h-[92dvh] overflow-y-auto"
+        className={entryDialogClass}
         onOpenAutoFocus={(e) => { if (window.matchMedia('(pointer: coarse)').matches) e.preventDefault(); }}
       >
-        <DialogHeader className="mb-3">
-          <DialogTitle className="text-base font-semibold flex items-center gap-2">
-            <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-semibold ${
-              transaction.type === 'income' ? 'bg-income' : 'bg-expense'
-            }`}>
-              {transaction.type === 'income' ? '↑' : '↓'}
-            </span>
-            Editar {transaction.type === 'income' ? 'Receita' : 'Despesa'}
-          </DialogTitle>
-          {note && <p className="text-left text-xs text-muted-foreground">{note}</p>}
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-3 pb-2">
-          <div
-            onClick={() => document.getElementById('edit-amount-input')?.focus()}
-            className={`rounded-2xl p-4 cursor-text transition-all ${
-              transaction.type === 'income'
-                ? amountFocused ? 'bg-income/10 border-2 border-income/60' : 'bg-income/8 border border-income/20'
-                : amountFocused ? 'bg-expense/10 border-2 border-expense/60' : 'bg-expense/8 border border-expense/20'
-            }`}
-          >
-            <p className="text-xs font-semibold text-muted-foreground mb-2">Valor</p>
-            <div className="flex items-center gap-2 overflow-hidden">
-              <span className={`text-xl font-semibold shrink-0 ${
-                transaction.type === 'income' ? 'text-income' : 'text-expense'
-              }`}>R$</span>
-              <input
-                id="edit-amount-input"
-                placeholder="0,00"
-                value={amount}
-                onChange={handleAmountChange}
-                onFocus={() => setAmountFocused(true)}
-                onBlur={() => setAmountFocused(false)}
-                required
-                inputMode="decimal"
-                style={{ fontSize: '26px', lineHeight: 1.2, outline: 'none', boxShadow: 'none' }}
-                className={`flex-1 font-mono font-semibold bg-transparent border-none min-w-0 w-0 ${
-                  transaction.type === 'income' ? 'text-income' : 'text-expense'
-                } placeholder:text-muted-foreground/30`}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label className="text-xs font-medium text-muted-foreground">Data</Label>
-              <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required style={{ fontSize: '16px' }} className="h-11" />
-            </div>
-            <div className="space-y-1">
-              <Label className="text-xs font-medium text-muted-foreground">Status</Label>
-              <Select value={status} onValueChange={setStatus}>
-                <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="concluido">Concluído</SelectItem>
-                  <SelectItem value="pendente">Pendente</SelectItem>
-                  <SelectItem value="agendado">Agendado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Descrição</Label>
-            <Input
-              placeholder="Ex.: mercado, aluguel, salário"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              style={{ fontSize: '16px' }}
-              className="h-11"
-            />
-          </div>
-
-          {transaction.type === 'expense' && (
-            <>
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground">Categoria</Label>
-                <Select value={categoryId || '__none__'} onValueChange={(v) => setCategoryId(v === '__none__' ? '' : v)}>
-                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Sem categoria</SelectItem>
-                    {categories?.filter(c => !c.archived).map(c => (
-                      <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground">Forma de pagamento</Label>
-                <Select value={paymentMethod} onValueChange={handlePaymentMethodChange}>
-                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="account">Conta / Débito / PIX</SelectItem>
-                    <SelectItem value="credit_card">Cartão de crédito</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </>
-          )}
-
-          {transaction.type === 'expense' ? (
-            paymentMethod === 'account' ? (
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground">Conta</Label>
-                <Select value={accountId} onValueChange={setAccountId}>
-                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar conta..." /></SelectTrigger>
-                  <SelectContent>
-                    {accounts?.filter(a => !a.archived).map(a => (
-                      <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium text-muted-foreground">Cartão</Label>
-                    <Select value={creditCardId} onValueChange={setCreditCardId}>
-                      <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                      <SelectContent>
-                        {creditCards?.filter(c => !c.archived).map(c => (
-                          <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium text-muted-foreground">Total de parcelas</Label>
-                    <Input
-                      type="number" min={1} max={48}
-                      value={installments}
-                      onChange={(e) => {
-                        setInstallments(e.target.value);
-                        const total = parseInt(e.target.value) || 1;
-                        const cur = parseInt(startInstallment) || 1;
-                        if (cur > total) setStartInstallment(String(total));
-                      }}
-                      className="h-11"
-                    />
-                  </div>
-                </div>
-
-                {/* Qual parcela é essa? */}
-                <div className="rounded-xl border border-border/60 bg-muted/30 p-3 space-y-2">
-                  <Label className="text-xs font-medium text-muted-foreground">Qual parcela é essa?</Label>
-                  <Select value={startInstallment} onValueChange={setStartInstallment}>
-                    <SelectTrigger className="h-11 bg-background" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {Array.from({ length: parseInt(installments) || 1 }, (_, i) => i + 1).map(n => {
-                        const total = parseInt(installments) || 1;
-                        const remaining = total - n + 1;
-                        return (
-                          <SelectItem key={n} value={String(n)}>
-                            {n}ª de {total}
-                            {n > 1 ? ` — ${n - 1} já ${n - 1 === 1 ? 'paga' : 'pagas'}` : ' — início'}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {(() => {
-                    const total = parseInt(installments) || 1;
-                    const start = parseInt(startInstallment) || 1;
-                    const remaining = total - start + 1;
-                    return remaining > 0 ? (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-primary/15 text-primary text-[11px] font-semibold shrink-0">↓</span>
-                        {remaining === 1
-                          ? 'Será criado 1 lançamento no cartão'
-                          : `Serão criados ${remaining} lançamentos (parcelas ${start} a ${total})`}
-                      </p>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-            )
-          ) : (
-            <div className="space-y-1">
-              <Label className="text-xs font-medium text-muted-foreground">Conta</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar conta..." /></SelectTrigger>
-                <SelectContent>
-                  {accounts?.filter(a => !a.archived).map(a => (
-                    <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          {/* No espelho de cartão, quem manda é a compra, editada em Cartões. */}
-          {transaction.type === 'expense' && !parseStructuredCardMarker(transaction.notes) && <ThirdPartyField value={owner} onChange={setOwner} />}
-
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Observações</Label>
-            <Textarea
-              placeholder="Notas adicionais..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              style={{ fontSize: '16px' }}
-              className="resize-none"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Comprovante</Label>
-            {attachmentUrl ? (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/60 border border-border">
-                <FileText className="w-4 h-4 text-primary shrink-0" />
-                <span className="text-sm truncate flex-1">{attachmentName || 'Arquivo'}</span>
-                <a href={attachmentUrl} target="_blank" rel="noopener noreferrer" className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors">
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                <button type="button" onClick={() => { setAttachmentUrl(null); setAttachmentName(null); }} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-border/60 hover:border-primary/40 hover:bg-muted/30 cursor-pointer transition-all active:bg-muted/50">
-                <Paperclip className="w-4 h-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">{uploading ? 'Enviando...' : 'Foto ou PDF do comprovante'}</span>
-                <input type="file" className="hidden" onChange={handleFileUpload} disabled={uploading} accept="image/*,.pdf,.doc,.docx" />
-              </label>
+        <div className="shrink-0 px-4 pb-1 pr-12 sm:border-b sm:border-border/60 sm:px-6 sm:py-4">
+          <DialogTitle className="text-base font-semibold">{isIncome ? 'Editar receita' : 'Editar despesa'}</DialogTitle>
+        </div>
+        <EntryForm
+          type={type}
+          idPrefix="edit"
+          onSubmit={handleSubmit}
+          amountLabel="Valor"
+          amount={amount}
+          onAmount={handleAmountChange}
+          amountExtra={note && <p className="mt-1.5 text-xs text-muted-foreground">{note}</p>}
+          description={description}
+          onDescription={setDescription}
+          categoryId={categoryId}
+          onCategory={setCategoryId}
+          payment={onCard ? (creditCardId ? { kind: 'card', id: creditCardId } : null) : accountId ? { kind: 'account', id: accountId } : null}
+          onPayment={(pay) => {
+            if (pay.kind === 'card') { if (!onCard) handlePaymentMethodChange('credit_card'); setCreditCardId(pay.id); }
+            else { handlePaymentMethodChange('account'); setAccountId(pay.id); }
+          }}
+          paymentHint={onCard && 'Vai para a fatura'}
+          date={date}
+          onDate={setDate}
+          status={status}
+          onStatus={setStatus}
+          installments={onCard ? installments : null}
+          onInstallments={(v) => { setInstallments(v); if (startInst > (parseInt(v) || 1)) setStartInstallment('1'); }}
+          startInstallment={startInstallment}
+          onStartInstallment={setStartInstallment}
+          installmentInfo={totalInst > 1 && (remaining === 1 ? 'Será criado 1 lançamento no cartão' : `Serão criados ${remaining} lançamentos, da parcela ${startInst} à ${totalInst}`)}
+          owner={isIncome || isMirror ? undefined : owner /* no espelho, quem manda é a compra, editada em Cartões */}
+          onOwner={setOwner}
+          notes={notes}
+          onNotes={setNotes}
+          attachment={attachmentUrl ? { url: attachmentUrl, name: attachmentName } : null}
+          onRemoveAttachment={() => { setAttachmentUrl(null); setAttachmentName(null); }}
+          onFile={handleFileUpload}
+          uploading={uploading}
+          footer={<>
+            {onDelete && (
+              <Button type="button" variant="ghost" onClick={onDelete} className="h-12 px-4 text-expense hover:bg-expense/10 hover:text-expense sm:mr-auto sm:h-11">
+                <Trash2 className="h-4 w-4" /> Excluir
+              </Button>
             )}
-          </div>
-
-          <Button type="submit" className="w-full h-12 text-[15px] font-semibold" disabled={updateIncome.isPending || updateExpense.isPending || deleteExpense.isPending || addCreditCardTransaction.isPending}>
-            Salvar alterações
-          </Button>
-          {onDelete && (
-            <Button type="button" variant="ghost" onClick={onDelete} className="h-11 w-full text-expense hover:bg-expense/10 hover:text-expense">
-              <Trash2 className="h-4 w-4" /> Excluir
+            <Button type="submit" className="h-12 flex-1 text-[15px] font-semibold sm:h-11 sm:flex-none sm:px-8" disabled={saving || uploading}>
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />} Salvar
             </Button>
-          )}
-        </form>
+          </>}
+        />
       </DialogContent>
     </Dialog>
   );
 }
-
-

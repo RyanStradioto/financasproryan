@@ -1,3 +1,6 @@
+/** Quantidades de parcela oferecidas nos formulários. */
+export const INSTALLMENT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 36, 48];
+
 /** Dias do mês consumidos por um gasto, dado o que se ganha no mês. */
 export function committedDays(spent: number, income: number, daysInMonth: number): number | null {
   if (!(income > 0)) return null;

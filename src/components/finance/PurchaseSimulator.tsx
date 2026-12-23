@@ -6,11 +6,10 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
 import { usePurchaseContext } from '@/hooks/usePurchaseContext';
-import { REFERENCE_YEARLY_RATE, REFERENCE_YEARS, simulatePurchase } from '@/lib/purchaseSimulation';
+import { AmountField } from '@/components/finance/EntryForm';
+import { INSTALLMENT_OPTIONS, REFERENCE_YEARLY_RATE, REFERENCE_YEARS, simulatePurchase } from '@/lib/purchaseSimulation';
 import { formatCurrency } from '@/lib/format';
 import { cn } from '@/lib/utils';
-
-export const INSTALLMENT_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 24, 36, 48];
 
 type Props = {
   amount: string;
@@ -68,22 +67,7 @@ export default function PurchaseSimulator(props: Props) {
 
   return (
     <div className="space-y-3 pb-2">
-      <div className="rounded-2xl border border-primary/25 bg-primary/[0.07] p-4 focus-within:border-primary/60">
-        <Label htmlFor="sim-amount" className="text-xs font-semibold text-muted-foreground">Quanto custa?</Label>
-        <div className="mt-1.5 flex items-center gap-2">
-          <span className="shrink-0 text-xl font-semibold text-primary">R$</span>
-          <input
-            id="sim-amount"
-            autoFocus
-            inputMode="decimal"
-            placeholder="0,00"
-            value={props.amount}
-            onChange={props.onAmountChange}
-            style={{ fontSize: '26px', lineHeight: 1.2, outline: 'none', boxShadow: 'none' }}
-            className="w-0 min-w-0 flex-1 border-none bg-transparent font-mono font-semibold text-foreground placeholder:text-muted-foreground/30"
-          />
-        </div>
-      </div>
+      <AmountField id="sim-amount" label="Quanto custa?" value={props.amount} onChange={props.onAmountChange} autoFocus />
 
       <div className="space-y-1">
         <Label htmlFor="sim-desc" className="text-xs font-medium text-muted-foreground">O que é? (opcional)</Label>

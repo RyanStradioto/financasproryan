@@ -11,12 +11,12 @@ export default function ThirdPartyField({ value, onChange }: { value: string | n
   const [last, setLast] = useState('');
   const on = value !== null;
   return (
-    <div className="rounded-2xl border border-border bg-muted/20 px-4 py-3">
+    <div className="rounded-xl border border-border px-4 py-2.5">
       <label htmlFor={id} className="flex cursor-pointer items-center gap-2.5">
         <Users className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">É de outra pessoa</span>
-          <span className="block text-xs text-muted-foreground">Fica fora dos seus gastos e vai para A receber</span>
+          <span className="block text-xs text-muted-foreground">Não conta nos seus gastos</span>
         </span>
         <Switch id={id} checked={on} onCheckedChange={(v) => { if (!v) setLast(value ?? ''); onChange(v ? last : null); }} />
       </label>

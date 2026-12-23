@@ -1,25 +1,22 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { useCategories, useAccounts, useAddIncome, useAddExpense, useAddExpenseBatch, useRecentDescriptions } from '@/hooks/useFinanceData';
 import { useCreditCards, useAddCreditCardTransaction } from '@/hooks/useCreditCards';
-import ThirdPartyField from '@/components/finance/ThirdPartyField';
+import EntryForm, { entryDialogClass, localToday, type EntryType, type Payment } from '@/components/finance/EntryForm';
 import { cleanPersonName, withThirdParty } from '@/lib/thirdParty';
 import { useCategorizer } from '@/hooks/useCategorizer';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { supabase } from '@/integrations/supabase/client';
-import { calcBillMonth } from '@/lib/format';
+import { calcBillMonth, getMonthLabel } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { Plus, Paperclip, X, FileText, Sparkles, Loader2, CreditCard, Calculator, ArrowLeft } from 'lucide-react';
-import PurchaseSimulator, { INSTALLMENT_OPTIONS } from '@/components/finance/PurchaseSimulator';
+import { Plus, Loader2, Calculator, ArrowLeft } from 'lucide-react';
+import PurchaseSimulator from '@/components/finance/PurchaseSimulator';
 import { formatCurrency } from '@/lib/format';
 
 type Props = {
-  type: 'income' | 'expense';
+  type: EntryType;
   children?: React.ReactNode;
   defaultAccountId?: string;
   /** Abre direto no simulador de compra (só para despesas). */
@@ -29,13 +26,20 @@ type Props = {
 const parseMasked = (v: string) => parseFloat(v.replace(/\./g, '').replace(',', '.')) || 0;
 const toMasked = (v: number) => (v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
 
-export default function TransactionDialog({ type, children, defaultAccountId, startInSimulation = false }: Props) {
+/** Última conta ou cartão usado, para já vir marcado. */
+const lastPayKey = (t: EntryType) => `entry-last-pay:${t}`;
+const readLastPay = (t: EntryType): Payment | null => {
+  try { return JSON.parse(localStorage.getItem(lastPayKey(t)) ?? 'null'); } catch { return null; }
+};
+
+export default function TransactionDialog({ type: initialType, children, defaultAccountId, startInSimulation = false }: Props) {
+  // Dá para trocar entre despesa e receita sem fechar a janela.
+  const [type, setType] = useState<EntryType>(initialType);
   const [simulating, setSimulating] = useState(false);
   const [open, setOpen] = useState(false);
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(localToday());
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [amountFocused, setAmountFocused] = useState(false);
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
   const [status, setStatus] = useState('concluido');
@@ -45,12 +49,12 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
   const [installments, setInstallments] = useState('1');
   const [startInstallment, setStartInstallment] = useState('1');
-  const [showSuggestions, setShowSuggestions] = useState(false);
   const [aiSuggesting, setAiSuggesting] = useState(false);
   const [payWithCard, setPayWithCard] = useState(false);
   const [selectedCardId, setSelectedCardId] = useState('');
   const [suggestion, setSuggestion] = useState('');
   const pickedByUser = useRef(false);
+  const payTouched = useRef(false);
   const categorizer = useCategorizer();
   const aiDebounce = useRef<ReturnType<typeof setTimeout>>();
 
@@ -63,12 +67,6 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
   const addExpenseBatch = useAddExpenseBatch();
   const addCCTx = useAddCreditCardTransaction();
   const { upload, uploading } = useFileUpload();
-
-  const filteredSuggestions = useMemo(() => {
-    if (!description || description.length < 2) return [];
-    const lower = description.toLowerCase();
-    return recentDescs.filter(d => d.toLowerCase().includes(lower)).slice(0, 5);
-  }, [description, recentDescs]);
 
   const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.target.value.replace(/\D/g, '');
@@ -110,7 +108,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
   };
 
   const reset = () => {
-    setDate(new Date().toISOString().split('T')[0]);
+    setDate(localToday());
     setDescription('');
     setAmount('');
     setCategoryId('');
@@ -140,6 +138,8 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
   const closeSimulation = () => {
     if (amountIsPerInstallment) setAmount(toMasked(parseMasked(amount) / splitCount));
     if (parseInt(startInstallment) > splitCount) setStartInstallment('1');
+    const usable = cards?.filter(c => !c.archived) ?? [];
+    if (payWithCard && !selectedCardId && usable.length === 1) setSelectedCardId(usable[0].id);
     setSimulating(false);
   };
   const skipPurchase = (hours: number | null) => {
@@ -151,18 +151,33 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     setOpen(false);
   };
 
-  useEffect(() => {
-    if (open) setSimulating(startInSimulation && type === 'expense');
-  }, [open, startInSimulation, type]);
+  const applyPayment = (pay: Payment | null) => {
+    setPayWithCard(pay?.kind === 'card');
+    setSelectedCardId(pay?.kind === 'card' ? pay.id : '');
+    setAccountId(pay?.kind === 'account' ? pay.id : '');
+  };
+  const pickPayment = (pay: Payment) => { payTouched.current = true; applyPayment(pay); };
+
+  const switchType = (next: EntryType) => {
+    if (next === type) return;
+    payTouched.current = false;
+    setType(next);
+  };
 
   useEffect(() => {
     if (!open) return;
-    if (defaultAccountId) {
-      setAccountId(defaultAccountId);
-    } else {
-      setAccountId('');
-    }
-  }, [open, defaultAccountId]);
+    payTouched.current = false;
+    setType(initialType);
+    setSimulating(startInSimulation && initialType === 'expense');
+  }, [open, startInSimulation, initialType]);
+
+  // Já marca a conta da tela ou a última usada, sem passar por cima da escolha da pessoa.
+  useEffect(() => {
+    if (!open || payTouched.current) return;
+    const last = readLastPay(type);
+    const valid = last && (last.kind === 'account' ? accounts?.some(a => a.id === last.id && !a.archived) : type === 'expense' && cards?.some(c => c.id === last.id && !c.archived));
+    applyPayment(defaultAccountId ? { kind: 'account', id: defaultAccountId } : valid ? last : null);
+  }, [open, type, defaultAccountId, accounts, cards]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -178,7 +193,8 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     e.preventDefault();
     const numAmount = parseFloat(amount.replace(/\./g, '').replace(',', '.'));
     if (isNaN(numAmount) || numAmount <= 0) {
-      toast.error('Valor inválido');
+      toast.error('Digite o valor');
+      document.getElementById('new-amount')?.focus();
       return;
     }
 
@@ -188,7 +204,17 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     }
     const finalNotes = type === 'expense' ? withThirdParty(notes, owner) : notes || null;
 
-    const numInstallments = parseInt(installments) || 1;
+    if (!date) { toast.error('Escolha a data'); return; }
+    if (!payWithCard && !accountId && accounts?.some(a => !a.archived)) {
+      toast.error(type === 'income' ? 'Escolha em qual conta entrou' : 'Escolha como você pagou');
+      return;
+    }
+
+    const numInstallments = type === 'expense' ? parseInt(installments) || 1 : 1;
+    const remember = () => {
+      const pay: Payment | null = payWithCard ? { kind: 'card', id: selectedCardId } : accountId ? { kind: 'account', id: accountId } : null;
+      try { if (pay) localStorage.setItem(lastPayKey(type), JSON.stringify(pay)); } catch { /* sem armazenamento */ }
+    };
 
     try {
       const learn = () => { if (type === 'expense' && pickedByUser.current) categorizer.learn(description, categoryId); };
@@ -213,6 +239,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
           ? `${numInstallments} parcelas lançadas na fatura! 💳`
           : 'Compra lançada na fatura! 💳');
         learn();
+        remember();
         reset();
         setOpen(false);
         return;
@@ -253,6 +280,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
         await addExpenseBatch.mutateAsync(items);
         toast.success(`${remaining} parcelas criadas! (${start}/${numInstallments} a ${numInstallments}/${numInstallments})`);
         learn();
+        remember();
         reset();
         setOpen(false);
         return;
@@ -271,6 +299,7 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
       }
       toast.success(type === 'income' ? 'Receita adicionada!' : 'Despesa adicionada!');
       learn();
+      remember();
       reset();
       setOpen(false);
     } catch (err) {
@@ -284,365 +313,112 @@ export default function TransactionDialog({ type, children, defaultAccountId, st
     }
   };
 
+  const isIncome = type === 'income';
+  const saving = addIncome.isPending || addExpense.isPending || addExpenseBatch.isPending || addCCTx.isPending;
+  const card = payWithCard ? cards?.find(c => c.id === selectedCardId) : undefined;
+  const typed = parseMasked(amount);
+
+  // Resumo do que vai ser criado quando há parcelas.
+  const start = parseInt(startInstallment) || 1;
+  const installmentInfo = splitCount < 2 || typed <= 0 ? null
+    : payWithCard ? `${splitCount}x de ${formatCurrency(typed / splitCount)} nas próximas faturas`
+    : `${splitCount - start + 1} lançamentos de ${formatCurrency(typed)}, um por mês`;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {children || (
-          <Button size="sm"  className="w-full min-[430px]:w-auto sm:min-w-[170px]" data-tutorial-target={type === 'income' ? 'new-income' : 'new-expense'}>
+          <Button size="sm"  className="w-full min-[430px]:w-auto sm:min-w-[170px]" data-tutorial-target={initialType === 'income' ? 'new-income' : 'new-expense'}>
             <Plus className="w-4 h-4 mr-1" />
-            {type === 'income' ? 'Nova Receita' : 'Nova Despesa'}
+            {initialType === 'income' ? 'Nova Receita' : 'Nova Despesa'}
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto">
-        <DialogHeader className="mb-3">
-          <DialogTitle className="text-base font-semibold flex items-center gap-2">
-            {simulating ? (
-              <>
-                <button type="button" onClick={closeSimulation} aria-label="Ir para o lançamento" className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/20">
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
-                Simular compra
-              </>
-            ) : (
-              <>
-                <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-sm font-semibold ${type === 'income' ? 'bg-income text-income-foreground' : 'bg-expense text-expense-foreground'}`}>
-                  {type === 'income' ? '↑' : '↓'}
-                </span>
-                {type === 'income' ? 'Nova Receita' : 'Nova Despesa'}
-              </>
-            )}
-          </DialogTitle>
-        </DialogHeader>
-
-        {simulating ? (
+      {simulating ? (
+        <DialogContent className="max-h-[92dvh] overflow-y-auto">
+          <DialogHeader className="mb-3">
+            <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+              <button type="button" onClick={closeSimulation} aria-label="Ir para o lançamento" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full transition-colors hover:bg-muted">
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              Simular compra
+            </DialogTitle>
+          </DialogHeader>
           <PurchaseSimulator
             amount={amount}
             onAmountChange={handleAmountChange}
-            total={parseMasked(amount)}
+            total={typed}
             description={description}
             onDescriptionChange={(v) => { setDescription(v); suggestFor(v); }}
             installments={installments}
             onInstallmentsChange={setInstallments}
             payWithCard={payWithCard}
-            onPayWithCardChange={(v) => { setPayWithCard(v); setSelectedCardId(''); }}
+            onPayWithCardChange={(v) => { payTouched.current = true; setPayWithCard(v); setSelectedCardId(''); }}
             onBuy={closeSimulation}
             onSkip={skipPurchase}
           />
-        ) : (
-        <form onSubmit={handleSubmit} className="space-y-3 pb-2">
-
-          {/* Amount — currency masked */}
-          <div
-            onClick={() => document.getElementById('amount-input-' + type)?.focus()}
-            className={`rounded-2xl p-4 cursor-text transition-all ${
-              type === 'income'
-                ? amountFocused ? 'bg-income/10 border-2 border-income/60' : 'bg-income/8 border border-income/20'
-                : amountFocused ? 'bg-expense/10 border-2 border-expense/60' : 'bg-expense/8 border border-expense/20'
-            }`}
-          >
-            <p className="text-xs font-semibold text-muted-foreground mb-2">
-              {payWithCard && type === 'expense' ? 'Valor total da compra' : 'Valor'}
-            </p>
-            <div className="flex items-center gap-2 overflow-hidden">
-              <span className={`text-xl font-semibold shrink-0 ${ type === 'income' ? 'text-income' : 'text-expense'}`}>R$</span>
-              <input
-                id={`amount-input-${type}`}
-                placeholder="0,00"
-                value={amount}
-                onChange={handleAmountChange}
-                onFocus={() => setAmountFocused(true)}
-                onBlur={() => setAmountFocused(false)}
-                required
-                inputMode="decimal"
-                style={{ fontSize: '26px', lineHeight: 1.2, outline: 'none', boxShadow: 'none' }}
-                className={`flex-1 font-mono font-semibold bg-transparent border-none min-w-0 w-0 ${
-                  type === 'income' ? 'text-income' : 'text-expense'
-                } placeholder:text-muted-foreground/30`}
-              />
-            </div>
-          </div>
-
-          {/* Description */}
-          <div className="space-y-1 relative">
-            <Label className="text-xs font-medium text-muted-foreground">Descrição</Label>
-            <Input
-              placeholder="Ex.: mercado, aluguel, salário"
-              value={description}
-              onChange={(e) => { setDescription(e.target.value); setShowSuggestions(true); suggestFor(e.target.value); }}
-              onFocus={() => setShowSuggestions(true)}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-              autoComplete="off"
-              style={{ fontSize: '16px' }}
-              className="h-11"
-            />
-            {showSuggestions && filteredSuggestions.length > 0 && (
-              <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
-                {filteredSuggestions.map((s, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    className="w-full text-left px-4 py-3 text-sm hover:bg-muted active:bg-muted transition-colors border-b border-border/40 last:border-0"
-                    onMouseDown={() => { setDescription(s); setShowSuggestions(false); suggestFor(s); }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {type === 'expense' && (
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-                  Categoria
-                  {aiSuggesting && <Loader2 className="w-3 h-3 animate-spin text-primary" />}
-                  {!aiSuggesting && categoryId && <Sparkles className="w-3 h-3 text-primary" />}
-                </Label>
-                <Select value={categoryId} onValueChange={pickCategory}>
-                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar categoria..." /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none__">Sem categoria</SelectItem>
-                    {categories?.filter(c => !c.archived).map(c => (
-                      <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {suggestion && <p className="text-xs text-muted-foreground">Sugerida: {suggestion}</p>}
-              </div>
-          )}
-
-          {type === 'expense' && (
-            <button
-              type="button"
-              onClick={openSimulation}
-              className="flex w-full items-center gap-2.5 rounded-2xl border border-primary/25 bg-primary/[0.06] px-4 py-3 text-left transition-colors hover:bg-primary/10"
-            >
-              <Calculator className="h-4 w-4 shrink-0 text-primary" />
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold">Simular antes de comprar</span>
-                <span className="hidden text-xs text-muted-foreground sm:block">Veja quantas horas de trabalho isso custa</span>
-              </span>
-            </button>
-          )}
-
-          {/* Pay with credit card toggle (expenses only) */}
-          {type === 'expense' && (
-            <button
-              type="button"
-              onClick={() => { setPayWithCard(v => !v); setSelectedCardId(''); }}
-              className={`w-full flex items-center justify-between rounded-2xl border px-4 py-3 transition-all ${
-                payWithCard
-                  ? 'border-primary/40 bg-primary/8 text-foreground'
-                  : 'border-border bg-muted/20 text-muted-foreground hover:border-primary/20 hover:bg-muted/30'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <CreditCard className={`w-4 h-4 shrink-0 ${payWithCard ? 'text-primary' : ''}`} />
-                <span className="text-sm font-medium">Pagar com cartão de crédito</span>
-              </div>
-              {/* Toggle pill */}
-              <div className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${payWithCard ? 'bg-primary' : 'bg-muted-foreground/25'}`}>
-                <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${payWithCard ? 'left-4' : 'left-0.5'}`} />
-              </div>
-            </button>
-          )}
-
-          {/* Card selector + bill month preview (when paying with CC) */}
-          {payWithCard && type === 'expense' && (
-            <div className="space-y-2">
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground">Cartão</Label>
-                <Select value={selectedCardId} onValueChange={setSelectedCardId}>
-                  <SelectTrigger className="h-11" style={{ fontSize: '14px' }}>
-                    <SelectValue placeholder="Selecionar cartão..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {cards?.filter(c => !c.archived).map(c => (
-                      <SelectItem key={c.id} value={c.id}>
-                        <span className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full shrink-0 inline-block" style={{ backgroundColor: c.color ?? '#6366f1' }} />
-                          {c.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {selectedCardId && (() => {
-                const card = cards?.find(c => c.id === selectedCardId);
-                if (!card) return null;
-                const bm = calcBillMonth(date, Number(card.closing_day));
-                const [y, m] = bm.split('-').map(Number);
-                const label = new Date(y, m - 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-                return (
-                  <div className="flex items-center gap-2 rounded-xl bg-primary/5 border border-primary/15 px-3 py-2 text-xs text-primary">
-                    <CreditCard className="w-3 h-3 shrink-0" />
-                    <span>Entrará na fatura de <strong className="first-letter:uppercase">{label}</strong></span>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-
-          {/* Date + Status */}
-          <div className={`gap-2 ${payWithCard ? '' : 'grid grid-cols-2'}`}>
-            {payWithCard ? (
-              <div className="space-y-1">
-                <Label className="text-xs font-medium text-muted-foreground">Data da compra</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required style={{ fontSize: '16px' }} className="h-11" />
-              </div>
-            ) : (
-              <>
-                <div className="space-y-1">
-                  <Label className="text-xs font-medium text-muted-foreground">Data</Label>
-                  <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required style={{ fontSize: '16px' }} className="h-11" />
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-medium text-muted-foreground">Status</Label>
-                  <Select value={status} onValueChange={setStatus}>
-                    <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="concluido">{type === 'income' ? '✓ Recebido' : '✓ Pago'}</SelectItem>
-                      <SelectItem value="pendente">⏳ Pendente</SelectItem>
-                      <SelectItem value="agendado">📅 Agendado</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </>
-            )}
-          </div>
-
-          {type === 'expense' && (
-            <>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label className="text-xs font-medium text-muted-foreground">Parcelas</Label>
-                  <Select value={installments} onValueChange={setInstallments}>
-                    <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {INSTALLMENT_OPTIONS.map(n => (
-                        <SelectItem key={n} value={String(n)}>{n === 1 ? 'À vista' : `${n}x`}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                {/* Account — only shown when NOT paying with CC */}
-                {!payWithCard && (
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium text-muted-foreground">Conta</Label>
-                    <Select value={accountId} onValueChange={setAccountId}>
-                      <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Conta..." /></SelectTrigger>
-                      <SelectContent>
-                        {accounts?.filter(a => !a.archived).map(a => (
-                          <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
-              </div>
-
-              {/* Installment info — only when NOT paying with CC (CC handles its own installments) */}
-              {!payWithCard && parseInt(installments) > 1 && (
-                <>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-medium text-muted-foreground">Parcela inicial</Label>
-                    <Select value={startInstallment} onValueChange={setStartInstallment}>
-                      <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {Array.from({ length: parseInt(installments) }, (_, i) => i + 1).map(n => (
-                          <SelectItem key={n} value={String(n)}>
-                            {n === 1 ? '1ª (nenhuma paga)' : `${n}ª (${n - 1} já paga${n - 1 > 1 ? 's' : ''})`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="rounded-xl bg-primary/5 border border-primary/15 p-3 text-xs text-muted-foreground">
-                    💳 <span className="font-semibold text-foreground">{parseInt(installments) - parseInt(startInstallment) + 1} parcelas</span> de{' '}
-                    <span className="font-semibold text-foreground currency">R$ {amount || '0,00'}</span>
-                    {' '}({startInstallment}/{installments} até {installments}/{installments})
-                  </div>
-                </>
-              )}
-
-              {/* CC installment preview */}
-              {payWithCard && parseInt(installments) > 1 && (
-                <div className="rounded-xl bg-primary/5 border border-primary/15 p-3 text-xs text-muted-foreground">
-                  💳 <span className="font-semibold text-foreground">{installments}x</span> de{' '}
-                  <span className="font-semibold text-foreground currency">
-                    R$ {amount ? (parseFloat(amount.replace(/\./g, '').replace(',', '.')) / parseInt(installments)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00'}
-                  </span>
-                  {' '}nas próximas faturas
-                </div>
-              )}
-            </>
-          )}
-
-          {type === 'expense' && <ThirdPartyField value={owner} onChange={setOwner} />}
-
-          {type === 'income' && (
-            <div className="space-y-1">
-              <Label className="text-xs font-medium text-muted-foreground">Conta</Label>
-              <Select value={accountId} onValueChange={setAccountId}>
-                <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue placeholder="Selecionar conta..." /></SelectTrigger>
-                <SelectContent>
-                  {accounts?.filter(a => !a.archived).map(a => (
-                    <SelectItem key={a.id} value={a.id}>{a.icon} {a.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Observações (opcional)</Label>
-            <Textarea
-              placeholder="Notas adicionais..."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              style={{ fontSize: '16px' }}
-              className="resize-none"
-            />
-          </div>
-
-          {/* Attachment */}
-          <div className="space-y-1">
-            <Label className="text-xs font-medium text-muted-foreground">Comprovante (opcional)</Label>
-            {attachmentUrl ? (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/60 border border-border">
-                <FileText className="w-4 h-4 text-primary shrink-0" />
-                <span className="text-sm truncate flex-1">{attachmentName || 'Arquivo'}</span>
-                <button type="button" onClick={() => { setAttachmentUrl(null); setAttachmentName(null); }} className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors">
-                  <X className="w-4 h-4" />
+        </DialogContent>
+      ) : (
+        <DialogContent className={entryDialogClass}>
+          <DialogTitle className="sr-only">{isIncome ? 'Nova receita' : 'Nova despesa'}</DialogTitle>
+          <div className="flex shrink-0 px-4 pb-2 sm:border-b sm:border-border/60 sm:px-6 sm:py-3.5">
+            <div className="grid w-[calc(100%-2.75rem)] grid-cols-2 rounded-full bg-muted/60 p-1 sm:w-64">
+              {(['expense', 'income'] as const).map((t) => (
+                <button key={t} type="button" aria-pressed={type === t} onClick={() => switchType(t)} className={cn('h-9 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', type === t ? 'bg-card text-foreground shadow-sm dark:bg-foreground/15' : 'text-muted-foreground hover:text-foreground')}>
+                  {t === 'expense' ? 'Despesa' : 'Receita'}
                 </button>
-              </div>
-            ) : (
-              <label className="flex items-center gap-3 p-3 rounded-xl border border-dashed border-border/60 hover:border-primary/40 hover:bg-muted/30 cursor-pointer transition-all active:bg-muted/50">
-                <Paperclip className="w-4 h-4 text-muted-foreground shrink-0" />
-                <span className="text-sm text-muted-foreground">{uploading ? 'Enviando...' : 'Foto ou PDF do comprovante'}</span>
-                <input type="file" className="hidden" onChange={handleFileUpload} disabled={uploading} accept="image/*,.pdf,.doc,.docx" />
-              </label>
-            )}
+              ))}
+            </div>
           </div>
-
-          <Button
-            type="submit"
-            className={`w-full h-12 text-[15px] font-semibold `}
-            disabled={addIncome.isPending || addExpense.isPending || addExpenseBatch.isPending || addCCTx.isPending}
-          >
-            {(addIncome.isPending || addExpense.isPending || addExpenseBatch.isPending || addCCTx.isPending)
-              ? <Loader2 className="w-4 h-4 animate-spin mr-2" />
-              : payWithCard ? <CreditCard className="w-4 h-4 mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
-            {type === 'income' ? 'Adicionar Receita' : payWithCard ? 'Lançar na Fatura' : 'Adicionar Despesa'}
-          </Button>
-        </form>
-        )}
-      </DialogContent>
+          <EntryForm
+            type={type}
+            idPrefix="new"
+            onSubmit={handleSubmit}
+            autoFocus
+            amountLabel={isIncome ? 'Quanto entrou?' : splitCount > 1 ? (payWithCard ? 'Valor total da compra' : 'Valor de cada parcela') : 'Quanto foi?'}
+            amount={amount}
+            onAmount={handleAmountChange}
+            amountExtra={!isIncome && (
+              <button type="button" onClick={openSimulation} className="mt-2 flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-primary hover:bg-primary/10">
+                <Calculator className="h-3.5 w-3.5" /> Simular antes de comprar
+              </button>
+            )}
+            description={description}
+            onDescription={(v) => { setDescription(v); suggestFor(v); }}
+            descriptionOptions={recentDescs}
+            categoryId={categoryId}
+            onCategory={(v) => pickCategory(v || (suggestion ? categoryId : '__none__')) /* tocar na sugerida confirma, não desmarca */}
+            categoryHint={suggestion && `Sugerida: ${suggestion}`}
+            categoryLoading={aiSuggesting}
+            payment={payWithCard ? (selectedCardId ? { kind: 'card', id: selectedCardId } : null) : accountId ? { kind: 'account', id: accountId } : null}
+            onPayment={pickPayment}
+            paymentHint={card && <>Fatura de {getMonthLabel(calcBillMonth(date, Number(card.closing_day))).toLowerCase()}</>}
+            date={date}
+            onDate={setDate}
+            status={status}
+            onStatus={setStatus}
+            installments={isIncome ? null : installments}
+            onInstallments={(v) => { setInstallments(v); if (start > (parseInt(v) || 1)) setStartInstallment('1'); }}
+            startInstallment={payWithCard ? null : startInstallment}
+            onStartInstallment={setStartInstallment}
+            installmentInfo={installmentInfo}
+            owner={isIncome ? undefined : owner}
+            onOwner={setOwner}
+            notes={notes}
+            onNotes={setNotes}
+            attachment={attachmentUrl ? { url: attachmentUrl, name: attachmentName } : null}
+            onRemoveAttachment={() => { setAttachmentUrl(null); setAttachmentName(null); }}
+            onFile={handleFileUpload}
+            uploading={uploading}
+            footer={
+              <Button type="submit" className="h-12 w-full text-[15px] font-semibold sm:h-11 sm:w-auto sm:min-w-[220px]" disabled={saving || uploading}>
+                {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isIncome ? 'Lançar receita' : payWithCard ? 'Lançar na fatura' : 'Lançar despesa'}
+              </Button>
+            }
+          />
+        </DialogContent>
+      )}
     </Dialog>
   );
 }
-
-
