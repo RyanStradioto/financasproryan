@@ -1,989 +1,295 @@
-import { useState, useRef, useMemo } from 'react';
-import { useIncome, useExpenses, useCategories, useAccounts } from '@/hooks/useFinanceData';
-import { useCreditCardTransactions, useCreditCards } from '@/hooks/useCreditCards';
-import { formatCurrency, formatDate, getMonthLabel, getStatusLabel } from '@/lib/format';
-import { resolveAccountBrand } from '@/lib/accountBrand';
-import { isNeutralTransfer } from '@/lib/investmentMarker';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, ChevronDown, ChevronRight, Download, FileSpreadsheet, FileText, Info, Loader2, TrendingUp } from 'lucide-react';
+import { toast } from 'sonner';
+import CashflowBars from '@/components/dashboard/CashflowBars';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
 import { Button } from '@/components/ui/button';
+import { Panel } from '@/components/ui/chart-kit';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
-import {
-  TrendingUp, TrendingDown, Wallet, PiggyBank, FileText, Download, Sparkles, BarChart3,
-  Flame, Calendar, Target, ArrowUpRight, ArrowDownRight, Award,
-} from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { chartAnimates } from '@/components/ui/chart-kit';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-import { FileSpreadsheet } from 'lucide-react';
+import { useAccumulatedBalance } from '@/hooks/useAccumulatedBalance';
+import { useCreditCards, useCreditCardTransactions } from '@/hooks/useCreditCards';
+import { useAccounts, useCategories, useExpenses, useIncome } from '@/hooks/useFinanceData';
+import { useInvestments } from '@/hooks/useInvestments';
 import { downloadExcel } from '@/lib/exportExcel';
-import { buildTransferFlows, flowKey, netTransfer } from '@/lib/accountFlow';
-import CashflowBars from '@/components/dashboard/CashflowBars';
-import type jsPDFType from 'jspdf';
+import { buildPdf } from '@/lib/exportPdf';
+import { formatCurrency, formatDate, getMonthLabel, getStatusLabel } from '@/lib/format';
+import { addMonths, buildConclusions, buildReport, monthRange, previousLabel, type Conclusion, type ReportCardRow, type ReportRow } from '@/lib/report';
+import { cn } from '@/lib/utils';
 
-
-function getMonthOptions() {
-  const opts: { value: string; label: string }[] = [];
-  const now = new Date();
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const val = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    opts.push({ value: val, label: getMonthLabel(val) });
-  }
-  return opts;
-}
-
-/** Quick period presets — calcula start/end relativo a hoje. */
-function getQuickPresets() {
-  const now = new Date();
-  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  const monthsAgo = (n: number) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - n, 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  };
-  return [
-    { label: 'Este mês', start: currentMonth, end: currentMonth },
-    { label: '3 meses', start: monthsAgo(2), end: currentMonth },
-    { label: '6 meses', start: monthsAgo(5), end: currentMonth },
-    { label: 'Este ano', start: `${now.getFullYear()}-01`, end: currentMonth },
-    { label: '12 meses', start: monthsAgo(11), end: currentMonth },
-  ];
-}
-
-type TooltipPayload = { color?: string; fill?: string; name?: string; dataKey?: string; value?: number };
-
-function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: TooltipPayload[]; label?: string }) {
-  const { maskCurrency: mask } = useSensitiveData();
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-xl border border-border bg-popover px-3 py-2.5">
-      {label && <p className="mb-1.5 text-xs font-semibold first-letter:uppercase">{label}</p>}
-      <div className="space-y-1">
-        {payload.map((p, i) => (
-          <div key={i} className="flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: p.color || p.fill }} />
-              <span className="text-muted-foreground first-letter:uppercase">{p.name || p.dataKey}</span>
-            </div>
-            <span className="font-semibold currency tabular-nums">{mask(formatCurrency(Number(p.value)))}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+const pad = (n: number) => String(n).padStart(2, '0');
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const shortMonth = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+const monthYear = (m: string) => `${shortMonth(m)}/${m.slice(2, 4)}`;
+const TONE: Record<Conclusion['tone'], { icon: typeof Info; className: string }> = {
+  bad: { icon: AlertTriangle, className: 'text-expense' }, warn: { icon: AlertTriangle, className: 'text-warning' },
+  good: { icon: TrendingUp, className: 'text-income' }, info: { icon: Info, className: 'text-muted-foreground' },
+};
+const FIRST_POINTS = 4; const FIRST_CATS = 7; const FIRST_TOP = 5; const FIRST_ENTRIES = 8;
 
 export default function ReportPage() {
   const { maskCurrency } = useSensitiveData();
   const fmt = (v: number) => maskCurrency(formatCurrency(v));
-  const monthOptions = getMonthOptions();
-  const currentMonth = monthOptions[monthOptions.length - 1].value;
-  const [startMonth, setStartMonth] = useState(currentMonth);
-  const [endMonth, setEndMonth] = useState(currentMonth);
+  const round = (v: number) => maskCurrency(Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }));
+  const today = localToday(); const current = today.slice(0, 7);
+  const [range, setRange] = useState({ start: current, end: current });
+  const [preset, setPreset] = useState<string | null>('Este mês');
+  const custom = preset === null;
   const [accountId, setAccountId] = useState('__all__');
-  const [generated, setGenerated] = useState(false);
-  const reportRef = useRef<HTMLDivElement>(null);
-
-  // Build all months in range
-  const monthsInRange: string[] = useMemo(() => {
-    if (!generated) return [];
-    const out: string[] = [];
-    const [sy, sm] = startMonth.split('-').map(Number);
-    const [ey, em] = endMonth.split('-').map(Number);
-    const cur = new Date(sy, sm - 1);
-    const end = new Date(ey, em - 1);
-    while (cur <= end) {
-      out.push(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}`);
-      cur.setMonth(cur.getMonth() + 1);
-    }
-    return out;
-  }, [generated, startMonth, endMonth]);
-
-  const { data: allIncome = [] } = useIncome(generated ? undefined : '__skip__');
-  const { data: allExpenses = [] } = useExpenses(generated ? undefined : '__skip__');
-  const { data: allCCRaw = [] } = useCreditCardTransactions();
-  const allCCTransactions = useMemo(() => allCCRaw.filter((t) => !isNeutralTransfer(t.notes)), [allCCRaw]);
-  const { data: categories = [] } = useCategories();
-  const { data: accounts = [] } = useAccounts();
-  const { data: creditCards = [] } = useCreditCards();
-
-  const selectedAccount = accounts.find((account) => account.id === accountId);
-  const matchingCardIds = useMemo(() => {
-    if (accountId === '__all__' || !selectedAccount) return null;
-    const accountBrand = resolveAccountBrand(selectedAccount.name).name;
-    return creditCards
-      .filter((card) => resolveAccountBrand(card.name).name === accountBrand)
-      .map((card) => card.id);
-  }, [accountId, selectedAccount, creditCards]);
-  const cardAccountId = useMemo(() => {
-    const map = new Map<string, string>();
-    creditCards.forEach((card) => {
-      const cardBrand = resolveAccountBrand(card.name).name;
-      const account = accounts.find((acc) => resolveAccountBrand(acc.name).name === cardBrand);
-      if (account) map.set(card.id, account.id);
-    });
-    return map;
-  }, [accounts, creditCards]);
-
-  const incomeInRange = allIncome.filter(i => {
-    const m = i.date?.substring(0, 7);
-    if (!m || m < startMonth || m > endMonth) return false;
-    if (isNeutralTransfer(i.notes)) return false; // resgates são transferências patrimoniais, não receita real
-    return accountId === '__all__' || i.account_id === accountId;
-  });
-
-  // Filter out CC mirror rows and bill payment markers — the actual CC charges come in via
-  // allCCTransactions grouped by bill_month. Without this, CC purchases get double-counted
-  // (mirror in expenses + tx in cc_transactions).
-  const isCCMirror = (notes: string | null | undefined) =>
-    !!notes && /\[Cartao de credito\b/i.test(notes);
-  const isBillPayment = (notes: string | null | undefined) =>
-    !!notes && /\[FATURA_CARTAO\]/i.test(notes);
-
-  const expensesInRange = allExpenses.filter(e => {
-    const m = e.date?.substring(0, 7);
-    if (!m || m < startMonth || m > endMonth) return false;
-    if (accountId !== '__all__' && e.account_id !== accountId) return false;
-    return !isCCMirror(e.notes) && !isBillPayment(e.notes) && !isNeutralTransfer(e.notes);
-  });
-
-  const ccTransactionsInRange = allCCTransactions.filter(t => {
-    if (!t.bill_month || t.bill_month < startMonth || t.bill_month > endMonth) return false;
-    return !matchingCardIds || matchingCardIds.includes(t.credit_card_id);
-  });
-
-  const totalIncome = incomeInRange.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
-  const totalExpensesNonCC = expensesInRange.filter(e => e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
-  const totalCC = ccTransactionsInRange.reduce((s, t) => s + Number(t.amount), 0);
-  const totalExpenses = totalExpensesNonCC + totalCC;
-  const balance = totalIncome - totalExpenses;
-  const savingsRate = totalIncome > 0 ? (balance / totalIncome) * 100 : 0;
-
-  const pendingIncome = incomeInRange.filter(i => i.status !== 'concluido').reduce((s, i) => s + Number(i.amount), 0);
-  const pendingExpenses = expensesInRange.filter(e => e.status !== 'concluido').reduce((s, e) => s + Number(e.amount), 0);
-
-  // ── Período ANTERIOR (mesma duração, deslocado para trás) ────────────────
-  const prevPeriod = useMemo(() => {
-    if (!generated || monthsInRange.length === 0) return null;
-    const len = monthsInRange.length;
-    const [sy, sm] = startMonth.split('-').map(Number);
-    const prevEnd = new Date(sy, sm - 2); // mês imediatamente antes do startMonth
-    const prevStart = new Date(prevEnd.getFullYear(), prevEnd.getMonth() - (len - 1));
-    const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    return { startMonth: fmt(prevStart), endMonth: fmt(prevEnd) };
-  }, [generated, monthsInRange.length, startMonth]);
-
-  const prevTotals = useMemo(() => {
-    if (!prevPeriod) return { income: 0, expenses: 0, balance: 0 };
-    const inRange = (m?: string) => !!m && m >= prevPeriod.startMonth && m <= prevPeriod.endMonth;
-    const prevIncome = allIncome
-      .filter(i => i.status === 'concluido' && inRange(i.date?.substring(0, 7)) && (accountId === '__all__' || i.account_id === accountId) && !isNeutralTransfer(i.notes))
-      .reduce((s, i) => s + Number(i.amount), 0);
-    const prevExpNonCC = allExpenses
-      .filter(e => e.status === 'concluido' && inRange(e.date?.substring(0, 7)) && (accountId === '__all__' || e.account_id === accountId) && !isCCMirror(e.notes) && !isBillPayment(e.notes) && !isNeutralTransfer(e.notes))
-      .reduce((s, e) => s + Number(e.amount), 0);
-    const prevCC = allCCTransactions
-      .filter(t => inRange(t.bill_month) && (!matchingCardIds || matchingCardIds.includes(t.credit_card_id)))
-      .reduce((s, t) => s + Number(t.amount), 0);
-    const prevExp = prevExpNonCC + prevCC;
-    return { income: prevIncome, expenses: prevExp, balance: prevIncome - prevExp };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prevPeriod, allIncome, allExpenses, allCCTransactions, accountId, matchingCardIds]);
-
-  /** Calcula delta percentual entre atual e anterior. Retorna null se prev=0. */
-  const pctDelta = (current: number, prev: number): number | null => {
-    if (prev === 0) return current === 0 ? 0 : null;
-    return ((current - prev) / Math.abs(prev)) * 100;
-  };
-  const incomeDelta   = prevPeriod ? pctDelta(totalIncome, prevTotals.income) : null;
-  const expenseDelta  = prevPeriod ? pctDelta(totalExpenses, prevTotals.expenses) : null;
-  const balanceDelta  = prevPeriod ? pctDelta(balance, prevTotals.balance) : null;
-
-  // Category breakdown: combine non-CC expenses + CC transactions by category
-  const catBreakdown = categories
-    .map(cat => {
-      const fromExp = expensesInRange.filter(e => e.category_id === cat.id && e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
-      const fromCC = ccTransactionsInRange.filter(t => t.category_id === cat.id).reduce((s, t) => s + Number(t.amount), 0);
-      return {
-        name: cat.name,
-        icon: cat.icon,
-        color: cat.color || '#64748b',
-        value: fromExp + fromCC,
-      };
-    })
-    .filter(c => c.value > 0)
-    .sort((a, b) => b.value - a.value);
-
-  const monthlyTrend = monthsInRange.map(m => {
-    const inc = incomeInRange.filter(i => i.date?.startsWith(m) && i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
-    const expReal = expensesInRange.filter(e => e.date?.startsWith(m) && e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
-    const expCC = ccTransactionsInRange.filter(t => t.bill_month === m).reduce((s, t) => s + Number(t.amount), 0);
-    const exp = expReal + expCC;
-    const [y, mo] = m.split('-').map(Number);
-    const shortNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    return {
-      month: `${shortNames[mo - 1]}/${String(y).slice(2)}`,
-      receitas: inc,
-      despesas: exp,
-      saldo: inc - exp,
-    };
-  });
-
-  // Top 10 — combine biggest individual movements from both sources
-  const topExpenses = [
-    ...expensesInRange.filter(e => e.status === 'concluido').map(e => ({
-      id: e.id,
-      description: e.description,
-      amount: Number(e.amount),
-      date: e.date,
-      category_id: e.category_id,
-      isCC: false,
-    })),
-    ...ccTransactionsInRange.map(t => ({
-      id: t.id,
-      description: t.description,
-      amount: Number(t.amount),
-      date: t.date,
-      category_id: t.category_id,
-      isCC: true,
-    })),
-  ].sort((a, b) => b.amount - a.amount).slice(0, 10);
-
-  // Transferência não é ganho nem gasto, mas muda o que ficou em cada conta.
-  const transferFlows = buildTransferFlows(allIncome, allExpenses);
-  const accountBreakdown = accounts
-    .map(acc => {
-      const accIncome = incomeInRange.filter(i => i.account_id === acc.id && i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0);
-      const accExpense = expensesInRange.filter(e => e.account_id === acc.id && e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0);
-      const accCardExpense = ccTransactionsInRange
-        .filter((tx) => cardAccountId.get(tx.credit_card_id) === acc.id)
-        .reduce((s, tx) => s + Number(tx.amount), 0);
-      const transfer = monthsInRange.reduce((s, m) => s + netTransfer(transferFlows.get(flowKey(acc.id, m))), 0);
-      return {
-        id: acc.id,
-        icon: acc.icon,
-        name: acc.name,
-        income: accIncome,
-        expense: accExpense + accCardExpense,
-        transfer,
-        balance: accIncome - accExpense - accCardExpense + transfer,
-      };
-    })
-    .filter(a => a.income > 0 || a.expense > 0 || a.transfer !== 0)
-    .sort((a, b) => (b.income + b.expense) - (a.income + a.expense));
-
-  // Best & worst month
-  const bestMonth = monthlyTrend.reduce((best, m) => m.saldo > (best?.saldo ?? -Infinity) ? m : best, null as typeof monthlyTrend[0] | null);
-  const worstMonth = monthlyTrend.reduce((worst, m) => m.saldo < (worst?.saldo ?? Infinity) ? m : worst, null as typeof monthlyTrend[0] | null);
-  const avgIncome = monthlyTrend.length > 0 ? monthlyTrend.reduce((s, m) => s + m.receitas, 0) / monthlyTrend.length : 0;
-  const avgExpense = monthlyTrend.length > 0 ? monthlyTrend.reduce((s, m) => s + m.despesas, 0) / monthlyTrend.length : 0;
-
-  const periodLabel = startMonth === endMonth
-    ? getMonthLabel(startMonth)
-    : `${getMonthLabel(startMonth)} — ${getMonthLabel(endMonth)}`;
-
+  const [more, setMore] = useState({ points: false, cats: false, top: false });
+  const [open, setOpen] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
-  const handleExportExcel = async () => {
+
+  const incomeQ = useIncome(); const expensesQ = useExpenses(); const cardQ = useCreditCardTransactions();
+  const catQ = useCategories(); const accQ = useAccounts(); const cardsQ = useCreditCards();
+  const { data: investments = [] } = useInvestments();
+  const { data: balance } = useAccumulatedBalance(current);
+  const queries = [incomeQ, expensesQ, cardQ, catQ, accQ, cardsQ];
+  const loading = queries.some((q) => q.isLoading); const failed = queries.some((q) => q.error && !q.data);
+  const accounts = accQ.data ?? [];
+
+  const report = useMemo(() => buildReport({
+    income: (incomeQ.data ?? []) as ReportRow[], expenses: (expensesQ.data ?? []) as ReportRow[], cardTxns: (cardQ.data ?? []) as ReportCardRow[],
+    categories: catQ.data ?? [], accounts: accQ.data ?? [], cards: cardsQ.data ?? [],
+    ...range, accountId: accountId === '__all__' ? null : accountId, today,
+  }), [incomeQ.data, expensesQ.data, cardQ.data, catQ.data, accQ.data, cardsQ.data, range, accountId, today]);
+
+  // Saldo e investimentos são de hoje e do todo: só entram quando o período chega até hoje, sem filtro de conta.
+  const whole = accountId === '__all__' && report.partial;
+  const pointsWith = (money: (v: number) => string) => buildConclusions(report, {
+    balance: whole ? balance?.total ?? null : null,
+    invested: investments.reduce((s, i) => s + Number(i.total_invested), 0), investedNow: investments.reduce((s, i) => s + Number(i.current_value), 0),
+  }, money);
+  const points = pointsWith(fmt);
+
+  const presets = [
+    { label: 'Este mês', start: current, end: current },
+    { label: 'Mês passado', start: addMonths(current, -1), end: addMonths(current, -1) },
+    { label: '3 meses', start: addMonths(current, -2), end: current },
+    { label: '6 meses', start: addMonths(current, -5), end: current },
+    ...(Number(current.slice(5)) > 1 ? [{ label: 'Este ano', start: `${current.slice(0, 4)}-01`, end: current }] : []),
+    { label: '12 meses', start: addMonths(current, -11), end: current },
+  ];
+  const firstMonth = useMemo(() => {
+    const dates = [...(incomeQ.data ?? []), ...(expensesQ.data ?? [])].map((r) => r.date?.slice(0, 7)).filter((m): m is string => !!m && m >= '2000-01').sort();
+    const floor = addMonths(current, -11);
+    return dates[0] && dates[0] < floor ? dates[0] : floor;
+  }, [incomeQ.data, expensesQ.data, current]);
+  const options = monthRange(firstMonth, current).reverse();
+  const pick = (r: { start: string; end: string }) => { setRange(r); setOpen(null); setMore({ points: false, cats: false, top: false }); };
+
+  const period = range.start === range.end ? getMonthLabel(range.start) : `${range.start.slice(0, 4) === range.end.slice(0, 4) ? getMonthLabel(range.start).split(' ')[0] : getMonthLabel(range.start)} a ${getMonthLabel(range.end).toLowerCase()}`;
+  const accountName = accounts.find((a) => a.id === accountId)?.name ?? 'Todas as contas';
+  const fileName = `relatorio_${range.start}${range.start !== range.end ? `_a_${range.end}` : ''}`;
+  const before = previousLabel(report);
+  const empty = report.entries.length === 0;
+  const catName = (id: string | null) => report.categories.find((c) => c.id === id)?.name ?? 'Sem categoria';
+  const many = report.months.length > 1;
+  // O mês em andamento ainda vai mudar: não disputa melhor nem pior.
+  const closed = report.byMonth.filter((m) => m.month < current);
+  const best = closed.length > 1 ? closed.reduce((a, b) => (b.left > a.left ? b : a)).month : null;
+  const worst = closed.length > 1 ? closed.reduce((a, b) => (b.left < a.left ? b : a)).month : null;
+
+  const exportAs = async (kind: 'excel' | 'pdf') => {
     setExporting(true);
     try {
-      const nameOf = <T extends { id: string; name: string }>(list: T[], id?: string | null) => list.find((x) => x.id === id)?.name ?? '';
-      await downloadExcel({
-        period: periodLabel,
-        accountName: selectedAccount ? selectedAccount.name : 'Todas as contas',
-        summary: { income: totalIncome, expenses: totalExpenses, balance, savingsRate },
-        rows: [
-          ...incomeInRange.map((i) => ({ date: i.date, type: 'Receita' as const, description: i.description || 'Receita', category: '', account: nameOf(accounts, i.account_id), payment: 'Conta', status: getStatusLabel(i.status), amount: Number(i.amount) })),
-          ...expensesInRange.map((e) => ({ date: e.date, type: 'Despesa' as const, description: e.description || 'Despesa', category: nameOf(categories, e.category_id), account: nameOf(accounts, e.account_id), payment: 'Conta', status: getStatusLabel(e.status), amount: Number(e.amount) })),
-          ...ccTransactionsInRange.map((t) => ({ date: t.date, type: 'Despesa' as const, description: t.description || 'Compra', category: nameOf(categories, t.category_id), account: '', payment: `Cartão ${nameOf(creditCards, t.credit_card_id)}`.trim(), status: t.paid ? 'Paga' : 'Em aberto', amount: Number(t.amount) })),
-        ],
-        categories: catBreakdown.map((c) => ({ name: c.name, value: c.value, budget: Number(categories.find((x) => x.name === c.name)?.monthly_budget) || 0 })),
-        accounts: accountBreakdown,
-        months: monthlyTrend.map((m) => ({ month: m.month, income: m.receitas, expenses: m.despesas })),
-      }, `relatorio_${startMonth}${startMonth !== endMonth ? `_a_${endMonth}` : ''}.xlsx`);
-      toast.success('Planilha pronta');
+      if (kind === 'pdf') (await buildPdf(report, { period, accountName, conclusions: pointsWith(formatCurrency), monthLabel: getMonthLabel })).save(`${fileName}.pdf`);
+      else await downloadExcel({
+        period, accountName, summary: { income: report.income, expenses: report.expenses, balance: report.left, savingsRate: report.rate ?? 0 },
+        rows: report.entries.map((e) => ({
+          date: e.date, type: e.kind === 'income' ? 'Receita' as const : 'Despesa' as const, description: e.description, category: e.kind === 'income' ? '' : catQ.data?.find((c) => c.id === e.categoryId)?.name ?? 'Sem categoria',
+          account: accounts.find((a) => a.id === e.accountId)?.name ?? '', payment: e.cardId ? `Cartão ${cardsQ.data?.find((c) => c.id === e.cardId)?.name ?? ''}`.trim() : 'Conta',
+          status: e.cardId ? (e.status === 'paga' ? 'Paga' : 'Em aberto') : getStatusLabel(e.status), amount: e.amount,
+        })),
+        categories: report.categories.map((c) => ({ name: c.name, value: c.value, budget: c.monthlyBudget })), accounts: report.accounts,
+        months: report.byMonth.map((m) => ({ month: monthYear(m.month), income: m.income, expenses: m.expenses })),
+      }, `${fileName}.xlsx`);
+      toast.success(kind === 'pdf' ? 'PDF pronto' : 'Planilha pronta');
     } catch (e) {
-      console.error('Exportar Excel:', e);
-      toast.error('Não consegui gerar a planilha. Tente de novo.');
+      console.error('Exportar relatório:', e);
+      toast.error('Não consegui gerar o arquivo. Tente de novo.');
     } finally { setExporting(false); }
   };
 
-  const handleExportPDF = async () => {
-    // Carrega jsPDF sob demanda — tira ~180KB do bundle de quem nunca exporta.
-    const { default: jsPDF } = await import('jspdf');
-    await import('jspdf-autotable');
-    const doc: jsPDFType = new jsPDF();
-    const pageWidth = doc.internal.pageSize.getWidth();
-    let y = 20;
-
-    doc.setFontSize(18);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Relatorio Financeiro', pageWidth / 2, y, { align: 'center' });
-    y += 8;
-    doc.setFontSize(11);
-    doc.setFont('helvetica', 'normal');
-    doc.text(periodLabel.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''), pageWidth / 2, y, { align: 'center' });
-    y += 14;
-
-    doc.setFontSize(13);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Resumo', 14, y);
-    y += 8;
-    doc.setFontSize(10);
-    doc.setFont('helvetica', 'normal');
-
-    const fmtBRL = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
-
-    const summaryData = [
-      ['Receitas', fmtBRL(totalIncome)],
-      ['Despesas', fmtBRL(totalExpenses)],
-      ['Saldo', fmtBRL(balance)],
-      ['Taxa de Economia', `${savingsRate.toFixed(1)}%`],
-    ];
-
-    (doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }).autoTable({
-      startY: y,
-      head: [['Item', 'Valor']],
-      body: summaryData,
-      theme: 'grid',
-      headStyles: { fillColor: [59, 130, 246] },
-      margin: { left: 14, right: 14 },
-    });
-
-    y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
-
-    if (catBreakdown.length > 0) {
-      doc.setFontSize(13);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Despesas por Categoria', 14, y);
-      y += 8;
-
-      const catData = catBreakdown.map(c => [
-        `${c.icon} ${c.name}`.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''),
-        fmtBRL(c.value),
-        totalExpenses > 0 ? `${((c.value / totalExpenses) * 100).toFixed(1)}%` : '0%',
-      ]);
-
-      (doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }).autoTable({
-        startY: y,
-        head: [['Categoria', 'Valor', '% Total']],
-        body: catData,
-        theme: 'grid',
-        headStyles: { fillColor: [59, 130, 246] },
-        margin: { left: 14, right: 14 },
-      });
-
-      y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
-    }
-
-    if (topExpenses.length > 0) {
-      if (y > 240) { doc.addPage(); y = 20; }
-      doc.setFontSize(13);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Top 10 Maiores Despesas', 14, y);
-      y += 8;
-
-      const topData = topExpenses.map((e, i) => {
-        const cat = categories.find(c => c.id === e.category_id);
-        return [
-          String(i + 1),
-          (e.description || 'Despesa').normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''),
-          cat ? cat.name.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') : '-',
-          e.date,
-          fmtBRL(Number(e.amount)),
-        ];
-      });
-
-      (doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }).autoTable({
-        startY: y,
-        head: [['#', 'Descricao', 'Categoria', 'Data', 'Valor']],
-        body: topData,
-        theme: 'grid',
-        headStyles: { fillColor: [59, 130, 246] },
-        margin: { left: 14, right: 14 },
-        columnStyles: { 0: { cellWidth: 10 }, 1: { cellWidth: 60 } },
-      });
-
-      y = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 12;
-    }
-
-    if (accountBreakdown.length > 0) {
-      if (y > 240) { doc.addPage(); y = 20; }
-      doc.setFontSize(13);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Resumo por Conta', 14, y);
-      y += 8;
-
-      const accData = accountBreakdown.map(a => [
-        `${a.icon} ${a.name}`.normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''),
-        fmtBRL(a.income),
-        fmtBRL(a.expense),
-        fmtBRL(a.balance),
-      ]);
-
-      (doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }).autoTable({
-        startY: y,
-        head: [['Conta', 'Receitas', 'Despesas', 'Saldo']],
-        body: accData,
-        theme: 'grid',
-        headStyles: { fillColor: [59, 130, 246] },
-        margin: { left: 14, right: 14 },
-      });
-    }
-
-    const pageCount = doc.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      doc.setPage(i);
-      doc.setFontSize(8);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`FinancasPro - Pagina ${i}/${pageCount}`, pageWidth / 2, doc.internal.pageSize.getHeight() - 10, { align: 'center' });
-    }
-
-    const fileName = `relatorio_${startMonth}${startMonth !== endMonth ? `_a_${endMonth}` : ''}.pdf`;
-    doc.save(fileName);
-  };
+  const chip = (on: boolean) => cn('h-10 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors', on ? 'border-foreground bg-foreground text-background' : 'border-border text-muted-foreground hover:text-foreground');
+  const delta = (c: { pct: number | null }, upIsGood: boolean) => c.pct === null || Math.abs(c.pct) < 0.5 ? null
+    : <span className={cn('whitespace-nowrap text-xs font-medium', (c.pct > 0) === upIsGood ? 'text-income' : 'text-expense')}>{Math.abs(c.pct).toFixed(0)}% a {c.pct > 0 ? 'mais' : 'menos'}</span>;
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* â"€â"€â"€ Hero Header â"€â"€â"€ */}
-      <div>
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="min-w-0">
-              <h1 className="text-2xl font-semibold sm:text-[28px]">Relatório Financeiro</h1>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 flex items-center gap-2 flex-wrap">
-                Resumo detalhado e exportável em Excel e PDF
-              </p>
-            </div>
-          </div>
+    <div className="space-y-4 animate-fade-in">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold sm:text-[28px]">Relatório</h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">Para onde foi teu dinheiro</p>
         </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-10 shrink-0 rounded-xl" disabled={exporting || loading || empty}>{exporting ? <Loader2 className="animate-spin" /> : <Download />} Exportar</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem className="h-10 gap-2" onSelect={() => exportAs('excel')}><FileSpreadsheet className="h-4 w-4" /> Excel</DropdownMenuItem>
+            <DropdownMenuItem className="h-10 gap-2" onSelect={() => exportAs('pdf')}><FileText className="h-4 w-4" /> PDF</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
-      {/* â"€â"€â"€ Period Selector Card â"€â"€â"€ */}
-      <div className="rounded-2xl border border-border/60 bg-card/70 p-4 sm:p-6">
-        <div className="flex items-center gap-2.5 mb-4">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/15">
-            <Calendar className="w-4 h-4 text-primary" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold leading-tight">Selecionar Período</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Use um atalho ou escolha os meses manualmente</p>
-          </div>
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+        <div className="-mx-3 flex gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:mx-0 sm:px-0" role="group" aria-label="Período">
+          {presets.map((p) => <button key={p.label} type="button" aria-pressed={preset === p.label} className={chip(preset === p.label)} onClick={() => { setPreset(p.label); pick(p); }}>{p.label}</button>)}
+          <button type="button" aria-pressed={custom} className={chip(custom)} onClick={() => setPreset(null)}>Escolher</button>
         </div>
-
-        {/* Quick presets */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {getQuickPresets().map((preset) => {
-            const isActive = startMonth === preset.start && endMonth === preset.end;
-            return (
-              <button
-                key={preset.label}
-                onClick={() => {
-                  setStartMonth(preset.start);
-                  setEndMonth(preset.end);
-                  setGenerated(true);
-                }}
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border',
-                  isActive
-                    ? 'bg-primary text-primary-foreground border-primary '
-                    : 'bg-card hover:bg-muted/60 border-border/60 hover:border-primary/40 text-foreground/80'
-                )}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">Mês Inicial</Label>
-            <Select value={startMonth} onValueChange={setStartMonth}>
-              <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {monthOptions.map(o => (
-                  <SelectItem key={o.value} value={o.value} className="first-letter:uppercase">{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">Mês Final</Label>
-            <Select value={endMonth} onValueChange={setEndMonth}>
-              <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {monthOptions.filter(o => o.value >= startMonth).map(o => (
-                  <SelectItem key={o.value} value={o.value} className="first-letter:uppercase">{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">Conta</Label>
-            <Select value={accountId} onValueChange={(value) => { setAccountId(value); setGenerated(false); }}>
-              <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all__">Todas as contas</SelectItem>
-                {accounts.filter((account) => !account.archived).map((account) => (
-                  <SelectItem key={account.id} value={account.id}>{account.icon} {account.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <Button onClick={() => setGenerated(true)} className="h-10 rounded-xl gap-2 bg-primary hover:bg-primary/90">
-            <Sparkles className="w-4 h-4" />
-            Gerar Relatório
-          </Button>
-          {generated && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button onClick={handleExportExcel} disabled={exporting} variant="outline" className="h-10 rounded-xl"><FileSpreadsheet /> Excel</Button>
-              <Button onClick={handleExportPDF} variant="outline" className="h-10 rounded-xl"><Download /> PDF</Button>
-            </div>
-          )}
-        </div>
+        <Select value={accountId} onValueChange={(v) => { setAccountId(v); setOpen(null); }}>
+          <SelectTrigger className="h-10 rounded-xl lg:w-52" aria-label="Conta"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">Todas as contas</SelectItem>
+            {accounts.filter((a) => !a.archived).map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
-
-      {/* â"€â"€â"€ Empty State â"€â"€â"€ */}
-      {!generated && (
-        <div className="rounded-2xl border border-dashed border-border/50 bg-muted/10 py-20 px-6 text-center">
-          <div className="w-20 h-20 rounded-2xl bg-info/10 flex items-center justify-center mx-auto mb-4 border border-info/15">
-            <BarChart3 className="w-10 h-10 text-info/50" />
-          </div>
-          <p className="font-semibold text-lg mb-1">Pronto para gerar seu relatório</p>
-          <p className="text-sm text-muted-foreground max-w-sm mx-auto">Escolha o período acima e clique em <span className="font-semibold text-foreground">Gerar Relatório</span> para visualizar análises completas</p>
+      {custom && (
+        <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+          {(['start', 'end'] as const).map((k) => (
+            <label key={k} className="text-xs text-muted-foreground">{k === 'start' ? 'De' : 'Até'}
+              <Select value={range[k]} onValueChange={(v) => pick(k === 'start' ? { start: v, end: v > range.end ? v : range.end } : { start: v < range.start ? v : range.start, end: v })}>
+                <SelectTrigger className="mt-1 h-11 rounded-xl text-sm text-foreground" aria-label={k === 'start' ? 'Mês inicial' : 'Mês final'}><SelectValue /></SelectTrigger>
+                <SelectContent className="max-h-72">{options.map((m) => <SelectItem key={m} value={m}>{getMonthLabel(m)}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>
+          ))}
         </div>
       )}
 
-      {/* â"€â"€â"€ Report Body â"€â"€â"€ */}
-      {generated && (
-        <div ref={reportRef} className="space-y-6 animate-fade-in">
-          {/* Period Banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <div className="relative z-10 flex items-center justify-between gap-4 flex-wrap">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-primary/15 flex items-center justify-center border border-primary/25">
-                  <FileText className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground">Período analisado</p>
-                  <p className="text-base sm:text-lg font-semibold first-letter:uppercase">{periodLabel}</p>
-                </div>
+      {failed ? <Panel><p className="py-6 text-center text-sm text-muted-foreground">Não consegui carregar o relatório. Recarregue a página.</p></Panel>
+        : loading ? <div className="h-80 animate-pulse rounded-2xl bg-muted/50" />
+        : empty ? <Panel><p className="py-10 text-center text-sm text-muted-foreground">Nada lançado em {period.toLowerCase()}{accountId !== '__all__' && `, na conta ${accountName}`}.</p></Panel> : (
+        <>
+          <section className="grid rounded-2xl border border-border bg-card lg:grid-cols-[4fr_8fr]">
+            <div className="flex flex-col justify-between gap-5 p-4 sm:p-5">
+              <div>
+                <p className="text-sm text-muted-foreground">{report.left < 0 ? 'Faltou' : 'Sobrou'} {range.start === range.end ? 'em' : 'de'} {period.toLowerCase()}</p>
+                <p className={cn('display-number mt-1.5 text-[38px] font-medium sm:text-[44px]', report.left < 0 && 'text-expense')}>{fmt(Math.abs(report.left))}</p>
+                {report.rate !== null && report.left >= 0 && <p className="mt-2 text-sm text-muted-foreground">{report.rate.toFixed(0)}% do que entrou{report.partial && ', até agora'}</p>}
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card/70 border border-border/60 text-xs font-semibold">
-                  <Calendar className="w-3 h-3" /> {monthsInRange.length} {monthsInRange.length === 1 ? 'mês' : 'meses'}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-card/70 border border-border/60 text-xs font-semibold">
-                  <Wallet className="w-3 h-3" /> {selectedAccount ? selectedAccount.name : 'Todas as contas'}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-income/10 border border-income/20 text-income text-xs font-semibold">
-                  <TrendingUp className="w-3 h-3" /> {incomeInRange.length} receitas
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-expense/10 border border-expense/20 text-expense text-xs font-semibold">
-                  <TrendingDown className="w-3 h-3" /> {expensesInRange.length + ccTransactionsInRange.length} despesas
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Summary KPIs */}
-          <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4 sm:gap-4">
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-9 h-9 rounded-xl bg-income/10 flex items-center justify-center text-income">
-                    <TrendingUp className="w-4 h-4" />
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    {incomeDelta !== null && (
-                      <span className={cn(
-                        'inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-md',
-                        incomeDelta >= 0 ? 'bg-income/15 text-income' : 'bg-expense/15 text-expense',
-                      )}>
-                        {incomeDelta >= 0 ? <ArrowUpRight className="w-2.5 h-2.5" /> : <ArrowDownRight className="w-2.5 h-2.5" />}
-                        {Math.abs(incomeDelta).toFixed(0)}%
-                      </span>
-                    )}
-                    <span className="text-[11px] font-semibold text-muted-foreground">Receitas</span>
-                  </div>
-                </div>
-                <p className="text-lg sm:text-xl font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(totalIncome)}</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5 line-clamp-1">
-                  {pendingIncome > 0 ? `+ ${fmt(pendingIncome)} pendente` : (prevPeriod ? `Anterior: ${fmt(prevTotals.income)}` : 'No período selecionado')}
-                </p>
-              </div>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-9 h-9 rounded-xl bg-expense/10 flex items-center justify-center text-expense">
-                    <TrendingDown className="w-4 h-4" />
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    {expenseDelta !== null && (
-                      <span className={cn(
-                        'inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-md',
-                        expenseDelta <= 0 ? 'bg-income/15 text-income' : 'bg-expense/15 text-expense',
-                      )}>
-                        {expenseDelta >= 0 ? <ArrowUpRight className="w-2.5 h-2.5" /> : <ArrowDownRight className="w-2.5 h-2.5" />}
-                        {Math.abs(expenseDelta).toFixed(0)}%
-                      </span>
-                    )}
-                    <span className="text-[11px] font-semibold text-muted-foreground">Despesas</span>
-                  </div>
-                </div>
-                <p className="text-lg sm:text-xl font-semibold currency tabular-nums whitespace-nowrap truncate">{fmt(totalExpenses)}</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5 line-clamp-1">
-                  {pendingExpenses > 0 ? `+ ${fmt(pendingExpenses)} pendente` : (prevPeriod ? `Anterior: ${fmt(prevTotals.expenses)}` : 'No período selecionado')}
-                </p>
-              </div>
-            </div>
-
-            <div className={cn(
-              'relative overflow-hidden rounded-2xl border bg-card/70 p-4 sm:p-5 ',
-              'border-border',
-            )}>
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center', balance >= 0 ? 'bg-info/10 text-info' : 'bg-expense/10 text-expense')}>
-                    <Wallet className="w-4 h-4" />
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                    {balanceDelta !== null && (
-                      <span className={cn(
-                        'inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-md',
-                        balanceDelta >= 0 ? 'bg-income/15 text-income' : 'bg-expense/15 text-expense',
-                      )}>
-                        {balanceDelta >= 0 ? <ArrowUpRight className="w-2.5 h-2.5" /> : <ArrowDownRight className="w-2.5 h-2.5" />}
-                        {Math.abs(balanceDelta).toFixed(0)}%
-                      </span>
-                    )}
-                    <span className="text-[11px] font-semibold text-muted-foreground">Saldo</span>
-                  </div>
-                </div>
-                <p className={cn('text-lg sm:text-xl font-semibold currency tabular-nums whitespace-nowrap truncate', balance < 0 && 'text-expense')}>{fmt(balance)}</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5">{balance >= 0 ? 'Período positivo' : 'Período negativo'}</p>
-              </div>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
-              <div className="relative z-10">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                    <PiggyBank className="w-4 h-4" />
-                  </div>
-                  <span className="text-[11px] font-semibold text-muted-foreground">Economia</span>
-                </div>
-                <p className={cn('text-lg sm:text-xl font-semibold tabular-nums', savingsRate >= 0 ? 'text-income' : 'text-expense')}>{savingsRate.toFixed(1)}%</p>
-                <p className="text-[11px] text-muted-foreground mt-1.5">{savingsRate >= 20 ? 'Acima dos 20% recomendados' : savingsRate >= 10 ? 'No caminho dos 20%' : 'Abaixo dos 20% recomendados'}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Period Stats (only when range > 1 month) */}
-          {monthsInRange.length > 1 && (
-            <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-border/60 bg-card/50 p-3.5">
-                <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
-                  <ArrowUpRight className="w-3 h-3 text-income" />
-                  <p className="text-[11px] font-semibold">Receita média/mês</p>
-                </div>
-                <p className="text-base font-semibold currency text-income tabular-nums whitespace-nowrap truncate">{fmt(avgIncome)}</p>
-              </div>
-              <div className="rounded-2xl border border-border/60 bg-card/50 p-3.5">
-                <div className="flex items-center gap-1.5 text-muted-foreground mb-1">
-                  <ArrowDownRight className="w-3 h-3 text-expense" />
-                  <p className="text-[11px] font-semibold">Despesa média/mês</p>
-                </div>
-                <p className="text-base font-semibold currency text-expense tabular-nums whitespace-nowrap truncate">{fmt(avgExpense)}</p>
-              </div>
-              {bestMonth && (
-                <div className="rounded-2xl border border-border bg-card p-3.5">
-                  <div className="flex items-center gap-1.5 text-income mb-1">
-                    <Award className="w-3 h-3" />
-                    <p className="text-[11px] font-semibold">Melhor mês</p>
-                  </div>
-                  <p className="text-sm font-semibold first-letter:uppercase">{bestMonth.month}</p>
-                  <p className="text-[11px] currency font-semibold text-income tabular-nums">{fmt(bestMonth.saldo)}</p>
-                </div>
-              )}
-              {worstMonth && bestMonth && worstMonth.month !== bestMonth.month && (
-                <div className="rounded-2xl border border-border bg-card p-3.5">
-                  <div className="flex items-center gap-1.5 text-expense mb-1">
-                    <Flame className="w-3 h-3" />
-                    <p className="text-[11px] font-semibold">Pior mês</p>
-                  </div>
-                  <p className="text-sm font-semibold first-letter:uppercase">{worstMonth.month}</p>
-                  <p className="text-[11px] currency font-semibold text-expense tabular-nums">{fmt(worstMonth.saldo)}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Charts: Categoria Pie + Evolução */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            {/* Categoria */}
-            <div className="rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6">
-              <div className="flex items-center gap-2.5 mb-5">
-                <div className="w-8 h-8 rounded-xl bg-expense/10 flex items-center justify-center border border-expense/15">
-                  <Target className="w-4 h-4 text-expense" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold leading-tight">Por Categoria</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Onde seu dinheiro foi</p>
-                </div>
-              </div>
-              {catBreakdown.length > 0 ? (
-                <div className="flex flex-col sm:flex-row items-center gap-5">
-                  <div className="relative w-44 h-44 shrink-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie isAnimationActive={chartAnimates()} data={catBreakdown} dataKey="value" cx="50%" cy="50%" innerRadius={48} outerRadius={75} paddingAngle={2} strokeWidth={0}>
-                          {catBreakdown.map((c) => <Cell key={c.name} fill={c.color} />)}
-                        </Pie>
-                        <Tooltip content={<ChartTooltip />} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                      <p className="text-[11px] font-semibold text-muted-foreground">Total</p>
-                      <p className="text-sm font-semibold currency tabular-nums whitespace-nowrap">{fmt(totalExpenses)}</p>
-                    </div>
-                  </div>
-                  <div className="flex-1 w-full space-y-2">
-                    {catBreakdown.slice(0, 6).map((cat) => {
-                      const pct = totalExpenses > 0 ? (cat.value / totalExpenses) * 100 : 0;
-                      return (
-                        <div key={cat.name}>
-                          <div className="flex items-center justify-between mb-1 text-xs">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                              <span className="truncate text-muted-foreground">{cat.icon} {cat.name}</span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[11px] text-muted-foreground font-semibold w-7 text-right tabular-nums">{pct.toFixed(0)}%</span>
-                              <span className="font-semibold currency tabular-nums whitespace-nowrap">{fmt(cat.value)}</span>
-                            </div>
-                          </div>
-                          <div className="h-1 bg-muted rounded-full overflow-hidden">
-                            <div className="h-full rounded-full transition-all duration-700" style={{ width: `${pct}%`, backgroundColor: cat.color }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center py-8 text-muted-foreground">
-                  <Target className="w-10 h-10 opacity-30 mb-2" />
-                  <p className="text-sm">Nenhuma despesa categorizada no período</p>
-                </div>
-              )}
-            </div>
-
-            {/* Evolução / Single Month Visualization */}
-            <div className="rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6">
-              <div className="flex items-center gap-2.5 mb-5">
-                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/15">
-                  <BarChart3 className="w-4 h-4 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold leading-tight">{monthsInRange.length > 1 ? 'Evolução Mensal' : 'Receitas vs Despesas'}</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {monthsInRange.length > 1 ? `${monthsInRange.length} meses` : 'Comparativo do mês'}
-                  </p>
-                </div>
-              </div>
-              <CashflowBars
-                data={monthlyTrend.map((m) => ({ key: m.month, label: m.month, income: m.receitas, expenses: m.despesas }))}
-                maskCurrency={maskCurrency}
-                height={220}
-              />
-            </div>
-          </div>
-
-          {/* Top 10 Expenses */}
-          {topExpenses.length > 0 && (
-            <div className="rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6">
-              <div className="flex items-center justify-between mb-5 gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-expense/10 flex items-center justify-center border border-expense/15">
-                    <Flame className="w-4 h-4 text-expense" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold leading-tight">Top 10 Maiores Despesas</h3>
-                    <p className="text-xs text-muted-foreground mt-0.5">Os maiores gastos do período</p>
-                  </div>
-                </div>
-                <span className="text-xs text-muted-foreground font-semibold">
-                  {((topExpenses.reduce((s, e) => s + Number(e.amount), 0) / Math.max(totalExpenses, 1)) * 100).toFixed(0)}% do total
-                </span>
-              </div>
-              <div className="space-y-2.5">
-                {topExpenses.map((e, i) => {
-                  const cat = categories.find(c => c.id === e.category_id);
-                  const pct = totalExpenses > 0 ? (Number(e.amount) / totalExpenses) * 100 : 0;
-                  const maxValue = Number(topExpenses[0].amount);
-                  const widthPct = maxValue > 0 ? (Number(e.amount) / maxValue) * 100 : 0;
-                  return (
-                    <div key={e.id} className="group relative">
-                      <div className="flex items-center gap-3 mb-1">
-                        <div className={cn(
-                          'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-semibold shrink-0',
-                          i === 0 ? 'bg-foreground text-background' :
-                          
-                          
-                          'bg-muted text-muted-foreground border border-border/60',
-                        )}>
-                          #{i + 1}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <p className="text-sm font-semibold truncate">{e.description || 'Despesa'}</p>
-                              {e.isCC && (
-                                <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-info/10 text-info border border-info/20 font-semibold shrink-0">Cartão</span>
-                              )}
-                            </div>
-                            <span className="text-sm font-semibold tabular-nums whitespace-nowrap shrink-0">{fmt(Number(e.amount))}</span>
-                          </div>
-                          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                            {cat && <span className="text-[11px] text-muted-foreground font-medium">{cat.icon} {cat.name}</span>}
-                            <span className="text-[11px] text-muted-foreground">· {formatDate(e.date)}</span>
-                            <span className="text-xs text-muted-foreground ml-auto sm:ml-0">{pct.toFixed(1)}% do total</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="h-1 bg-muted/60 rounded-full overflow-hidden ml-10">
-                        <div className="h-full bg-chart-expense rounded-full transition-all duration-700" style={{ width: `${widthPct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Account Breakdown */}
-          {accountBreakdown.length > 0 && (
-            <div className="rounded-2xl border border-border/60 bg-card/70 p-5 sm:p-6">
-              <div className="flex items-center gap-2.5 mb-5">
-                <div className="w-8 h-8 rounded-xl bg-info/10 flex items-center justify-center border border-info/15">
-                  <Wallet className="w-4 h-4 text-info" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold leading-tight">Resumo por Conta</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Movimentação em cada conta</p>
-                </div>
-              </div>
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {accountBreakdown.map(acc => (
-                  <div key={acc.id} className="rounded-2xl border border-border/60 bg-card/50 p-4 hover:bg-card/70 transition-colors">
-                    <div className="flex items-center gap-2.5 mb-3 pb-3 border-b border-border/40">
-                      <span className="text-2xl">{acc.icon}</span>
-                      <p className="text-sm font-semibold truncate">{acc.name}</p>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <ArrowUpRight className="w-3 h-3 text-income" /> Entradas
-                        </span>
-                        <span className="text-xs font-semibold text-income currency tabular-nums whitespace-nowrap">{fmt(acc.income)}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <ArrowDownRight className="w-3 h-3 text-expense" /> Saídas
-                        </span>
-                        <span className="text-xs font-semibold text-expense currency tabular-nums whitespace-nowrap">{fmt(acc.expense)}</span>
-                      </div>
-                      {acc.transfer !== 0 && (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">Transferências</span>
-                          <span className="text-xs font-semibold tabular-nums whitespace-nowrap">{acc.transfer > 0 ? '+ ' : '− '}{fmt(Math.abs(acc.transfer))}</span>
-                        </div>
-                      )}
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
-                        <span className="text-xs font-semibold text-muted-foreground">Saldo</span>
-                        <span className={cn('text-sm font-semibold currency tabular-nums whitespace-nowrap', acc.balance >= 0 ? 'text-income' : 'text-expense')}>{fmt(acc.balance)}</span>
-                      </div>
-                    </div>
+              <dl className="space-y-3">
+                {([['Entrou', report.income, report.incomeChange, true, report.pendingIncome, 'a receber'], ['Saiu', report.expenses, report.expenseChange, false, report.pendingExpenses, 'em aberto']] as const).map(([label, value, change, good, pending, word]) => (
+                  <div key={label} className="flex items-start justify-between gap-3 border-t border-border/60 pt-3">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="text-right"><span className="block text-base font-semibold tabular-nums">{fmt(value)}</span>{delta(change, good)}{pending > 0 && <span className="block text-xs text-muted-foreground">mais {fmt(pending)} {word}</span>}</dd>
                   </div>
                 ))}
-              </div>
+                {(report.incomeChange.pct !== null || report.expenseChange.pct !== null) && <p className="text-xs text-muted-foreground">Comparado com {before}</p>}
+              </dl>
             </div>
+            <div className="border-t border-border/60 p-4 sm:p-5 lg:border-l lg:border-t-0">
+              <CashflowBars height={240} maskCurrency={maskCurrency} highlightKey={many ? undefined : range.end}
+                data={report.chart.map((m) => ({ key: m.month, label: shortMonth(m.month), title: getMonthLabel(m.month), income: m.income, expenses: m.expenses }))} />
+            </div>
+          </section>
+
+          {points.length > 0 && (
+            <Panel title="O que vale saber">
+              <ul className="grid gap-x-8 lg:grid-cols-2">
+                {(more.points ? points : points.slice(0, FIRST_POINTS)).map((p) => {
+                  const { icon: Icon, className } = TONE[p.tone];
+                  const body = <><Icon className={cn('mt-0.5 h-[18px] w-[18px] shrink-0', className)} /><span className="min-w-0 flex-1"><span className="block text-sm font-medium">{p.title}</span><span className="block text-sm text-muted-foreground">{p.text}</span></span></>;
+                  return <li key={p.id} className="border-t border-border/60 first:border-t-0 lg:[&:nth-child(2)]:border-t-0">{p.to
+                    ? <Link to={p.to} className="flex gap-3 py-3 hover:opacity-80">{body}<ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /></Link>
+                    : <div className="flex gap-3 py-3">{body}</div>}</li>;
+                })}
+              </ul>
+              <More on={more.points} total={points.length} first={FIRST_POINTS} onClick={() => setMore({ ...more, points: !more.points })} />
+            </Panel>
           )}
 
-          {/* Insights Final */}
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <div className="relative z-10">
-              <div className="flex items-center gap-2.5 mb-4">
-                <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center border border-primary/20">
-                  <Sparkles className="w-4 h-4 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold leading-tight">Insights do Período</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Conclusões automáticas dos seus dados</p>
-                </div>
-              </div>
-              <div className="space-y-2.5">
-                {balance >= 0 ? (
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-income/[0.06] border border-income/20">
-                    <div className="w-7 h-7 rounded-lg bg-income/15 flex items-center justify-center shrink-0 text-income">
-                      <Award className="w-4 h-4" />
-                    </div>
-                    <p className="text-sm leading-relaxed">
-                      Você economizou <span className="font-semibold currency text-income">{fmt(balance)}</span> no período <span className="text-muted-foreground">({savingsRate.toFixed(1)}% da renda)</span>.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-expense/[0.06] border border-expense/20">
-                    <div className="w-7 h-7 rounded-lg bg-expense/15 flex items-center justify-center shrink-0 text-expense">
-                      <Flame className="w-4 h-4" />
-                    </div>
-                    <p className="text-sm leading-relaxed">
-                      Gastou <span className="font-semibold currency text-expense">{fmt(Math.abs(balance))}</span> a mais do que ganhou no período.
-                    </p>
-                  </div>
+          <div className="grid items-start gap-4 lg:grid-cols-[7fr_5fr]">
+            <div className="min-w-0 space-y-4">
+              <Panel title="Por categoria" subtitle={report.expenseChange.pct !== null ? `Toque para ver os gastos. Diferença contra ${before}` : 'Toque para ver os gastos'}>
+                {report.categories.length === 0 ? <p className="py-4 text-sm text-muted-foreground">Nenhum gasto no período.</p> : (
+                  <ul className="divide-y divide-border/60">
+                    {(more.cats ? report.categories : report.categories.slice(0, FIRST_CATS)).map((c) => {
+                      const key = c.id ?? '__none'; const isOpen = open === key;
+                      const over = c.budget > 0 && c.value > c.budget;
+                      const share = report.expenses > 0 ? (c.value / report.expenses) * 100 : 0;
+                      const width = Math.max(0, (c.value / Math.max(report.categories[0].value, 1)) * 100);
+                      return (
+                        <li key={key}>
+                          <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)} className="block w-full py-3 text-left">
+                            <span className="flex items-center gap-3">
+                              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-base" aria-hidden>{c.icon}</span>
+                              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{c.name}</span>
+                                <span className="block truncate text-xs text-muted-foreground">{share.toFixed(0)}%{c.budget > 0 ? '' : ' do total'}{c.budget > 0 && <span className={cn(over && 'text-expense')}>, {over ? 'passou de' : 'limite de'} {round(c.budget)}</span>}</span></span>
+                              <span className="shrink-0 text-right"><span className="block text-sm font-semibold tabular-nums">{fmt(c.value)}</span>
+                                {c.change !== null && Math.abs(c.change) >= 1 && <span className={cn('block text-xs tabular-nums', c.change > 0 ? 'text-expense' : 'text-income')}>{c.change > 0 ? '+' : '−'}{fmt(Math.abs(c.change))}</span>}</span>
+                              <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+                            </span>
+                            <span className="ml-12 mt-2 block h-1 overflow-hidden rounded-full bg-muted"><span className={cn('block h-full rounded-full', over ? 'bg-chart-expense' : 'bg-primary')} style={{ width: `${width}%` }} /></span>
+                          </button>
+                          {isOpen && (
+                            <ul className="mb-3 ml-12 space-y-2 border-l border-border pl-3">
+                              {c.entries.slice(0, FIRST_ENTRIES).map((e) => <li key={e.id} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate">{e.description} <span className="text-xs text-muted-foreground">{formatDate(e.date).slice(0, 5)}</span></span><span className="shrink-0 tabular-nums">{fmt(e.amount)}</span></li>)}
+                              {c.entries.length > FIRST_ENTRIES && <li className="text-xs text-muted-foreground">e mais {c.entries.length - FIRST_ENTRIES}, somando {fmt(c.entries.slice(FIRST_ENTRIES).reduce((s, e) => s + e.amount, 0))}</li>}
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
-                {catBreakdown[0] && (
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/30 border border-border/50">
-                    <div className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                      <Target className="w-4 h-4 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm leading-relaxed">
-                      Maior categoria: <span className="font-semibold">{catBreakdown[0].icon} {catBreakdown[0].name}</span> com <span className="currency font-semibold">{fmt(catBreakdown[0].value)}</span> <span className="text-muted-foreground">({totalExpenses > 0 ? ((catBreakdown[0].value / totalExpenses) * 100).toFixed(0) : 0}% das despesas)</span>.
-                    </p>
-                  </div>
-                )}
-                {topExpenses[0] && (
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-muted/30 border border-border/50">
-                    <div className="w-7 h-7 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                      <Flame className="w-4 h-4 text-muted-foreground" />
-                    </div>
-                    <p className="text-sm leading-relaxed">
-                      Maior gasto individual: <span className="font-semibold">"{topExpenses[0].description || 'Despesa'}"</span> de <span className="currency font-semibold text-expense">{fmt(Number(topExpenses[0].amount))}</span>.
-                    </p>
-                  </div>
-                )}
-                {monthsInRange.length > 1 && bestMonth && (
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-info/[0.06] border border-info/20">
-                    <div className="w-7 h-7 rounded-lg bg-info/15 flex items-center justify-center shrink-0 text-info">
-                      <BarChart3 className="w-4 h-4" />
-                    </div>
-                    <p className="text-sm leading-relaxed">
-                      Melhor performance em <span className="font-semibold first-letter:uppercase">{bestMonth.month}</span>, com saldo de <span className="currency font-semibold text-income">{fmt(bestMonth.saldo)}</span>.
-                    </p>
-                  </div>
-                )}
-              </div>
+                <More on={more.cats} total={report.categories.length} first={FIRST_CATS} onClick={() => setMore({ ...more, cats: !more.cats })} />
+              </Panel>
+
+              {many && (
+                <Panel title="Mês a mês" subtitle={`Em média, entram ${round(report.income / report.months.length)} e saem ${round(report.expenses / report.months.length)}`}>
+                  <table className="w-full text-[13px] tabular-nums sm:text-sm">
+                    <thead><tr className="text-xs text-muted-foreground"><th className="pb-2 text-left font-normal">Mês</th><th className="pb-2 text-right font-normal">Entrou</th><th className="pb-2 text-right font-normal">Saiu</th><th className="pb-2 text-right font-normal">Sobrou</th></tr></thead>
+                    <tbody>{[...report.byMonth].reverse().map((m) => (
+                      <tr key={m.month} className="border-t border-border/60">
+                        <td className="py-2.5"><span className="font-medium">{monthYear(m.month)}</span>{m.month === current ? <span className="block text-[11px] text-muted-foreground">até hoje</span> : best !== worst && (m.month === best || m.month === worst) && <span className={cn('block text-[11px]', m.month === best ? 'text-income' : 'text-expense')}>{m.month === best ? 'melhor' : 'pior'}</span>}</td>
+                        <td className="whitespace-nowrap text-right">{round(m.income)}</td><td className="whitespace-nowrap text-right">{round(m.expenses)}</td>
+                        <td className={cn('whitespace-nowrap text-right font-semibold', m.left < 0 && 'text-expense')}>{round(m.left)}</td>
+                      </tr>
+                    ))}</tbody>
+                  </table>
+                </Panel>
+              )}
+            </div>
+
+            <div className="min-w-0 space-y-4">
+              {report.top.length > 0 && (
+                <Panel title="Maiores gastos">
+                  <ul className="divide-y divide-border/60">
+                    {(more.top ? report.top : report.top.slice(0, FIRST_TOP)).map((e) => (
+                      <li key={e.id} className="flex items-center gap-3 py-2.5 first:pt-0">
+                        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{e.description}</span><span className="block truncate text-xs text-muted-foreground">{formatDate(e.date).slice(0, 5)}, {catName(e.categoryId)}{e.cardId && ', cartão'}</span></span>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums">{fmt(e.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <More on={more.top} total={report.top.length} first={FIRST_TOP} onClick={() => setMore({ ...more, top: !more.top })} />
+                </Panel>
+              )}
+              {report.accounts.length > 0 && (
+                <Panel title="Por conta" subtitle="O que ficou em cada uma, com o cartão da mesma marca">
+                  <ul className="divide-y divide-border/60">
+                    {report.accounts.map((a) => (
+                      <li key={a.id} className="py-3 first:pt-0 last:pb-0">
+                        <p className="flex items-baseline justify-between gap-3 text-sm"><span className="truncate font-medium">{a.name}</span><b className={cn('shrink-0 font-semibold tabular-nums', a.balance < 0 && 'text-expense')}>{fmt(a.balance)}</b></p>
+                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">Entrou {fmt(a.income)}, saiu {fmt(a.expense)}{a.transfer !== 0 && <>, {a.transfer > 0 ? 'recebeu' : 'enviou'} {fmt(Math.abs(a.transfer))} em transferência</>}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              )}
             </div>
           </div>
-        </div>
+        </>
       )}
     </div>
   );
 }
 
-
+function More({ on, total, first, onClick }: { on: boolean; total: number; first: number; onClick: () => void }) {
+  if (total <= first) return null;
+  return <button type="button" onClick={onClick} className="mt-1 h-10 w-full rounded-xl text-sm font-medium text-primary hover:bg-muted/50">{on ? 'Mostrar menos' : `Ver todos (${total})`}</button>;
+}

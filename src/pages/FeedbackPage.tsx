@@ -12,7 +12,7 @@ import { formatDate } from '@/lib/format';
 
 const APP_PAGES = [
   'Dashboard', 'Receitas', 'Despesas', 'Cartões', 'Investimentos',
-  'Categorias', 'Contas', 'Calendário', 'Relatório', 'Insights IA',
+  'Categorias', 'Contas', 'Calendário', 'Relatório',
   'Planejamento', 'Importar', 'Configurações', 'Lixeira', 'Geral / app inteiro',
 ];
 

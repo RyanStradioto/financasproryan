@@ -2,7 +2,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider, type Persister } from "@tanstack/react-query-persist-client";
 import { get, set, del } from "idb-keyval";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
@@ -19,7 +19,6 @@ const AccountsPage    = lazy(() => import("./pages/AccountsPage"));
 const CalendarPage    = lazy(() => import("./pages/CalendarPage"));
 const SettingsPage    = lazy(() => import("./pages/SettingsPage"));
 const ImportPage      = lazy(() => import("./pages/ImportPage"));
-const InsightsPage    = lazy(() => import("./pages/InsightsPage"));
 const InvestmentsPage = lazy(() => import("./pages/InvestmentsPage"));
 const CreditCardsPage = lazy(() => import("./pages/CreditCardsPage"));
 const ReportPage      = lazy(() => import("./pages/ReportPage"));
@@ -108,7 +107,7 @@ function ProtectedRoutes() {
             <Route path="/calendario"   element={<CalendarPage />} />
             <Route path="/configuracoes" element={<SettingsPage />} />
             <Route path="/importar"     element={<ImportPage />} />
-            <Route path="/insights"     element={<InsightsPage />} />
+            <Route path="/insights"     element={<Navigate to="/relatorio" replace />} />
             <Route path="/investimentos" element={<InvestmentsPage />} />
             <Route path="/cartoes"      element={<CreditCardsPage />} />
             <Route path="/relatorio"    element={<ReportPage />} />

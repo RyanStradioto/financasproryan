@@ -26,6 +26,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 11,
+    version: 'Relatório novo',
+    date: '2026-12-23',
+    items: [
+      { icon: '📊', title: 'Relatório e Insights numa tela só', desc: 'O período abre na hora, com o que mudou, os gastos de cada categoria e as conclusões juntas.' },
+      { icon: '📄', title: 'PDF corrigido', desc: 'O arquivo agora sai com os nomes, números e acentos certos.' },
+    ],
+  },
+  {
     id: 10,
     version: 'Previsão de saldo',
     date: '2026-12-23',

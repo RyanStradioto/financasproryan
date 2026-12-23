@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, TrendingUp, TrendingDown, Grid3X3, Landmark, CalendarDays,
-  Settings, LogOut, Wallet, Moon, Sun, Upload, Brain, BarChart3, CreditCard,
+  Settings, LogOut, Wallet, Moon, Sun, Upload, BarChart3, CreditCard,
   FileText, Trash2, Eye, EyeOff, MessageSquarePlus, Inbox,
   PanelLeftClose, PanelLeftOpen, ChevronsLeft,
 } from 'lucide-react';
@@ -41,7 +41,6 @@ const toolLinks: LinkItem[] = [
   { to: '/contas', icon: Landmark, label: 'Contas' },
   { to: '/calendario', icon: CalendarDays, label: 'Calendário' },
   { to: '/relatorio', icon: FileText, label: 'Relatório' },
-  { to: '/insights', icon: Brain, label: 'Insights IA' },
   { to: '/detectadas', icon: ScanLine, label: 'Detectadas' },
   { to: '/importar', icon: Upload, label: 'Importar' },
   { to: '/feedback', icon: MessageSquarePlus, label: 'Feedback' },
