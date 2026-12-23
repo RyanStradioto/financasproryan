@@ -26,6 +26,9 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useProfile } from '@/hooks/useProfile';
+import { TiltCard } from '@/components/ui/tilt-card';
+import CreditCardVisual, { cardSurface } from '@/components/finance/CreditCardVisual';
 import { useCategories, useAccounts } from '@/hooks/useFinanceData';
 import { getMonthYear, formatCurrency, formatDate, calcBillMonth } from '@/lib/format';
 import { useSensitiveData } from '@/components/finance/SensitiveData';
@@ -102,6 +105,7 @@ function addMonths(m: string, count: number) {
 type TxFilter = 'all' | 'pending' | 'paid' | 'installments' | 'uncategorized';
 
 export default function CreditCardsPage() {
+  const { data: profile } = useProfile();
   const { maskCurrency } = useSensitiveData();
   const fmt = (v: number) => maskCurrency(formatCurrency(v));
   const [billMonth, setBillMonth] = useState(getMonthYear());
@@ -923,8 +927,8 @@ export default function CreditCardsPage() {
           </div>
 
           {cards.length > 0 && (
-            <div className="overflow-x-auto pb-1">
-              <div className="flex min-w-max gap-3 pr-2">
+            <div className="-mx-2 overflow-x-auto">
+              <div className="flex min-w-max gap-4 px-2 py-2">
                 {cards.map((card) => {
                   const isSelected = selectedCard === card.id;
                   const brand = cardBrand(card);
@@ -941,45 +945,41 @@ export default function CreditCardsPage() {
                       key={card.id}
                       type="button"
                       onClick={() => setSelectedCard(card.id)}
+                      aria-pressed={isSelected}
                       className={cn(
-                        'group relative h-[100px] w-[210px] sm:h-[104px] sm:w-[230px] overflow-hidden rounded-2xl border p-3 sm:p-4 text-left transition-all',
-                        isSelected
-                          ? 'border-2 shadow-xl'
-                          : 'border-border/60 dark:border-white/10 bg-muted/50 dark:bg-white/[0.035] hover:bg-muted/70 dark:hover:bg-white/[0.06]',
+                        'w-[210px] rounded-2xl text-left transition-opacity sm:w-[230px]',
+                        isSelected ? 'ring-2 ring-primary ring-offset-2 ring-offset-card' : 'opacity-70 hover:opacity-100',
                       )}
-                      style={isSelected ? { borderColor: brand.color, backgroundColor: `${brand.color}14` } : undefined}
                     >
-                      <div className="absolute -right-8 -top-12 h-28 w-28 rounded-full opacity-30 blur-xl" style={{ backgroundColor: brand.color }} />
-                      <div className="relative flex h-full flex-col justify-between">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 dark:border-white/10 shadow-inner"
-                              style={{ backgroundColor: brand.logoUrl ? '#fff' : brand.color }}
-                            >
-                              {brand.logoUrl ? (
-                                <img src={brand.logoUrl} alt={card.name} className="h-5 w-5 object-contain" />
-                              ) : (
-                                <CreditCard className="h-[18px] w-[18px] text-white" />
-                              )}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-black text-foreground">{card.name}</p>
-                              <p className="truncate whitespace-nowrap text-[11px] font-semibold text-muted-foreground">{cardUsage.toFixed(0)}% comprometido</p>
+                      <TiltCard
+                        tiltLimit={8}
+                        scale={1.02}
+                        className="h-[124px] rounded-2xl border border-white/15 p-3.5 text-white"
+                        style={{ background: cardSurface(brand.color) }}
+                      >
+                        <div className="flex h-full flex-col justify-between">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="truncate text-sm font-black">{card.name}</p>
+                            {brand.logoUrl ? (
+                              <span className="flex h-7 shrink-0 items-center rounded-md bg-white px-1.5">
+                                <img src={brand.logoUrl} alt="" className="h-4 max-w-[44px] object-contain" />
+                              </span>
+                            ) : (
+                              <CreditCard className="h-5 w-5 shrink-0 text-white/70" />
+                            )}
+                          </div>
+                          <div className="space-y-1.5">
+                            <p className="text-[11px] font-semibold text-white/80">{cardUsage.toFixed(0)}% comprometido</p>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-black/30">
+                              <div className="h-full rounded-full bg-white/90" style={{ width: `${cardUsage}%` }} />
+                            </div>
+                            <div className="flex justify-between text-[11px] font-bold tabular-nums text-white/90">
+                              <span>{fmt(cardCommitment)}</span>
+                              <span>{fmt(Number(card.credit_limit))}</span>
                             </div>
                           </div>
-                          {isSelected && <Check className="h-4 w-4 shrink-0" style={{ color: brand.color }} />}
                         </div>
-                        <div className="space-y-1.5">
-                          <div className="h-1.5 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
-                            <div className="h-full rounded-full" style={{ width: `${cardUsage}%`, backgroundColor: brand.color }} />
-                          </div>
-                          <div className="flex justify-between text-[11px] font-bold text-muted-foreground dark:text-slate-400">
-                            <span>{fmt(cardCommitment)}</span>
-                            <span>{fmt(Number(card.credit_limit))}</span>
-                          </div>
-                        </div>
-                      </div>
+                      </TiltCard>
                     </button>
                   );
                 })}
@@ -988,7 +988,7 @@ export default function CreditCardsPage() {
                 <button
                   type="button"
                   onClick={() => setShowNewCard(true)}
-                  className="flex h-[100px] w-[120px] sm:h-[104px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border/60 dark:border-white/15 text-muted-foreground transition-all hover:border-primary/50 hover:text-primary"
+                  className="flex h-[124px] w-[120px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-border/60 dark:border-white/15 text-muted-foreground transition-all hover:border-primary/50 hover:text-primary"
                 >
                   <Plus className="h-5 w-5" />
                   <span className="text-xs font-bold">Novo cartão</span>
@@ -1206,68 +1206,37 @@ export default function CreditCardsPage() {
           </div>
 
           <aside className="space-y-5 xl:sticky xl:top-4 xl:self-start">
-            <div
-              className="relative overflow-hidden rounded-[1.75rem] border border-white/15 p-5 text-white shadow-2xl shadow-black/30"
-              style={{ background: cardGradient(cardBrand(currentCard).color) }}
-            >
-              <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-              <div className="relative space-y-7">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-xl font-black">{currentCard.name}</p>
-                    <p className="mt-1 text-xs font-semibold text-white/70">Crédito • fatura</p>
-                  </div>
-                  {/* Brand logo in a white chip, or card icon */}
-                  {cardBrand(currentCard).logoUrl ? (
-                    <span className="flex h-9 items-center justify-center rounded-lg bg-white px-2 shadow-md shrink-0">
-                      <img src={cardBrand(currentCard).logoUrl} alt={currentCard.name} className="h-5 max-w-[60px] object-contain" />
-                    </span>
-                  ) : (
-                    <CreditCard className="h-7 w-7 text-white/50 shrink-0" />
-                  )}
-                </div>
+            <div className="space-y-4 rounded-[1.75rem] border border-border/60 bg-card/95 p-5 shadow-xl shadow-black/20 backdrop-blur-xl dark:border-white/10 dark:bg-[#090d16]/95">
+              <CreditCardVisual card={currentCard} holder={profile?.first_name} />
 
-                <div className="flex items-center justify-between">
-                  <div className="h-8 w-11 rounded-lg border border-white/25 bg-gradient-to-br from-white/80 to-white/30 shadow-inner" />
-                  <CreditCard className="h-7 w-7 text-white/35" />
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-muted-foreground">Comprometido</p>
+                  <p className="currency mt-1 font-black tabular-nums text-foreground">{fmt(committedTotal)}</p>
                 </div>
+                <div className="text-right">
+                  <p className="text-xs font-bold text-muted-foreground">Disponível</p>
+                  <p className="currency mt-1 font-black tabular-nums text-emerald-600 dark:text-emerald-300">{fmt(availableLimit)}</p>
+                </div>
+              </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-xs font-bold text-white/60">Comprometido</p>
-                    <p className="currency mt-1 font-black tabular-nums">{fmt(committedTotal)}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs font-bold text-white/60">Disponível</p>
-                    <p className="currency mt-1 font-black tabular-nums">{fmt(availableLimit)}</p>
-                  </div>
+              <div className="space-y-2">
+                <div className="h-2 overflow-hidden rounded-full bg-muted dark:bg-white/10">
+                  <div className="h-full rounded-full" style={{ width: `${committedLimitPercent}%`, backgroundColor: cardBrand(currentCard).color }} />
                 </div>
+                <div className="flex items-center justify-between text-xs font-bold text-muted-foreground">
+                  <span>Limite {fmt(Number(currentCard.credit_limit))}</span>
+                  <span>{committedLimitPercent.toFixed(0)}% do limite</span>
+                </div>
+              </div>
 
-                <div className="space-y-2">
-                  <div className="h-1.5 overflow-hidden rounded-full bg-black/25">
-                    <div className="h-full rounded-full bg-white/[0.85]" style={{ width: `${committedLimitPercent}%` }} />
-                  </div>
-                  <div className="flex items-center justify-between text-xs font-bold text-white/70">
-                    <span>Limite {fmt(Number(currentCard.credit_limit))}</span>
-                    <span>{committedLimitPercent.toFixed(0)}% do limite</span>
-                  </div>
-                </div>
-
-                {/* Card management actions */}
-                <div className="flex gap-2 pt-1">
-                  <button
-                    onClick={() => openEditCard(currentCard)}
-                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2 text-xs font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-                  >
-                    <Pencil className="h-3.5 w-3.5" /> Editar
-                  </button>
-                  <button
-                    onClick={() => setConfirmDeleteCard(currentCard)}
-                    className="flex items-center justify-center gap-1.5 rounded-xl bg-black/20 px-3 py-2 text-xs font-bold text-white/90 backdrop-blur-sm transition-colors hover:bg-red-500/40"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> Excluir
-                  </button>
-                </div>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => openEditCard(currentCard)} className="flex-1 rounded-xl">
+                  <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setConfirmDeleteCard(currentCard)} className="rounded-xl text-destructive hover:bg-destructive/10 hover:text-destructive">
+                  <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Excluir
+                </Button>
               </div>
             </div>
 

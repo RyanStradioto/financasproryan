@@ -26,6 +26,33 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: 4,
+    version: 'Dezembro 2026',
+    date: '2026-12-23',
+    items: [
+      {
+        icon: '🧮',
+        title: 'Simule antes de comprar',
+        desc: 'Veja quantas horas de trabalho a compra custa e como fica o seu mês. Está na Dashboard, em Despesas e dentro de Nova Despesa.',
+      },
+      {
+        icon: '📅',
+        title: 'Dias do mês comprometidos',
+        desc: 'A Dashboard mostra quantos dias da sua renda os gastos do mês já consumiram.',
+      },
+      {
+        icon: '🔁',
+        title: 'Transferências na conta certa',
+        desc: 'Em "Renda × gastos por conta", o dinheiro que você transferiu sai de uma conta e aparece na outra.',
+      },
+      {
+        icon: '💳',
+        title: 'Cartões de cara nova',
+        desc: 'Seus cartões agora têm as cores do banco e se inclinam quando você passa o mouse.',
+      },
+    ],
+  },
+  {
     id: 3,
     version: 'Junho 2026 • Investimentos',
     date: '2026-06-16',

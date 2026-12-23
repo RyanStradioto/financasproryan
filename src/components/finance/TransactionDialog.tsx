@@ -11,15 +11,23 @@ import { useFileUpload } from '@/hooks/useFileUpload';
 import { supabase } from '@/integrations/supabase/client';
 import { calcBillMonth } from '@/lib/format';
 import { toast } from 'sonner';
-import { Plus, Paperclip, X, FileText, Sparkles, Loader2, CreditCard } from 'lucide-react';
+import { Plus, Paperclip, X, FileText, Sparkles, Loader2, CreditCard, Calculator, ArrowLeft } from 'lucide-react';
+import PurchaseSimulator, { INSTALLMENT_OPTIONS } from '@/components/finance/PurchaseSimulator';
+import { formatCurrency } from '@/lib/format';
 
 type Props = {
   type: 'income' | 'expense';
   children?: React.ReactNode;
   defaultAccountId?: string;
+  /** Abre direto no simulador de compra (só para despesas). */
+  startInSimulation?: boolean;
 };
 
-export default function TransactionDialog({ type, children, defaultAccountId }: Props) {
+const parseMasked = (v: string) => parseFloat(v.replace(/\./g, '').replace(',', '.')) || 0;
+const toMasked = (v: number) => (v > 0 ? v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
+
+export default function TransactionDialog({ type, children, defaultAccountId, startInSimulation = false }: Props) {
+  const [simulating, setSimulating] = useState(false);
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [description, setDescription] = useState('');
@@ -101,6 +109,33 @@ export default function TransactionDialog({ type, children, defaultAccountId }: 
     setPayWithCard(false);
     setSelectedCardId('');
   };
+
+  // No formulário, parcela sem cartão é digitada pelo valor de CADA parcela; no
+  // simulador (e no cartão) o valor é sempre o total. Converte ao trocar de tela.
+  const splitCount = parseInt(installments) || 1;
+  const amountIsPerInstallment = !payWithCard && splitCount > 1;
+
+  const openSimulation = () => {
+    if (amountIsPerInstallment) setAmount(toMasked(parseMasked(amount) * splitCount));
+    setSimulating(true);
+  };
+  const closeSimulation = () => {
+    if (amountIsPerInstallment) setAmount(toMasked(parseMasked(amount) / splitCount));
+    if (parseInt(startInstallment) > splitCount) setStartInstallment('1');
+    setSimulating(false);
+  };
+  const skipPurchase = (hours: number | null) => {
+    const saved = formatCurrency(parseMasked(amount));
+    toast.success(`${saved} continuam com você`, {
+      description: hours && hours >= 1 ? `São ${Math.round(hours)}h do seu trabalho guardadas.` : undefined,
+    });
+    reset();
+    setOpen(false);
+  };
+
+  useEffect(() => {
+    if (open) setSimulating(startInSimulation && type === 'expense');
+  }, [open, startInSimulation, type]);
 
   useEffect(() => {
     if (!open) return;
@@ -234,13 +269,39 @@ export default function TransactionDialog({ type, children, defaultAccountId }: 
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader className="mb-3">
           <DialogTitle className="text-base font-bold flex items-center gap-2">
-            <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-bold ${type === 'income' ? 'bg-income' : 'bg-expense'}`}>
-              {type === 'income' ? '↑' : '↓'}
-            </span>
-            {type === 'income' ? 'Nova Receita' : 'Nova Despesa'}
+            {simulating ? (
+              <>
+                <button type="button" onClick={closeSimulation} aria-label="Ir para o lançamento" className="flex h-7 w-7 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors hover:bg-primary/20">
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                Simular compra
+              </>
+            ) : (
+              <>
+                <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-white text-sm font-bold ${type === 'income' ? 'bg-income' : 'bg-expense'}`}>
+                  {type === 'income' ? '↑' : '↓'}
+                </span>
+                {type === 'income' ? 'Nova Receita' : 'Nova Despesa'}
+              </>
+            )}
           </DialogTitle>
         </DialogHeader>
 
+        {simulating ? (
+          <PurchaseSimulator
+            amount={amount}
+            onAmountChange={handleAmountChange}
+            total={parseMasked(amount)}
+            description={description}
+            onDescriptionChange={setDescription}
+            installments={installments}
+            onInstallmentsChange={setInstallments}
+            payWithCard={payWithCard}
+            onPayWithCardChange={(v) => { setPayWithCard(v); setSelectedCardId(''); }}
+            onBuy={closeSimulation}
+            onSkip={skipPurchase}
+          />
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-3 pb-2">
 
           {/* Amount — currency masked */}
@@ -273,6 +334,20 @@ export default function TransactionDialog({ type, children, defaultAccountId }: 
               />
             </div>
           </div>
+
+          {type === 'expense' && (
+            <button
+              type="button"
+              onClick={openSimulation}
+              className="flex w-full items-center gap-2.5 rounded-2xl border border-primary/25 bg-primary/[0.06] px-4 py-3 text-left transition-colors hover:bg-primary/10"
+            >
+              <Calculator className="h-4 w-4 shrink-0 text-primary" />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">Simular antes de comprar</span>
+                <span className="block text-[11px] text-muted-foreground">Veja quantas horas de trabalho isso custa</span>
+              </span>
+            </button>
+          )}
 
           {/* Pay with credit card toggle (expenses only) */}
           {type === 'expense' && (
@@ -416,7 +491,7 @@ export default function TransactionDialog({ type, children, defaultAccountId }: 
                   <Select value={installments} onValueChange={setInstallments}>
                     <SelectTrigger className="h-11" style={{ fontSize: '14px' }}><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {[1,2,3,4,5,6,7,8,9,10,11,12,18,24,36,48].map(n => (
+                      {INSTALLMENT_OPTIONS.map(n => (
                         <SelectItem key={n} value={String(n)}>{n === 1 ? 'À vista' : `${n}x`}</SelectItem>
                       ))}
                     </SelectContent>
@@ -532,6 +607,7 @@ export default function TransactionDialog({ type, children, defaultAccountId }: 
             {type === 'income' ? 'Adicionar Receita' : payWithCard ? 'Lançar na Fatura' : 'Adicionar Despesa'}
           </Button>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

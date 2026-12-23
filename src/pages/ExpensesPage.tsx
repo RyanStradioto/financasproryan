@@ -7,11 +7,12 @@ import { detectCreditCardExpense } from '@/lib/paymentMethod';
 import { accountBrandFromRow, resolveAccountBrand } from '@/lib/accountBrand';
 import { formatWorkTime } from '@/lib/workTime';
 import { useWorkTimeCalc } from '@/hooks/useProfile';
+import { Button } from '@/components/ui/button';
 import MonthSelector from '@/components/finance/MonthSelector';
 import TransactionDialog from '@/components/finance/TransactionDialog';
 import CloneTransactionsDialog from '@/components/finance/CloneTransactionsDialog';
 import EditTransactionDialog from '@/components/finance/EditTransactionDialog';
-import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, TrendingDown, Receipt, SlidersHorizontal, Check, ArrowUp, ArrowDown, CreditCard, Landmark, List, LayoutGrid, GripVertical } from 'lucide-react';
+import { Trash2, Pencil, Paperclip, Clock, ChevronDown, Filter, Search, X, TrendingDown, Receipt, SlidersHorizontal, Check, ArrowUp, ArrowDown, CreditCard, Landmark, List, LayoutGrid, GripVertical, Calculator } from 'lucide-react';
 import { toast } from 'sonner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -495,6 +496,11 @@ export default function ExpensesPage() {
               </Select>
               <MonthSelector month={month} onChange={setMonth} />
               <CloneTransactionsDialog type="expense" targetMonth={month} />
+              <TransactionDialog type="expense" startInSimulation defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId}>
+                <Button size="sm" variant="outline" className="w-full min-[430px]:w-auto">
+                  <Calculator className="mr-1 h-4 w-4" /> Simular compra
+                </Button>
+              </TransactionDialog>
               <TransactionDialog type="expense" defaultAccountId={selectedAccountId === '__all__' ? undefined : selectedAccountId} />
             </div>
           </div>

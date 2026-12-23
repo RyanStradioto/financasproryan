@@ -1,5 +1,5 @@
 import { useState, useMemo, type ReactNode } from 'react';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, BarChart3, ArrowUpRight, ArrowDownRight, ArrowLeftRight, Target, Clock, ChevronRight, BellRing, CreditCard, Activity, CalendarRange, Flame, Trophy, AlertTriangle, ShieldCheck, Gauge, Landmark, BrainCircuit } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, PiggyBank, BarChart3, ArrowUpRight, ArrowDownRight, ArrowLeftRight, Target, Clock, ChevronRight, BellRing, CreditCard, Activity, CalendarRange, Flame, Trophy, AlertTriangle, ShieldCheck, Gauge, Landmark, BrainCircuit, Calculator } from 'lucide-react';
 import { useIncome, useExpenses, useAccounts, useCategoryAccountBudgets, type Income, type Expense } from '@/hooks/useFinanceData';
 import { useNetWorth } from '@/hooks/useInvestments';
 import { useCCTransactionsForMonth, useCreditCards, useCreditCardTransactions } from '@/hooks/useCreditCards';
@@ -30,6 +30,7 @@ import { toast } from 'sonner';
 import { buildDescriptionAmountKey, buildExpenseMatchKey, detectCreditCardExpense, parseStructuredCardMarker } from '@/lib/paymentMethod';
 import { accountBrandFromRow, resolveAccountBrand } from '@/lib/accountBrand';
 import { notNeutralTransfer } from '@/lib/investmentMarker';
+import { buildTransferFlows, flowKey, netTransfer, EMPTY_FLOW } from '@/lib/accountFlow';
 import {
   computeAllowance, computeBurnRate, detectAnomalies, detectRecurring,
   computeCategoryDeltas, aggregatePixCounterparties, buildExecutiveSummary,
@@ -45,6 +46,7 @@ import SixMonthStack from '@/components/dashboard/SixMonthStack';
 import SectionHeader from '@/components/dashboard/SectionHeader';
 import DailyFlowChart from '@/components/dashboard/DailyFlowChart';
 import KpiCard from '@/components/dashboard/KpiCard';
+import CommittedDaysCard from '@/components/dashboard/CommittedDaysCard';
 import BrandLogoBadge from '@/components/dashboard/BrandLogoBadge';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { colorWithOpacity } from '@/lib/colors';
@@ -150,6 +152,8 @@ export default function Dashboard() {
   const allExpenses = useMemo(() => allExpensesRaw.filter(notNeutralTransfer), [allExpensesRaw]);
   const prevIncome = useMemo(() => prevIncomeRaw.filter(notNeutralTransfer), [prevIncomeRaw]);
   const prevExpenses = useMemo(() => prevExpensesRaw.filter(notNeutralTransfer), [prevExpensesRaw]);
+  // Transferências entre contas: neutras no total, mas mudam quanto ficou em cada conta.
+  const transferFlows = useMemo(() => buildTransferFlows(allIncomeRaw, allExpensesRaw), [allIncomeRaw, allExpensesRaw]);
   const { data: prevCCTransactions = [] } = useCCTransactionsForMonth(prevMonth);
   const { data: categories = [] } = useCategories();
   const { data: accounts = [] } = useAccounts();
@@ -173,7 +177,7 @@ export default function Dashboard() {
   const orphanExpensesCount = accumulatedData?.orphanExpensesCount || 0;
   const orphanIncomeCount   = accumulatedData?.orphanIncomeCount || 0;
   const { data: ccTransactions = [] } = useCCTransactionsForMonth(month);
-  const { calcWorkTime, hourlyRate } = useWorkTimeCalc();
+  const { calcWorkTime, hourlyRate, monthlyHours } = useWorkTimeCalc();
 
   const [editing, setEditing] = useState<((Income & { type: 'income' }) | (Expense & { type: 'expense' })) | null>(null);
   const [orphanFixOpen, setOrphanFixOpen] = useState(false);
@@ -301,9 +305,16 @@ export default function Dashboard() {
   };
 
   // -"€-"€ Core numbers -"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€-"€
+  const isAllAccounts = accountFocusId === '__all__';
   const totalIncome = useMemo(() =>
     scopedIncome.filter(i => i.status === 'concluido').reduce((s, i) => s + Number(i.amount), 0)
   , [scopedIncome]);
+
+  // Com uma conta em foco, o que ela enviou/recebeu por transferência muda o que há
+  // para gastar. Na visão geral as duas pernas se anulam, então não entra nada.
+  const scopedTransfer = isAllAccounts ? 0 : netTransfer(transferFlows.get(flowKey(accountFocusId, month)));
+  const scopedPrevTransfer = isAllAccounts ? 0 : netTransfer(transferFlows.get(flowKey(accountFocusId, prevMonth)));
+  const availableIncome = totalIncome + scopedTransfer;
 
   const totalExpensesPaid = useMemo(() =>
     scopedNonCCExpenses.filter(e => e.status === 'concluido').reduce((s, e) => s + Number(e.amount), 0)
@@ -340,7 +351,7 @@ export default function Dashboard() {
       .reduce((s, t) => s + Number(t.amount), 0);
   }, [creditTransactions, month, accountFocusId, accounts, creditCards]);
 
-  const savings = totalIncome > 0 ? ((totalIncome - totalExpensesPaid) / totalIncome) * 100 : 0;
+  const savings = availableIncome > 0 ? ((availableIncome - totalExpensesPaid) / availableIncome) * 100 : 0;
 
   // -"€-"€ Category breakdown: nonCC expenses + CC transactions (sem dupla contagem) -"€-"€-"€
   const catBreakdown = useMemo(() => {
@@ -447,8 +458,9 @@ export default function Dashboard() {
 
   // Análise por conta com histórico de 6 meses (renda × gastos × poupança).
   // "gastos" = saídas reais da conta (concluído com account_id) — INCLUI faturas
-  // de cartão pagas por esta conta. "renda" = salário definido da conta (ou a
-  // receita registrada no mês, como fallback).
+  // de cartão pagas por esta conta. "renda" = receita recebida no mês.
+  // "disponivel" = renda + transferências recebidas − enviadas: é o dinheiro que
+  // de fato ficou na conta, e a base da sobra e da % de poupança.
   const accountAnalysis = useMemo(() => {
     const [y, m] = month.split('-').map(Number);
     const months: string[] = [];
@@ -473,18 +485,21 @@ export default function Dashboard() {
       const series = months.map((mm) => {
         const renda = inc.get(`${acc.id}|${mm}`) || 0; // renda REAL recebida no mês
         const gastos = exp.get(`${acc.id}|${mm}`) || 0;
-        return { m: mm, renda, gastos, net: renda - gastos, rate: renda > 0 ? ((renda - gastos) / renda) * 100 : null };
+        const flow = transferFlows.get(flowKey(acc.id, mm)) ?? EMPTY_FLOW;
+        const disponivel = renda + netTransfer(flow);
+        const net = disponivel - gastos;
+        return { m: mm, renda, gastos, flow, disponivel, net, rate: disponivel > 0 ? (net / disponivel) * 100 : null };
       });
       const cur = series[5];
       const prev = series[4];
       return {
         acc, meta,
-        renda: cur.renda, gastos: cur.gastos, net: cur.net, savingsRate: cur.rate,
+        renda: cur.renda, gastos: cur.gastos, flow: cur.flow, disponivel: cur.disponivel, net: cur.net, savingsRate: cur.rate,
         prevRate: prev.rate,
         nets: series.map((s) => s.net),
       };
     });
-  }, [month, allExpenses, allIncome, accounts]);
+  }, [month, allExpenses, allIncome, accounts, transferFlows]);
 
   const activeAccounts = useMemo(() => accounts.filter((acc) => !acc.archived), [accounts]);
   const focusedAccountInsight = useMemo(
@@ -536,7 +551,7 @@ export default function Dashboard() {
   const currentTotalAll = totalExpensesPaid + totalCCThisMonth;
   // "Sobra do mês" — receitas escopadas menos despesas escopadas. Definido
   // cedo para que o cálculo do Allowance use o valor já escopado por conta.
-  const monthResult = totalIncome - currentTotalAll;
+  const monthResult = availableIncome - currentTotalAll;
 
   // Percent delta helper (current vs previous, returns null when prev = 0)
   const pctDelta = (cur: number, prev: number): number | null => {
@@ -668,12 +683,12 @@ export default function Dashboard() {
     },
     {
       name: 'Sobra',
-      anterior: prevTotalIncome - prevTotalAll,
-      atual: totalIncome - currentTotalAll,
+      anterior: prevTotalIncome + scopedPrevTransfer - prevTotalAll,
+      atual: monthResult,
       colorAtual: 'hsl(217, 91%, 60%)',
       colorPrev: 'hsl(217, 91%, 60%, 0.35)',
     },
-  ], [prevTotalIncome, totalIncome, prevTotalAll, currentTotalAll]);
+  ], [prevTotalIncome, totalIncome, prevTotalAll, currentTotalAll, monthResult, scopedPrevTransfer]);
 
   // ── Allocation: Contas vs Investimentos ─────────────────────────────────
   const allocationData = useMemo(() => {
@@ -716,7 +731,7 @@ export default function Dashboard() {
     const useBudgetCap = isGlobalView && monthPace.totalBudget > 0;
     const budgetForAllowance = useBudgetCap
       ? Math.min(remainingFromIncome, remainingFromBudget) + currentTotalAll
-      : monthResult + currentTotalAll; // = totalIncome (escopado)
+      : monthResult + currentTotalAll; // = renda disponível (escopada)
     return computeAllowance({
       monthBudget: budgetForAllowance,
       monthSpent: currentTotalAll,
@@ -964,7 +979,7 @@ export default function Dashboard() {
   const summaryLines = useMemo(() => safeRun(() => buildExecutiveSummary({
     balance,
     netWorth,
-    totalIncome,
+    totalIncome: availableIncome,
     totalExpenses: currentTotalAll,
     prevTotalExpenses: prevTotalAll,
     topGrowingCategoryName: topCategoryName,
@@ -975,16 +990,23 @@ export default function Dashboard() {
     savingsRate: savings,
   }, maskCurrency), [], 'summary'),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [balance, netWorth, totalIncome, currentTotalAll, prevTotalAll, topCategoryName, topCategoryDelta, unpaidCCTotal, monthPace, allowance, savings, maskCurrency]);
+  [balance, netWorth, availableIncome, currentTotalAll, prevTotalAll, topCategoryName, topCategoryDelta, unpaidCCTotal, monthPace, allowance, savings, maskCurrency]);
 
   const summaryTone: 'positive' | 'negative' | 'neutral' =
     totalIncome === 0 && currentTotalAll === 0 ? 'neutral'
-    : totalIncome - currentTotalAll >= 0 ? 'positive' : 'negative';
+    : monthResult >= 0 ? 'positive' : 'negative';
 
   const monthTitle = currentMonthDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
   const monthTitleCapitalized = monthTitle.charAt(0).toUpperCase() + monthTitle.slice(1);
   // monthResult já foi definido no topo (linha ~422) — sobra do mês escopada
   const daysLeft = Math.max(0, monthPace.lastDayOfMonth - monthPace.dayOfMonth);
+
+  // Base do card "dias comprometidos": renda do mês; se nada caiu ainda, a meta das contas.
+  const incomeGoal = activeAccounts
+    .filter((a) => isGlobalView || a.id === accountFocusId)
+    .reduce((s, a) => s + (Number(a.monthly_salary) || 0), 0);
+  const committedIncomeIsGoal = totalIncome <= 0 && scopedTransfer === 0 && incomeGoal > 0;
+  const committedIncome = committedIncomeIsGoal ? incomeGoal : availableIncome;
   const healthCopy = healthScore >= 80 ? 'Muito boa' : healthScore >= 65 ? 'Boa' : healthScore >= 45 ? 'Atenção' : 'Crítica';
   const totalBudget = monthPace.totalBudget || currentTotalAll || 1;
   const allocationTotal = allocationData.reduce((sum, item) => sum + item.value, 0);
@@ -1095,7 +1117,7 @@ export default function Dashboard() {
 
             <div className="flex flex-col gap-2 min-[430px]:flex-row min-[430px]:items-center min-[430px]:flex-wrap">
               <MonthSelector month={month} onChange={setMonth} />
-              <div className="flex items-center gap-2 w-full min-[430px]:w-auto min-w-0">
+              <div className="grid grid-cols-2 min-[430px]:flex min-[430px]:flex-wrap items-center gap-2 w-full min-[430px]:w-auto min-w-0">
                 <TransactionDialog type="income" defaultAccountId={accountFocusId === '__all__' ? undefined : accountFocusId}>
                   <button className="flex h-10 flex-1 min-[430px]:flex-none items-center justify-center rounded-xl bg-emerald-500 px-3 sm:px-4 text-xs font-black text-slate-950 shadow-md shadow-emerald-500/20 transition-all hover:bg-emerald-400 active:scale-95 whitespace-nowrap">
                     <ArrowUpRight className="mr-1 h-4 w-4 shrink-0" /> Receita
@@ -1104,6 +1126,11 @@ export default function Dashboard() {
                 <TransactionDialog type="expense" defaultAccountId={accountFocusId === '__all__' ? undefined : accountFocusId}>
                   <button className="flex h-10 flex-1 min-[430px]:flex-none items-center justify-center rounded-xl bg-red-500 px-3 sm:px-4 text-xs font-black text-white shadow-md shadow-red-500/20 transition-all hover:bg-red-400 active:scale-95 whitespace-nowrap">
                     <ArrowDownRight className="mr-1 h-4 w-4 shrink-0" /> Despesa
+                  </button>
+                </TransactionDialog>
+                <TransactionDialog type="expense" startInSimulation defaultAccountId={accountFocusId === '__all__' ? undefined : accountFocusId}>
+                  <button className="flex h-10 flex-1 min-[430px]:flex-none items-center justify-center rounded-xl border border-primary/40 bg-primary/10 px-3 sm:px-4 text-xs font-black text-primary transition-all hover:bg-primary/20 active:scale-95 whitespace-nowrap">
+                    <Calculator className="mr-1 h-4 w-4 shrink-0" /> Simular
                   </button>
                 </TransactionDialog>
                 <TransferDialog defaultFromId={accountFocusId === '__all__' ? undefined : accountFocusId}>
@@ -1176,21 +1203,35 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <CommittedDaysCard
+        spent={currentTotalAll}
+        pending={pendingAmount}
+        income={committedIncome}
+        incomeIsGoal={committedIncomeIsGoal}
+        daysInMonth={monthPace.lastDayOfMonth}
+        today={monthPace.isCurrentMonth ? monthPace.dayOfMonth : null}
+        monthlyHours={isGlobalView ? monthlyHours : 0}
+        fmt={(v) => maskCurrency(formatCurrency(v))}
+      />
+
       {/* ─── Renda × gastos por conta (taxa de poupança por conta) ─────────── */}
       {(() => {
-        const rows = accountAnalysis.filter((a) => a.renda > 0 || a.gastos > 0);
+        const rows = accountAnalysis.filter((a) => a.renda > 0 || a.gastos > 0 || a.flow.in > 0 || a.flow.out > 0);
         if (rows.length === 0) return null;
+        const names = (m: Map<string, number>) => Array.from(m.keys())
+          .map((id) => accounts.find((a) => a.id === id)?.name).filter(Boolean).join(', ');
         return (
           <section className="rounded-2xl border border-border/60 bg-card p-4 shadow-sm sm:rounded-3xl sm:p-5">
             <div className="mb-3 flex items-center gap-2">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10"><Landmark className="h-4 w-4 text-primary" /></span>
               <div className="min-w-0">
                 <h3 className="text-sm font-bold leading-tight">Renda × gastos por conta</h3>
-                <p className="text-[11px] text-muted-foreground">Quanto entra e sai em cada conta · poupança e evolução (6 meses)</p>
+                <p className="text-[11px] text-muted-foreground">O que ficou em cada conta, já com as transferências · evolução de 6 meses</p>
               </div>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {rows.map(({ acc, renda, gastos, net, savingsRate, prevRate, meta, nets }) => {
+              {rows.map(({ acc, renda, gastos, flow, disponivel, net, savingsRate, prevRate, meta, nets }) => {
+                const hasTransfer = flow.in > 0 || flow.out > 0;
                 const sr = savingsRate;
                 const barPct = sr === null ? 0 : Math.min(100, Math.max(0, sr));
                 const negative = sr !== null && sr < 0;
@@ -1215,9 +1256,16 @@ export default function Dashboard() {
                       )}
                     </div>
                     <div className="mt-2.5 flex items-center justify-between text-[11px]">
-                      <span className="text-muted-foreground">Recebido{meta > 0 && ` / meta`} <b className="block text-sm text-income tabular-nums">{maskCurrency(formatCurrency(renda))}{meta > 0 && <span className="text-[10px] font-normal text-muted-foreground"> de {maskCurrency(formatCurrency(meta))}</span>}</b></span>
+                      <span className="text-muted-foreground">{hasTransfer ? 'Ficou na conta' : 'Recebido'}{meta > 0 && ` / meta`} <b className={cn('block text-sm tabular-nums', disponivel < 0 ? 'text-expense' : 'text-income')}>{maskCurrency(formatCurrency(disponivel))}{meta > 0 && <span className="text-[10px] font-normal text-muted-foreground"> de {maskCurrency(formatCurrency(meta))}</span>}</b></span>
                       <span className="text-right text-muted-foreground">Gastos <b className="block text-sm text-expense tabular-nums">{maskCurrency(formatCurrency(gastos))}</b></span>
                     </div>
+                    {hasTransfer && (
+                      <div className="mt-2 space-y-0.5 rounded-lg bg-muted/40 px-2 py-1.5 text-[10px] text-muted-foreground">
+                        <p className="flex justify-between gap-2"><span>Recebido em receitas</span><b className="shrink-0 tabular-nums text-foreground">{maskCurrency(formatCurrency(renda))}</b></p>
+                        {flow.out > 0 && <p className="flex justify-between gap-2"><span className="truncate">Enviado{names(flow.to) && ` para ${names(flow.to)}`}</span><b className="shrink-0 tabular-nums text-foreground">− {maskCurrency(formatCurrency(flow.out))}</b></p>}
+                        {flow.in > 0 && <p className="flex justify-between gap-2"><span className="truncate">Veio{names(flow.from) && ` de ${names(flow.from)}`}</span><b className="shrink-0 tabular-nums text-foreground">+ {maskCurrency(formatCurrency(flow.in))}</b></p>}
+                      </div>
+                    )}
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                       <div className={cn('h-full rounded-full', negative ? 'bg-expense' : 'bg-income')} style={{ width: `${negative ? 100 : barPct}%` }} />
                     </div>
@@ -1234,7 +1282,7 @@ export default function Dashboard() {
                       )}
                     </div>
                     <p className="mt-1 flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
-                      <span>{sr === null ? 'Defina a renda desta conta em Configurações' : negative ? `Gastou ${maskCurrency(formatCurrency(gastos - renda))} a mais que a renda` : `Sobrou ${maskCurrency(formatCurrency(net))} neste mês`}</span>
+                      <span>{net < 0 ? `Saiu ${maskCurrency(formatCurrency(-net))} a mais do que entrou` : `Sobrou ${maskCurrency(formatCurrency(net))} neste mês`}</span>
                       <span className="flex shrink-0 items-center gap-0.5 font-semibold text-primary opacity-0 transition-opacity group-hover:opacity-100">análise <ChevronRight className="h-3 w-3" /></span>
                     </p>
                   </button>

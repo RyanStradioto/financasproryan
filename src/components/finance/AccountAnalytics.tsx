@@ -13,6 +13,7 @@ import { useSensitiveData } from '@/components/finance/SensitiveData';
 import { useAccounts, useIncome, useExpenses, useCategories } from '@/hooks/useFinanceData';
 import { useMonthlyWorkHours } from '@/hooks/useProfile';
 import { notNeutralTransfer } from '@/lib/investmentMarker';
+import { buildTransferFlows, flowKey, netTransfer } from '@/lib/accountFlow';
 
 const FALLBACK = '#64748b';
 const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -47,6 +48,8 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
   const accIncome = useMemo(() => incomeRaw.filter((i) => i.account_id === accountId && i.status === 'concluido' && notNeutralTransfer(i)), [incomeRaw, accountId]);
   const accExpenses = useMemo(() => expensesRaw.filter((e) => e.account_id === accountId && e.status === 'concluido' && notNeutralTransfer(e)), [expensesRaw, accountId]);
 
+  const flows = useMemo(() => buildTransferFlows(incomeRaw, expensesRaw), [incomeRaw, expensesRaw]);
+
   const meta = Number(account?.monthly_salary) || 0; // meta/planejado (referência)
   const months = useMemo(() => lastMonths(range, nowMonth), [range, nowMonth]);
   const monthsSet = useMemo(() => new Set(months), [months]);
@@ -61,11 +64,15 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
     const series = months.map((m) => {
       const renda = incByM.get(m) || 0; // renda REAL recebida no mês
       const gastos = expByM.get(m) || 0;
-      // saldo acumulado até o fim do mês m
+      const transfer = netTransfer(flows.get(flowKey(accountId, m)));
+      const disponivel = renda + transfer; // o que ficou na conta após transferências
+      const net = disponivel - gastos;
+      // Saldo acumulado até o fim do mês m. Aqui entram TODAS as linhas (inclusive
+      // transferências e aportes), porque o dinheiro de fato saiu ou entrou.
       const balance = initial
-        + accIncome.filter((i) => (i.date || '').slice(0, 7) <= m).reduce((s, i) => s + Number(i.amount), 0)
-        - accExpenses.filter((e) => (e.date || '').slice(0, 7) <= m).reduce((s, e) => s + Number(e.amount), 0);
-      return { name: mShort(m), m, renda, gastos, net: renda - gastos, rate: renda > 0 ? ((renda - gastos) / renda) * 100 : null, balance };
+        + incomeRaw.filter((i) => i.account_id === accountId && i.status === 'concluido' && (i.date || '').slice(0, 7) <= m).reduce((s, i) => s + Number(i.amount), 0)
+        - expensesRaw.filter((e) => e.account_id === accountId && e.status === 'concluido' && (e.date || '').slice(0, 7) <= m).reduce((s, e) => s + Number(e.amount), 0);
+      return { name: mShort(m), m, renda, gastos, transfer, net, rate: disponivel > 0 ? (net / disponivel) * 100 : null, balance };
     });
     const cur = series[series.length - 1];
     const prev = series[series.length - 2] ?? { net: 0, rate: null, gastos: 0, renda: 0 };
@@ -91,7 +98,7 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
     const mediaSobra = series.length ? series.reduce((s, x) => s + x.net, 0) / series.length : 0;
 
     return { series, cur, prev, cats: top5, topExp, totalGastos, totalRenda, mediaSobra };
-  }, [accIncome, accExpenses, months, monthsSet, account, catMap]);
+  }, [accIncome, accExpenses, incomeRaw, expensesRaw, flows, accountId, months, monthsSet, account, catMap]);
 
   const insights = useMemo(() => {
     const out: { icon: string; text: string; tone: 'good' | 'warn' | 'info' }[] = [];
@@ -122,6 +129,7 @@ export default function AccountAnalytics({ accountId }: { accountId: string }) {
             <span className="block truncate text-sm font-bold">{account.name}</span>
             <span className="block text-[11px] text-muted-foreground">
               {meta > 0 ? `meta ${fmt(meta)}/mês` : 'renda pela receita registrada'}
+              {cur.transfer !== 0 && <> · transferências do mês: <b className="text-foreground">{cur.transfer > 0 ? '+ ' : '− '}{fmt(Math.abs(cur.transfer))}</b></>}
               {contaHourly !== null && <> · <b className="text-foreground">{fmt(contaHourly)}/hora</b></>}
             </span>
           </span>
